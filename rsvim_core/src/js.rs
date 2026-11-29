@@ -54,6 +54,15 @@ pub use runtime::get_state;
 pub use runtime::set_state;
 pub use runtime::to_io_error;
 
+#[cfg(test)]
+mod binding_tests;
+#[cfg(test)]
+mod cmdline_tests;
+#[cfg(test)]
+mod converter_tests;
+#[cfg(test)]
+mod loader_tests;
+
 /// Get the bundled QuickJS-ng engine version string (e.g. `2024-01-13`).
 ///
 /// This is the successor of the old V8-era `v8_version()`. The version
