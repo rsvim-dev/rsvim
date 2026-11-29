@@ -23,10 +23,6 @@ use rquickjs::Object;
 use rquickjs::Result as JsResult;
 use rquickjs::String as JsString;
 
-#[cfg(test)]
-#[path = "text_encoder_tests.rs"]
-mod text_encoder_tests;
-
 /// `TextEncoder.encode(string)`.
 ///
 /// Returns a `Uint8Array`, which javascript sees as an array of bytes — not an

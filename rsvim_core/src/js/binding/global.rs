@@ -19,6 +19,8 @@ mod text_encoder;
 
 #[cfg(test)]
 mod microtask_tests;
+#[cfg(test)]
+mod text_encoder_tests;
 
 /// `queueMicrotask(callback)`.
 ///
