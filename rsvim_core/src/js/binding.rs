@@ -25,6 +25,8 @@ mod fs_async_tests;
 #[cfg(test)]
 mod fs_tests;
 #[cfg(test)]
+mod global_tests;
+#[cfg(test)]
 mod opt_tests;
 #[cfg(test)]
 mod process_async_tests;
@@ -155,6 +157,3 @@ mod tests {
     });
   }
 }
-
-#[cfg(test)]
-mod global_tests;
