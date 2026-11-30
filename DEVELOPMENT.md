@@ -66,5 +66,6 @@ A few tips:
 - Always keep the unit tests for `xxx.rs` in `xxx_tests.rs`, in the same
   directory.
 - Always keep module declarations (`pub mod xxx;` / `mod xxx;`) and imports
-  (`pub use xxx;` /`use xxx;`) in one section, test module declarations
-  (`#[cfg(test)] mod xxx_tests;`) in the second section, separated by one blank line.
+  (`pub use xxx;` / `use xxx;`) in the first section, after the file's leading
+  comments, and test module declarations (`#[cfg(test)] mod xxx_tests;`) in the
+  second section, with one blank line between the two sections.
