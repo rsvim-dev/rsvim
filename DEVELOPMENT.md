@@ -59,6 +59,7 @@ A few tips:
 
 ### Rust
 
+- Always use English in everything, such as code writings and comments, git commits and pull requests, etc.
 - Always use `xxx.rs` instead of `xxx/mod.rs`.
 - Always put unit tests to `xxx_tests.rs` along with `xxx.rs` in the same
   directory.
