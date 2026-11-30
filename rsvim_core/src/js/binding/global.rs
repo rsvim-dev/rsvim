@@ -9,7 +9,7 @@
 mod text_encoder;
 use crate::js::binding::set_function_to;
 use crate::js::err::JsError;
-use crate::js::runtime::kernel;
+use crate::js::kernel;
 use rquickjs::Ctx;
 use rquickjs::Function;
 use rquickjs::Object;

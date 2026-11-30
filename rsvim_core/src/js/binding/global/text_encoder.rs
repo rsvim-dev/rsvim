@@ -7,9 +7,9 @@
 use crate::js::binding::set_function_to;
 use crate::js::converter::array_buffer_to_vec;
 use crate::js::converter::copy_into_array_buffer;
+use crate::js::kernel;
 use crate::js::resource::Resource;
 use crate::js::resource::ResourceId;
-use crate::js::runtime::kernel;
 use crate::prelude::*;
 use encoding_rs::CoderResult;
 use encoding_rs::Decoder;

@@ -87,7 +87,7 @@ impl JsError {
   /// second time under a generic message.
   pub fn from_error(ctx: &Ctx<'_>, error: rquickjs::Error) -> Self {
     if matches!(error, rquickjs::Error::Exception) {
-      if let Some(err) = crate::js::runtime::capture_exception(ctx) {
+      if let Some(err) = crate::js::capture_exception(ctx) {
         return err;
       }
     }

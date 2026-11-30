@@ -7,13 +7,13 @@
 //! leave the promise dangling with no diagnostic.
 
 use crate::js::binding::set_function_to;
+use crate::js::kernel;
 use crate::js::ops::OpKind;
 use crate::js::ops::blocking;
 use crate::js::ops::spawn_op;
 use crate::js::ops::spawn_simple_op;
 use crate::js::resource::Resource;
 use crate::js::resource::ResourceId;
-use crate::js::runtime::kernel;
 use crate::prelude::*;
 use rquickjs::Ctx;
 use rquickjs::Object;
