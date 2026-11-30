@@ -54,3 +54,12 @@ A few tips:
 - To debug the binary, run
   `RUST_BACKTRACE=full RSVIM_LOG=trace ./target/debug/rsvim`. It writes all the
   logs to a file named `rsvim_YYYY-MM-DD_HH-mm-ss-SSS.log`.
+
+## Principles
+
+### Rust
+
+- Always use `xxx.rs` instead of `xxx/mod.rs`.
+- Always put unit tests to `xxx_tests.rs` along with `xxx.rs` in the same
+  directory.
+- Always put `#[cfg(test)] mod xxx_tests;` after `pub mod xxx`/`mod xxx`, separated with 1 line.
