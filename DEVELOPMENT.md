@@ -68,4 +68,7 @@ A few tips:
 - Always keep module declarations (`pub mod xxx;` / `mod xxx;`) and imports
   (`pub use xxx;` / `use xxx;`) in the first section, after the file's leading
   comments, and test module declarations (`#[cfg(test)] mod xxx_tests;`) in the
-  second section, with one blank line between the two sections.
+  second section, with one blank line between the two sections and no blank
+  lines within either section.
+- Never import through `super` (`use super::xxx;` / `pub use super::xxx;`)
+  outside unit test files (`xxx_tests.rs`).
