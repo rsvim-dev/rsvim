@@ -30,7 +30,10 @@ fn wrap_json(source: &str) -> String {
 }
 
 mod sync_load {
-  use super::*;
+  use crate::js::module::ModuleSource;
+  use crate::js::module::fs_loader::is_json_import;
+  use crate::js::module::fs_loader::wrap_json;
+  use crate::prelude::*;
 
   /// Loads contents from a file.
   pub fn load_source(path: &Path) -> TheResult<ModuleSource> {

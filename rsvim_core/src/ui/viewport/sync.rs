@@ -1,11 +1,11 @@
 //! Viewport internal algorithms.
 
-use super::CursorViewport;
-use super::Viewport;
 use crate::buf::text::Text;
 use crate::prelude::*;
+use crate::ui::viewport::CursorViewport;
 use crate::ui::viewport::LineViewport;
 use crate::ui::viewport::RowViewport;
+use crate::ui::viewport::Viewport;
 use crate::ui::widget::window::opt::WindowOptions;
 use icu::segmenter::WordSegmenter;
 use icu::segmenter::options::WordBreakInvariantOptions;

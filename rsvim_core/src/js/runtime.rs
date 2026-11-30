@@ -5,14 +5,13 @@
 
 use crate::chan::MasterMessage;
 use crate::evloop::Editor;
+use crate::js::err::JsError;
 use crate::prelude::*;
 use rquickjs::Ctx;
 use rquickjs::JsLifetime;
 use rquickjs::Result as JsResult;
 use std::time::Duration;
 use tokio::sync::mpsc::UnboundedSender;
-
-use super::err::JsError;
 
 /// The state only javascript callbacks can reach.
 ///

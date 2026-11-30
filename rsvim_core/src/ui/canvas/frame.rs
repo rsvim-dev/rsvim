@@ -5,12 +5,11 @@ pub mod cursor;
 use crate::prelude::*;
 use crate::ui::canvas::internal::iframe::Iframe;
 use cell::Cell;
+#[cfg(test)]
+use compact_str::CompactString;
 use cursor::Cursor;
 use roaring::RoaringBitmap;
 use std::ops::Range;
-
-#[cfg(test)]
-use compact_str::CompactString;
 
 #[cfg(test)]
 mod cell_tests;
