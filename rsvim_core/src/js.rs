@@ -42,6 +42,23 @@ pub mod resource;
 pub mod runtime;
 pub mod timers;
 
+#[cfg(test)]
+mod binding_tests;
+#[cfg(test)]
+mod cmdline_tests;
+#[cfg(test)]
+mod command_tests;
+#[cfg(test)]
+mod converter_tests;
+#[cfg(test)]
+mod fs_loader_tests;
+#[cfg(test)]
+mod host_tests;
+#[cfg(test)]
+mod loader_tests;
+#[cfg(test)]
+mod runtime_tests;
+
 pub use core_modules::CORE_MODULES;
 pub use host::JsHost;
 pub use ids::TaskId;
@@ -53,15 +70,6 @@ pub use runtime::capture_exception;
 pub use runtime::get_state;
 pub use runtime::set_state;
 pub use runtime::to_io_error;
-
-#[cfg(test)]
-mod binding_tests;
-#[cfg(test)]
-mod cmdline_tests;
-#[cfg(test)]
-mod converter_tests;
-#[cfg(test)]
-mod loader_tests;
 
 /// Get the bundled QuickJS-ng engine version string (e.g. `2024-01-13`).
 ///
@@ -78,10 +86,3 @@ pub fn quickjs_version() -> &'static str {
     }
   }
 }
-
-#[cfg(test)]
-mod fs_loader_tests;
-#[cfg(test)]
-mod host_tests;
-#[cfg(test)]
-mod module_map_tests;
