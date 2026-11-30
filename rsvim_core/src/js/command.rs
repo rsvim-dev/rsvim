@@ -9,8 +9,6 @@ pub mod opt;
 mod attr_tests;
 #[cfg(test)]
 mod opt_tests;
-#[cfg(test)]
-mod tests;
 
 use crate::buf::unicode::char_is_whitespace;
 use crate::chan::ExCommandReq;

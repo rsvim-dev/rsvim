@@ -17,7 +17,6 @@ pub mod syntax;
 pub mod ui;
 pub mod util;
 
-// Only for unit test.
 #[cfg(test)]
 mod buf_tests;
 #[cfg(test)]
