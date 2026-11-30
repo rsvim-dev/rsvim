@@ -888,7 +888,7 @@ impl Rsvim {
   /// it silently is exactly the bug this stage is about, so we wait.
   ///
   /// Every way out of the loop -- Ctrl-D, cancellation, the javascript channel
-  /// closing -- funnels through [`Rsvim::run_inner`], which calls this once.
+  /// closing -- funnels through `Rsvim::run_inner`, which calls this once.
   pub async fn close_trackers(&mut self) {
     self.detached_tracker.close();
     self.blocked_tracker.close();

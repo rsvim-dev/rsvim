@@ -1,7 +1,7 @@
 //! `queueMicrotask` and `reportError` — the remaining web globals that do not
 //! need the event loop.
 //!
-//! `TextEncoder`/`TextDecoder` live in the [`text_encoder`] submodule. The
+//! `TextEncoder`/`TextDecoder` live in the `text_encoder` submodule. The
 //! timer half of the web globals (`setTimeout`/`setInterval`) belongs to the
 //! async step: a timer has to park a callback and come back to it later, which
 //! needs the completion channel that step introduces.
