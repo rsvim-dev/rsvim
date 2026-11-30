@@ -13,10 +13,6 @@
 pub mod fsm;
 pub mod mode;
 pub mod ops;
-
-#[cfg(test)]
-mod mode_tests;
-
 use crate::buf::BufferManagerArc;
 use crate::chan::JsMessage;
 use crate::chan::MasterMessage;
@@ -34,6 +30,9 @@ use fsm::Select;
 use fsm::Terminal;
 use fsm::Visual;
 use tokio::sync::mpsc::UnboundedSender;
+
+#[cfg(test)]
+mod mode_tests;
 
 #[derive(Debug)]
 /// The mutable data passed to each state handler, and allow them access the editor.

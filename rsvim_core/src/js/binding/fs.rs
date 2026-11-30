@@ -7,6 +7,7 @@
 //!
 //! The promise-returning counterparts are in [`super::fs_async`].
 
+pub mod internal;
 use crate::js::binding::fs::internal::FsDirEntry;
 use crate::js::binding::fs::internal::FsMetadata;
 use crate::js::binding::fs::internal::FsMkdirOptions;
@@ -43,7 +44,6 @@ use rquickjs::Exception;
 use rquickjs::Object;
 use rquickjs::Result as JsResult;
 use std::str::FromStr;
-pub mod internal;
 
 #[cfg(test)]
 mod internal_tests;

@@ -4,13 +4,12 @@ pub mod cmdline;
 pub mod cursor;
 pub mod panel;
 pub mod window;
-
-#[cfg(test)]
-mod window_tests;
-
 use crate::hl::ColorSchemeManagerArc;
 use crate::syntax::SyntaxManagerArc;
 use crate::ui::canvas::Canvas;
+
+#[cfg(test)]
+mod window_tests;
 
 #[derive(Debug)]
 pub struct WidgetContext {

@@ -2,12 +2,6 @@
 
 pub mod cache;
 pub mod cidx;
-
-#[cfg(test)]
-mod cache_tests;
-#[cfg(test)]
-mod cidx_tests;
-
 use crate::buf::opt::BufferOptions;
 use crate::buf::opt::EndOfLineOption;
 use crate::buf::unicode;
@@ -23,6 +17,11 @@ use ropey::Rope;
 use ropey::RopeSlice;
 use std::cell::RefCell;
 use std::ops::Range;
+
+#[cfg(test)]
+mod cache_tests;
+#[cfg(test)]
+mod cidx_tests;
 
 #[derive(Debug, rsvim_macro::ArcMutexPtr)]
 /// Text content backend.

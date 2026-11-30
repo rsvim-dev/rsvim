@@ -2,14 +2,13 @@
 
 pub mod file_encoding;
 pub mod file_format;
+pub use file_encoding::*;
+pub use file_format::*;
 
 #[cfg(test)]
 mod file_encoding_tests;
 #[cfg(test)]
 mod file_format_tests;
-
-pub use file_encoding::*;
-pub use file_format::*;
 
 // Default values.
 pub const TAB_STOP: u8 = 8;
