@@ -65,6 +65,6 @@ A few tips:
 - Always name Rust modules `xxx.rs`, rather than `xxx/mod.rs`.
 - Always keep the unit tests for `xxx.rs` in `xxx_tests.rs`, in the same
   directory.
-- Always keep module declarations (`pub mod xxx;` / `mod xxx;`), test module
-  declarations (`#[cfg(test)] mod xxx_tests;`) and imports (`pub use xxx;` /
-  `use xxx;`) in three sections, in this order, separated by one blank line.
+- Always keep module declarations (`pub mod xxx;` / `mod xxx;`) and imports
+  (`pub use xxx;` /`use xxx;`) in one section, test module declarations
+  (`#[cfg(test)] mod xxx_tests;`) in the second section, separated by one blank line.
