@@ -1,8 +1,8 @@
 use crate::js::binding::create_internal_object;
 use crate::js::binding::install_web_globals;
 use crate::js::binding::set_function_to;
-use crate::js::loader::CoreLoader;
-use crate::js::loader::CoreResolver;
+use crate::js::module::CoreLoader;
+use crate::js::module::CoreResolver;
 use crate::tests::log::init as test_log_init;
 use rquickjs::Context;
 use rquickjs::Runtime;

@@ -1,6 +1,6 @@
 use crate::js::CORE_MODULES;
-use crate::js::loader::CoreLoader;
-use crate::js::loader::CoreResolver;
+use crate::js::module::CoreLoader;
+use crate::js::module::CoreResolver;
 use crate::tests::log::init as test_log_init;
 use rquickjs::Context;
 use rquickjs::Runtime;

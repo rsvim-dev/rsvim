@@ -3,6 +3,22 @@
 //! QuickJS does the graph walk itself, so these are the only two things the
 //! rest of the crate still has to name: a resolved module identity and the
 //! source text handed back to the engine.
+//!
+//! The loaders live in the submodules: [`core_modules`] holds the sources baked
+//! into the binary, [`loader`] hands them to the engine, and [`fs_loader`] does
+//! the same for files on disk.
+
+pub mod core_modules;
+pub mod fs_loader;
+pub mod loader;
+pub use fs_loader::FsModuleLoader;
+pub use loader::CoreLoader;
+pub use loader::CoreResolver;
+
+#[cfg(test)]
+mod fs_loader_tests;
+#[cfg(test)]
+mod loader_tests;
 
 /// The identity of a loaded module.
 pub type ModulePath = String;
@@ -13,8 +29,8 @@ pub type ModuleSource = String;
 /// Loads module sources by specifier.
 ///
 /// QuickJS calls back into this through [`rquickjs::loader::Loader`]; the trait
-/// stays engine-shaped (plain `TheResult`) so [`crate::js::fs_loader`] and its
-/// tests do not have to know about `rquickjs` error types.
+/// stays engine-shaped (plain `TheResult`) so [`fs_loader`] and its tests do
+/// not have to know about `rquickjs` error types.
 pub trait ModuleLoader {
   /// Resolves `specifier` relative to `base` into a module path.
   fn resolve(
