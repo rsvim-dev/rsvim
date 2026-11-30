@@ -64,10 +64,6 @@ mod host_tests;
 mod runtime_tests;
 
 /// Get the bundled QuickJS-ng engine version string (e.g. `2024-01-13`).
-///
-/// This is the successor of the old V8-era `v8_version()`. The version
-/// lives in the vendored quickjs C sources and is exposed through
-/// `JS_GetVersion`, which returns a pointer to a compile-time constant.
 pub fn quickjs_version() -> &'static str {
   unsafe {
     let ptr = rquickjs::qjs::JS_GetVersion();
