@@ -41,6 +41,17 @@ pub mod ops;
 pub mod resource;
 pub mod runtime;
 pub mod timers;
+pub use core_modules::CORE_MODULES;
+pub use host::JsHost;
+pub use ids::TaskId;
+pub use ids::TimerId;
+pub use runtime::JsKernel;
+pub use runtime::JsKernelRc;
+pub use runtime::JsRuntimeOptions;
+pub use runtime::capture_exception;
+pub use runtime::get_state;
+pub use runtime::set_state;
+pub use runtime::to_io_error;
 
 #[cfg(test)]
 mod binding_tests;
@@ -58,18 +69,6 @@ mod host_tests;
 mod loader_tests;
 #[cfg(test)]
 mod runtime_tests;
-
-pub use core_modules::CORE_MODULES;
-pub use host::JsHost;
-pub use ids::TaskId;
-pub use ids::TimerId;
-pub use runtime::JsKernel;
-pub use runtime::JsKernelRc;
-pub use runtime::JsRuntimeOptions;
-pub use runtime::capture_exception;
-pub use runtime::get_state;
-pub use runtime::set_state;
-pub use runtime::to_io_error;
 
 /// Get the bundled QuickJS-ng engine version string (e.g. `2024-01-13`).
 ///

@@ -15,6 +15,12 @@ pub mod process;
 pub mod process_async;
 pub mod syn;
 pub mod timer;
+use rquickjs::Ctx;
+use rquickjs::Function;
+use rquickjs::Module;
+use rquickjs::Object;
+use rquickjs::Result as JsResult;
+use rquickjs::function::IntoJsFunc;
 
 #[cfg(test)]
 mod buf_tests;
@@ -36,13 +42,6 @@ mod process_tests;
 mod syn_tests;
 #[cfg(test)]
 mod timer_tests;
-
-use rquickjs::Ctx;
-use rquickjs::Function;
-use rquickjs::Module;
-use rquickjs::Object;
-use rquickjs::Result as JsResult;
-use rquickjs::function::IntoJsFunc;
 
 /// The name of the object every js-callable built-in hangs off.
 ///

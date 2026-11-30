@@ -2,10 +2,6 @@
 
 pub mod frame;
 pub mod internal;
-
-#[cfg(test)]
-mod frame_tests;
-
 use crate::prelude::*;
 use crossterm;
 use crossterm::style::Attribute;
@@ -17,6 +13,9 @@ use itertools::Itertools;
 use std::fmt::Debug;
 use std::sync::Arc;
 use std::sync::Mutex;
+
+#[cfg(test)]
+mod frame_tests;
 
 #[derive(Debug, Clone, rsvim_macro::ArcMutexPtr)]
 /// Logical canvas.

@@ -6,6 +6,7 @@
 //! async step: a timer has to park a callback and come back to it later, which
 //! needs the completion channel that step introduces.
 
+mod text_encoder;
 use crate::js::binding::set_function_to;
 use crate::js::err::JsError;
 use crate::js::runtime::kernel;
@@ -14,8 +15,6 @@ use rquickjs::Function;
 use rquickjs::Object;
 use rquickjs::Result as JsResult;
 use rquickjs::Value;
-
-mod text_encoder;
 
 #[cfg(test)]
 mod text_encoder_tests;

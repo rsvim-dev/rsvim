@@ -4,8 +4,13 @@
 //! Rust side — it only launches the child and hands back resource ids).
 //! `wait`/`text` are promise-returning and land with the async bindings.
 
+mod command;
 use crate::chan;
 use crate::chan::MasterMessage;
+use crate::js::binding::process::command::ProcessCommandOptions;
+use crate::js::binding::process::command::ProcessCommandOptionsBuilder;
+use crate::js::binding::process::command::Stdio;
+use crate::js::binding::process::command::spawn_child_process;
 use crate::js::binding::set_function_to;
 use crate::js::runtime::kernel;
 use crate::prelude::*;
@@ -16,13 +21,6 @@ use rquickjs::Exception;
 use rquickjs::Object;
 use rquickjs::Result as JsResult;
 use std::str::FromStr;
-
-mod command;
-
-use crate::js::binding::process::command::ProcessCommandOptions;
-use crate::js::binding::process::command::ProcessCommandOptionsBuilder;
-use crate::js::binding::process::command::Stdio;
-use crate::js::binding::process::command::spawn_child_process;
 
 /// Mirrors the v8 backend's `ProcessCommandOptions::from_v8`, but reads the
 /// object directly: `rquickjs` has no `#[derive(FromJs)]`, and the field set is

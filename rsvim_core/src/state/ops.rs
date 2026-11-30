@@ -2,7 +2,6 @@
 
 pub mod cmdline_ops;
 pub mod cursor_ops;
-
 use compact_str::CompactString;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

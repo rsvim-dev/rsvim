@@ -4,12 +4,6 @@ pub mod attr;
 pub mod ctx;
 pub mod def;
 pub mod opt;
-
-#[cfg(test)]
-mod attr_tests;
-#[cfg(test)]
-mod opt_tests;
-
 use crate::buf::unicode::char_is_whitespace;
 use crate::chan::ExCommandReq;
 use crate::js::JsHost;
@@ -24,6 +18,11 @@ use def::CommandDefinitionRc;
 use itertools::Itertools;
 use rquickjs::Ctx;
 use rquickjs::Object;
+
+#[cfg(test)]
+mod attr_tests;
+#[cfg(test)]
+mod opt_tests;
 
 const JS_COMMAND_NAME: &str = "js";
 
