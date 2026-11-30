@@ -1,10 +1,9 @@
 //! File path configs.
 
 use crate::prelude::*;
-use std::sync::LazyLock;
-
 #[cfg(test)]
 use crate::tests::evloop::TempPathConfig;
+use std::sync::LazyLock;
 
 pub const XDG_CONFIG_HOME: &str = "XDG_CONFIG_HOME";
 pub const HOME: &str = "HOME";

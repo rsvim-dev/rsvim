@@ -32,12 +32,26 @@ use crate::syntax::SyntaxEdit;
 use crate::syntax::SyntaxEditNew;
 use crate::syntax::SyntaxManager;
 use crate::syntax::SyntaxManagerArc;
+#[cfg(test)]
+use crate::tests::evloop::MockEventReader;
+#[cfg(test)]
+use crate::tests::evloop::MockOperation;
+#[cfg(test)]
+use crate::tests::evloop::MockOperationReader;
 use crate::ui::canvas::Canvas;
 use crate::ui::canvas::CanvasArc;
 use crate::ui::tree::*;
 use crate::ui::widget::WidgetContext;
+#[cfg(test)]
+use bitflags::bitflags_match;
 use crossterm::event::Event;
 use crossterm::event::EventStream;
+#[cfg(test)]
+use crossterm::event::KeyCode;
+#[cfg(test)]
+use crossterm::event::KeyEventKind;
+#[cfg(test)]
+use crossterm::event::KeyModifiers;
 use futures::Stream;
 use futures::StreamExt;
 use itertools::Itertools;
@@ -52,21 +66,6 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use writer::StdoutWritable;
 use writer::StdoutWriterValue;
-
-#[cfg(test)]
-use crate::tests::evloop::MockEventReader;
-#[cfg(test)]
-use crate::tests::evloop::MockOperation;
-#[cfg(test)]
-use crate::tests::evloop::MockOperationReader;
-#[cfg(test)]
-use bitflags::bitflags_match;
-#[cfg(test)]
-use crossterm::event::KeyCode;
-#[cfg(test)]
-use crossterm::event::KeyEventKind;
-#[cfg(test)]
-use crossterm::event::KeyModifiers;
 
 /// The editor's shared data.
 ///
