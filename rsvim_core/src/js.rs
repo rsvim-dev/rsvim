@@ -1,7 +1,7 @@
 //! JavaScript runtime.
 //!
 //! The engine is QuickJS-ng, driven through [`rquickjs`]. Everything the rest of
-//! the crate is allowed to touch is re-exported below, so `crate::js::JsKernel`
+//! the crate is allowed to touch is re-exported below, so [`crate::js::JsKernel`]
 //! resolves without naming the engine.
 //!
 //! The engine is a *synchronous object*, [`JsHost`], and the event loop is the
