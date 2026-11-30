@@ -4,21 +4,21 @@
 //! rest of the crate still has to name: a resolved module identity and the
 //! source text handed back to the engine.
 //!
-//! The loaders live in the submodules: [`core_modules`] holds the sources baked
-//! into the binary, [`loader`] hands them to the engine, and [`fs_loader`] does
-//! the same for files on disk.
+//! The loaders live in the submodules: [`core_loader`] holds the sources baked
+//! into the binary and hands them to the engine, [`fs_loader`] does the same for
+//! files on disk.
 
-pub mod core_modules;
+pub mod core_loader;
 pub mod fs_loader;
-pub mod loader;
+pub use core_loader::CORE_MODULES;
+pub use core_loader::CoreLoader;
+pub use core_loader::CoreResolver;
 pub use fs_loader::FsModuleLoader;
-pub use loader::CoreLoader;
-pub use loader::CoreResolver;
 
+#[cfg(test)]
+mod core_loader_tests;
 #[cfg(test)]
 mod fs_loader_tests;
-#[cfg(test)]
-mod loader_tests;
 
 /// The identity of a loaded module.
 pub type ModulePath = String;
