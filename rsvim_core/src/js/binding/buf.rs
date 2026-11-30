@@ -2,7 +2,7 @@
 
 use crate::buf::BufferId;
 use crate::js::binding::set_function_to;
-use crate::js::runtime::kernel;
+use crate::js::kernel;
 use crate::prelude::*;
 use rquickjs::Coerced;
 use rquickjs::Ctx;

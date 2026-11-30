@@ -8,7 +8,7 @@ use crate::js::command::def::CommandCallback;
 use crate::js::command::def::CommandDefinition;
 use crate::js::command::def::CommandDefinitionRc;
 use crate::js::command::opt::CommandOptions;
-use crate::js::runtime::kernel;
+use crate::js::kernel;
 use crate::prelude::*;
 use compact_str::ToCompactString;
 use rquickjs::Coerced;

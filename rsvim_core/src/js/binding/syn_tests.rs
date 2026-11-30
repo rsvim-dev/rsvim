@@ -246,13 +246,11 @@ async fn test_get_metadata1() -> IoResult<()> {
   Ok(())
 }
 
-use crate::js::runtime;
+use crate::js::JsKernelRc;
 use crate::tests::js::make_js_host;
 
 /// Runs `f` inside a fully installed host.
-fn with_kernel<R>(
-  f: impl FnOnce(rquickjs::Ctx<'_>, runtime::JsKernelRc) -> R,
-) -> R {
+fn with_kernel<R>(f: impl FnOnce(rquickjs::Ctx<'_>, JsKernelRc) -> R) -> R {
   let mut js = make_js_host();
   let kernel = js.host.kernel().clone();
   js.enter(move |ctx| f(ctx, kernel))

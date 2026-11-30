@@ -12,7 +12,7 @@
 use crate::buf::opt::FileEncodingOption;
 use crate::buf::opt::FileFormatOption;
 use crate::js::binding::set_function_to;
-use crate::js::runtime::kernel;
+use crate::js::kernel;
 use crate::prelude::*;
 use compact_str::ToCompactString;
 use rquickjs::Coerced;

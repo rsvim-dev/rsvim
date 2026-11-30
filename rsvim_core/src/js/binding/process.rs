@@ -12,7 +12,7 @@ use crate::js::binding::process::command::ProcessCommandOptionsBuilder;
 use crate::js::binding::process::command::Stdio;
 use crate::js::binding::process::command::spawn_child_process;
 use crate::js::binding::set_function_to;
-use crate::js::runtime::kernel;
+use crate::js::kernel;
 use crate::prelude::*;
 use compact_str::CompactString;
 use compact_str::ToCompactString;

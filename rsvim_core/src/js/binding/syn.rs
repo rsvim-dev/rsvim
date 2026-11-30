@@ -4,9 +4,9 @@
 //! `syn.loadParser`.
 
 use crate::js::binding::set_function_to;
+use crate::js::kernel;
 use crate::js::ops::OpKind;
 use crate::js::ops::spawn_simple_op;
-use crate::js::runtime::kernel;
 use crate::prelude::*;
 use crate::syntax;
 use crate::syntax::SyntaxLoadGrammarRequest;

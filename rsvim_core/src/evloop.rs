@@ -149,7 +149,7 @@ pub struct Rsvim {
   /// It is a synchronous object. Nothing in it makes progress on its own: the
   /// loop feeds it the three things that can make javascript run -- an ex
   /// command, the completion of an asynchronous operation, a due timer -- and
-  /// every one of them goes through [`JsHost::enter`]. See [`crate::js::host`].
+  /// every one of them goes through [`JsHost::enter`]. See [`crate::js::JsHost`].
   pub js: JsHost,
 
   /// Channel-1
