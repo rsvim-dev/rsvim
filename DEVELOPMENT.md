@@ -57,10 +57,14 @@ A few tips:
 
 ## Principles
 
+- Always use English everywhere: code and comments, documentation, commit
+  messages, pull requests and issues.
+
 ### Rust
 
-- Always use English in everything, such as code writings and comments, git commits and pull requests, etc.
-- Always use `xxx.rs` instead of `xxx/mod.rs`.
-- Always put unit tests to `xxx_tests.rs` along with `xxx.rs` in the same
+- Always name Rust modules `xxx.rs`, rather than `xxx/mod.rs`.
+- Always keep the unit tests for `xxx.rs` in `xxx_tests.rs`, in the same
   directory.
-- Always put `#[cfg(test)] mod xxx_tests;` after `pub mod xxx`/`mod xxx`, separated with 1 line.
+- Always keep module declarations (`pub mod xxx;` / `mod xxx;`), test module
+  declarations (`#[cfg(test)] mod xxx_tests;`) and imports (`pub use xxx;` /
+  `use xxx;`) in three sections, in this order, separated by one blank line.
