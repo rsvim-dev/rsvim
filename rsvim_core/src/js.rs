@@ -17,7 +17,7 @@
 //!   settles the promise. See [`ops`].
 //! - Timers are a table the loop waits on, not futures. See [`timers`].
 //! - QuickJS walks a module graph itself: `Module::eval` calls back into the
-//!   [`loader`] for every `import`, so there is no `fetch_module_tree` /
+//!   [`module::loader`] for every `import`, so there is no `fetch_module_tree` /
 //!   `ModuleMap` machinery to maintain.
 //!
 //! References:
@@ -30,21 +30,18 @@ pub mod binding;
 pub mod cmdline;
 pub mod command;
 pub mod converter;
-pub mod core_modules;
 pub mod err;
-pub mod fs_loader;
 pub mod host;
 pub mod ids;
-pub mod loader;
 pub mod module;
 pub mod ops;
 pub mod resource;
 pub mod runtime;
 pub mod timers;
-pub use core_modules::CORE_MODULES;
 pub use host::JsHost;
 pub use ids::TaskId;
 pub use ids::TimerId;
+pub use module::core_modules::CORE_MODULES;
 pub use runtime::JsKernel;
 pub use runtime::JsKernelRc;
 pub use runtime::JsRuntimeOptions;
@@ -62,11 +59,7 @@ mod command_tests;
 #[cfg(test)]
 mod converter_tests;
 #[cfg(test)]
-mod fs_loader_tests;
-#[cfg(test)]
 mod host_tests;
-#[cfg(test)]
-mod loader_tests;
 #[cfg(test)]
 mod runtime_tests;
 

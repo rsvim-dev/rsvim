@@ -141,12 +141,12 @@ impl JsHost {
     // through on a resolving/loading failure.
     runtime.set_loader(
       (
-        crate::js::loader::CoreResolver,
-        crate::js::fs_loader::FsModuleLoader::new(),
+        crate::js::module::CoreResolver,
+        crate::js::module::FsModuleLoader::new(),
       ),
       (
-        crate::js::loader::CoreLoader,
-        crate::js::fs_loader::FsModuleLoader::new(),
+        crate::js::module::CoreLoader,
+        crate::js::module::FsModuleLoader::new(),
       ),
     );
 
