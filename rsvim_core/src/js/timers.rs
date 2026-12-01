@@ -23,8 +23,6 @@ use std::future::Future;
 use std::pin::Pin;
 use std::task::Context;
 use std::task::Poll;
-use std::time::Duration;
-use tokio::time::Instant;
 use tokio::time::Sleep;
 
 /// The largest delay javascript can ask for (`2^31 - 1` ms, about 24 days).

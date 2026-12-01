@@ -1,3 +1,4 @@
+use crate::prelude::*;
 use crate::tests::js::make_js_runtime;
 use crate::tests::log::init as test_log_init;
 
@@ -88,7 +89,7 @@ async fn read_into_a_buffer_that_shrank_does_not_overrun() {
        rab.resize(2);"
   ));
   let done = js
-    .run_until(std::time::Duration::from_secs(5), |js| {
+    .run_until(Duration::from_secs(5), |js| {
       js.eval::<i32>("globalThis.__state") != 0
     })
     .await;
@@ -223,7 +224,7 @@ async fn only_mutations_are_tracked_as_blocked() {
     "__InternalRsvimGlobalObject.fs_mkdir({target:?}, {{recursive:true}});"
   ));
   assert_eq!(js.runtime.ops().pending_len(), 1);
-  js.run_until(std::time::Duration::from_secs(5), |js| {
+  js.run_until(Duration::from_secs(5), |js| {
     js.runtime.ops().pending_len() == 0
   })
   .await;

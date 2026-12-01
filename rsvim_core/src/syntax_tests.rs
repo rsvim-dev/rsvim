@@ -14,7 +14,6 @@ use assert_fs::prelude::PathChild;
 use compact_str::ToCompactString;
 use crossterm::style::Color;
 use itertools::Itertools;
-use std::time::Duration;
 
 #[cfg(test)]
 mod tests_syntax_manager {

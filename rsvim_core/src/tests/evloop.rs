@@ -12,7 +12,6 @@ use std::pin::Pin;
 use std::task::Context;
 use std::task::Poll;
 use std::thread_local;
-use std::time::Duration;
 
 #[derive(Debug)]
 pub struct TempConfigDir {

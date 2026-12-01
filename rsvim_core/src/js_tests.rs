@@ -12,7 +12,6 @@ use rquickjs::Module;
 use rquickjs::Result as JsResult;
 use rquickjs::Runtime;
 use std::rc::Rc;
-use std::time::Duration;
 
 #[test]
 fn next_task_id1() {

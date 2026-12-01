@@ -6,7 +6,6 @@ use assert_fs::prelude::FileTouch;
 use assert_fs::prelude::FileWriteStr;
 use assert_fs::prelude::PathChild;
 use regex::Regex;
-use std::time::Duration;
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]

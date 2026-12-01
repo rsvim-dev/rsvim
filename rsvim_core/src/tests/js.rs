@@ -14,7 +14,6 @@ use crate::syntax::SyntaxManager;
 use crate::ui::tree::Tree;
 use rquickjs::Ctx;
 use std::sync::Arc;
-use std::time::Duration;
 use taffy::Style;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::mpsc::unbounded_channel;
@@ -131,7 +130,7 @@ impl TestJs {
     limit: Duration,
     mut done: impl FnMut(&mut Self) -> bool,
   ) -> bool {
-    let end = tokio::time::Instant::now() + limit;
+    let end = Instant::now() + limit;
     loop {
       if done(self) {
         return true;

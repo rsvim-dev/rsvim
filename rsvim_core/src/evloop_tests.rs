@@ -20,7 +20,6 @@ use crossterm::event::KeyModifiers;
 use crossterm::event::MouseEvent;
 use crossterm::event::MouseEventKind;
 use futures::StreamExt;
-use std::time::Duration;
 
 /// Reads the command-line messages that were emitted during the test.
 fn cmdline_messages(event_loop: &Rsvim) -> Vec<String> {
@@ -167,13 +166,13 @@ async fn a_due_timer_runs_without_anyone_sending_a_message() -> IoResult<()> {
 
   // Drive the loop by hand. Nothing is written to `jsrt_tx` here: the only
   // thing that happens is the timer coming due.
-  let deadline = std::time::Instant::now() + Duration::from_secs(5);
+  let deadline = Instant::now() + Duration::from_secs(5);
   while !cmdline_messages(&event_loop)
     .iter()
     .any(|m| m.contains("fired"))
   {
     assert!(
-      std::time::Instant::now() < deadline,
+      Instant::now() < deadline,
       "the timer never fired, got: {:?}",
       cmdline_messages(&event_loop)
     );
@@ -301,7 +300,7 @@ async fn exit_with_pending_timer() -> IoResult<()> {
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
   event_loop.init()?;
 
-  let started = std::time::Instant::now();
+  let started = Instant::now();
   let exit_code = tokio::time::timeout(
     Duration::from_millis(500),
     event_loop.run_mock_events(MockEventReader::new(vec![])),
@@ -506,7 +505,7 @@ async fn exit_does_not_wait_for_a_pending_top_level_await() -> IoResult<()> {
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
   event_loop.init()?;
 
-  let started = std::time::Instant::now();
+  let started = Instant::now();
   let exit_code = tokio::time::timeout(
     Duration::from_millis(500),
     event_loop.run_mock_events(MockEventReader::new(vec![])),
@@ -682,7 +681,7 @@ async fn timer_fires_while_the_loop_waits() -> IoResult<()> {
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
   event_loop.init()?;
 
-  let started = std::time::Instant::now();
+  let started = Instant::now();
   event_loop
     .run_mock_events(MockEventReader::new(vec![MockEvent::SleepFor(
       Duration::from_millis(200),
@@ -1135,7 +1134,7 @@ async fn a_key_after_a_burst_still_wakes_the_loop() -> IoResult<()> {
   };
 
   for pressed in 1..=2 {
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     // `timeout` polls its future once more when it expires, so a loop that was
     // never woken would still "succeed" after the full wait. Time it instead.
     let _ = tokio::time::timeout(

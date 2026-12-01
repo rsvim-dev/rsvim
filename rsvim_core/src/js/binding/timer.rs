@@ -14,7 +14,6 @@ use rquickjs::Ctx;
 use rquickjs::Function;
 use rquickjs::Persistent;
 use rquickjs::Result as JsResult;
-use std::time::Duration;
 
 /// `setTimeout(callback, delayMs, repeated)` -> timer id.
 ///

@@ -19,7 +19,6 @@ use compact_str::ToCompactString;
 use ropey::Rope;
 use ropey::RopeBuilder;
 use std::sync::Arc;
-use tokio::time::Instant;
 
 pub fn make_buffer_from_lines(
   terminal_size: U16Size,

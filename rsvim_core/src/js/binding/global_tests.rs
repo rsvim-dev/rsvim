@@ -4,7 +4,6 @@ use crate::prelude::*;
 use crate::tests::evloop::*;
 use crate::tests::js::with_state;
 use crate::tests::log::init as test_log_init;
-use std::time::Duration;
 
 #[test]
 #[cfg_attr(miri, ignore)]

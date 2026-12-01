@@ -53,7 +53,6 @@ use taffy::Style;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::mpsc::unbounded_channel;
-use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use writer::StdoutWritable;
@@ -194,7 +193,7 @@ enum Ready {
 const SETTLE_MAX_EVENTS: usize = 256;
 
 /// ... and at most this long.
-const SETTLE_BUDGET: std::time::Duration = std::time::Duration::from_millis(8);
+const SETTLE_BUDGET: Duration = Duration::from_millis(8);
 
 /// How many terminal events are taken in one go, so that a burst of keys (a
 /// paste arrives as one) is applied before the screen is repainted once.
@@ -219,7 +218,7 @@ impl Rsvim {
   /// (the config script asked to quit, or issued a write) get served before the
   /// loop looks at terminal input at all.
   pub fn tick_event_loop(&mut self) -> bool {
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     let mut worked = false;
 
     for _ in 0..SETTLE_MAX_EVENTS {
