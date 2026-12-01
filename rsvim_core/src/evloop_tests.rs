@@ -954,12 +954,16 @@ async fn mouse_movement_does_not_mark_the_editor_dirty() -> IoResult<()> {
     row: 4,
     modifiers: KeyModifiers::NONE,
   }))]);
-  let _ = event_loop.tick(&mut io, &Rsvim::process_event).await?;
+  let _ = event_loop
+    .tick(&mut io, &Rsvim::process_terminal_event)
+    .await?;
   assert!(!event_loop.dirty, "a mouse move changes nothing on screen");
 
   // A key that does something still does.
   let mut io = scripted(vec![key('i')]);
-  let _ = event_loop.tick(&mut io, &Rsvim::process_event).await?;
+  let _ = event_loop
+    .tick(&mut io, &Rsvim::process_terminal_event)
+    .await?;
   assert!(event_loop.dirty, "entering insert mode does");
 
   event_loop.shutdown()?;
