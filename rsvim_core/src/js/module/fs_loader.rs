@@ -28,42 +28,35 @@ fn wrap_json(source: &str) -> String {
   format!("export default JSON.parse(`{source}`);")
 }
 
-mod sync_load {
-  use crate::js::module::ModuleSource;
-  use crate::js::module::fs_loader::is_json_import;
-  use crate::js::module::fs_loader::wrap_json;
-  use crate::prelude::*;
-
-  /// Loads contents from a file.
-  pub fn load_source(path: &Path) -> TheResult<ModuleSource> {
-    match std::fs::read_to_string(path) {
-      Ok(source) => {
-        let source = if is_json_import(path) {
-          wrap_json(source.as_str())
-        } else {
-          source
-        };
-        Ok(source)
-      }
-      Err(e) => Err(TheErr::LoadModuleFailed(
-        path.to_string_lossy().to_string(),
-        e,
-      )),
-    }
-  }
-
-  /// Loads import as file.
-  pub fn load_as_file(path: &Path) -> TheResult<(PathBuf, ModuleSource)> {
-    // If path is a file.
-    if path.is_file() {
-      return match load_source(path) {
-        Ok(source) => Ok((path.to_path_buf(), source)),
-        Err(e) => Err(e),
+/// Loads contents from a file.
+fn load_source(path: &Path) -> TheResult<ModuleSource> {
+  match std::fs::read_to_string(path) {
+    Ok(source) => {
+      let source = if is_json_import(path) {
+        wrap_json(source.as_str())
+      } else {
+        source
       };
+      Ok(source)
     }
-
-    Err(TheErr::ModuleNotFound(path.to_string_lossy().to_string()))
+    Err(e) => Err(TheErr::LoadModuleFailed(
+      path.to_string_lossy().to_string(),
+      e,
+    )),
   }
+}
+
+/// Loads import as file.
+fn load_as_file(path: &Path) -> TheResult<(PathBuf, ModuleSource)> {
+  // If path is a file.
+  if path.is_file() {
+    return match load_source(path) {
+      Ok(source) => Ok((path.to_path_buf(), source)),
+      Err(e) => Err(e),
+    };
+  }
+
+  Err(TheErr::ModuleNotFound(path.to_string_lossy().to_string()))
 }
 
 fn create_resolve_opts() -> OxcResolveOptions {
@@ -192,7 +185,7 @@ impl FsLoader {
   pub fn load(&self, specifier: &str) -> TheResult<ModuleSource> {
     // Load source.
     let path = Path::new(specifier);
-    let maybe_source = sync_load::load_as_file(path)?;
+    let maybe_source = load_as_file(path)?;
     Ok(maybe_source.1)
   }
 }
@@ -204,7 +197,7 @@ impl Loader for FsLoader {
     name: &str,
     _attributes: Option<ImportAttributes<'js>>,
   ) -> JsResult<Module<'js, Declared>> {
-    let source = sync_load::load_as_file(Path::new(name))
+    let source = load_as_file(Path::new(name))
       .map_err(|e| JsError::new_loading_message(name, e.to_string()))?;
     Module::declare(ctx.clone(), name.to_string(), source.1)
   }
