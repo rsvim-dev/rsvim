@@ -37,7 +37,7 @@ async fn test_echo1_should_panic_with_missing_param() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -83,7 +83,7 @@ async fn test_echo2_should_panic_with_null_param() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -129,7 +129,7 @@ async fn test_echo3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -183,7 +183,7 @@ async fn test_echo4() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -232,7 +232,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -291,7 +291,7 @@ setTimeout(() => {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -363,7 +363,7 @@ setTimeout(() => {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -432,7 +432,7 @@ setTimeout(() => {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -502,7 +502,7 @@ setTimeout(() => {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -566,7 +566,7 @@ cmd.list().forEach((name) => {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -628,7 +628,7 @@ cmd.echo(`name:${def.name}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -690,7 +690,7 @@ cmd.echo(`name:${def}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -752,7 +752,7 @@ cmd.echo(prev.name);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -801,7 +801,7 @@ cmd.echo(`${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -858,7 +858,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -905,7 +905,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -952,7 +952,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -999,7 +999,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1048,7 +1048,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1098,7 +1098,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1147,7 +1147,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1196,7 +1196,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1245,7 +1245,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1295,7 +1295,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 

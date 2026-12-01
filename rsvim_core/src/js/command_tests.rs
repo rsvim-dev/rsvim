@@ -35,7 +35,7 @@ async fn test_js_echo1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+    .run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -76,7 +76,7 @@ async fn test_js_throw1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -116,7 +116,7 @@ async fn test_js_invalid1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -177,7 +177,7 @@ cmd.create("write", write, {}, {alias: "w"});
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+    .run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -239,7 +239,7 @@ cmd.create("write", write, {}, {alias: "w"});
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+    .run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -298,7 +298,7 @@ cmd.create("write", write, {}, {alias: "w"});
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+    .run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -367,7 +367,7 @@ cmd.create("msg", msg);
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+    .run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 

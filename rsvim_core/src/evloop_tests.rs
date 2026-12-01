@@ -304,7 +304,7 @@ async fn exit_with_pending_timer() -> IoResult<()> {
   let started = std::time::Instant::now();
   let exit_code = tokio::time::timeout(
     Duration::from_millis(500),
-    event_loop.run_with_mock_events(MockEventReader::new(vec![])),
+    event_loop.run_mock_events(MockEventReader::new(vec![])),
   )
   .await
   .expect("the loop must not wait for a 10s timer")?;
@@ -344,7 +344,7 @@ async fn multi_thread_runtime_smoke() -> IoResult<()> {
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(vec![MockEvent::SleepFor(
+    .run_mock_events(MockEventReader::new(vec![MockEvent::SleepFor(
       Duration::from_millis(20),
     )]))
     .await?;
@@ -396,7 +396,7 @@ async fn write_survives_immediate_exit() -> IoResult<()> {
   event_loop.init()?;
 
   event_loop
-    .run_with_mock_events(MockEventReader::new(vec![]))
+    .run_mock_events(MockEventReader::new(vec![]))
     .await?;
   event_loop.shutdown()?;
 
@@ -433,9 +433,7 @@ async fn mock_event_exit_leaves_commands_queued() -> IoResult<()> {
     .collect();
 
   editor.init()?;
-  let status = editor
-    .run_with_mock_events(MockEventReader::new(events))
-    .await?;
+  let status = editor.run_mock_events(MockEventReader::new(events)).await?;
   editor.shutdown()?;
 
   assert_eq!(status, 0);
@@ -471,7 +469,7 @@ async fn mock_operation_exit_leaves_commands_queued() -> IoResult<()> {
 
   editor.init()?;
   let status = editor
-    .run_with_mock_operations(MockOperationReader::new(operations))
+    .run_mock_operations(MockOperationReader::new(operations))
     .await?;
   editor.shutdown()?;
 
@@ -511,7 +509,7 @@ async fn exit_does_not_wait_for_a_pending_top_level_await() -> IoResult<()> {
   let started = std::time::Instant::now();
   let exit_code = tokio::time::timeout(
     Duration::from_millis(500),
-    event_loop.run_with_mock_events(MockEventReader::new(vec![])),
+    event_loop.run_mock_events(MockEventReader::new(vec![])),
   )
   .await
   .expect("an unsettled top-level await must not keep the loop alive")?;
@@ -686,7 +684,7 @@ async fn timer_fires_while_the_loop_waits() -> IoResult<()> {
 
   let started = std::time::Instant::now();
   event_loop
-    .run_with_mock_events(MockEventReader::new(vec![MockEvent::SleepFor(
+    .run_mock_events(MockEventReader::new(vec![MockEvent::SleepFor(
       Duration::from_millis(200),
     )]))
     .await?;
