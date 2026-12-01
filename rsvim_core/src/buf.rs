@@ -16,7 +16,6 @@ use ropey::Rope;
 use ropey::RopeBuilder;
 use std::fs::Metadata;
 use text::Text;
-use tokio::time::Instant;
 use undo::Undo;
 
 #[cfg(test)]

@@ -10,7 +10,6 @@ use rsvim_core::prelude::*;
 use std::sync::LazyLock;
 use std::time::SystemTime;
 use std::time::UNIX_EPOCH;
-use tokio::time::Instant;
 
 static RSVIM_VERSION: LazyLock<String> = LazyLock::new(|| {
   let version_tags =

@@ -431,11 +431,7 @@ impl JsRuntime {
 
   /// Takes the earliest timer if it is due right now, without waiting.
   pub fn pop_due_timer(&self) -> Option<DueTimer> {
-    self
-      .ops
-      .timers
-      .borrow_mut()
-      .pop_due(tokio::time::Instant::now())
+    self.ops.timers.borrow_mut().pop_due(Instant::now())
   }
 
   /// Runs the callback of a timer that came due.
