@@ -454,14 +454,14 @@ async fn test_exit2() -> IoResult<()> {
 }
 
 use crate::chan::MasterMessage;
-use crate::tests::js::make_js_host;
-use crate::tests::js::with_kernel;
+use crate::tests::js::make_js_runtime;
+use crate::tests::js::with_state;
 
 #[test]
 #[cfg_attr(miri, ignore)]
 fn exit_sends_an_exit_request() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
   js.run("__InternalRsvimGlobalObject.process_exit(7)");
   match js.master_rx.try_recv() {
     Ok(MasterMessage::ExitReq(req)) => assert_eq!(req.exit_code, 7),
@@ -473,7 +473,7 @@ fn exit_sends_an_exit_request() {
 #[cfg_attr(miri, ignore)]
 fn spawn_of_a_missing_binary_is_a_javascript_error() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     let result = ctx.eval::<rquickjs::Object, _>(
         "__InternalRsvimGlobalObject.process_spawn_child('/nonexistent/rsvim-test-binary', {})",
       );
@@ -485,7 +485,7 @@ fn spawn_of_a_missing_binary_is_a_javascript_error() {
 #[cfg_attr(miri, ignore)]
 fn spawn_returns_the_resource_ids() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     // `/bin/true` exists on every unix, and an empty options object must fall
     // back to the builder defaults (`stdin: null`, `stdout/stderr: piped`).
     let has_rid: bool = ctx

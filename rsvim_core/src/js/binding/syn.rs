@@ -4,9 +4,9 @@
 //! `syn.loadParser`.
 
 use crate::js::binding::set_function_to;
-use crate::js::kernel;
 use crate::js::ops::OpKind;
 use crate::js::ops::spawn_simple_op;
+use crate::js::state;
 use crate::prelude::*;
 use crate::syntax;
 use crate::syntax::SyntaxLoadGrammarRequest;
@@ -71,8 +71,8 @@ fn metadata_to_object<'js>(
 /// `syn.listParsers()`.
 pub fn list_parsers<'js>(ctx: Ctx<'js>) -> JsResult<Vec<String>> {
   trace!("syn.listParsers");
-  let kernel = kernel(&ctx)?;
-  let syntax_manager = kernel.borrow().editor.syntax_manager.clone();
+  let state = state(&ctx)?;
+  let syntax_manager = state.borrow().editor.syntax_manager.clone();
   let parser_names = lock!(syntax_manager).list_grammar_names();
   trace!("syn.listParsers result:{:?}", parser_names);
   Ok(parser_names.into_iter().map(|n| n.to_string()).collect())
@@ -86,8 +86,8 @@ pub fn get_parser_metadata<'js>(
   parser_name: String,
 ) -> JsResult<Option<Object<'js>>> {
   trace!("syn.getParserMetadata:{:?}", parser_name);
-  let kernel = kernel(&ctx)?;
-  let syntax_manager = kernel.borrow().editor.syntax_manager.clone();
+  let state = state(&ctx)?;
+  let syntax_manager = state.borrow().editor.syntax_manager.clone();
   let syntax_manager = lock!(syntax_manager);
   let metadata = syntax_manager.get_metadata(&parser_name);
   trace!("syn.getParserMetadata result:{:?}", metadata);
@@ -137,7 +137,7 @@ pub fn load_parser_sync<'js>(
   options: Opt<Value<'js>>,
 ) -> JsResult<Vec<String>> {
   let req = grammar_request(&ctx, options.0)?;
-  let syntax_manager = kernel(&ctx)?.borrow().editor.syntax_manager.clone();
+  let syntax_manager = state(&ctx)?.borrow().editor.syntax_manager.clone();
   syntax::load_syntax_grammar(syntax_manager, &req)
     .map(|metainfo| grammar_names(&metainfo))
     .map_err(|e| Exception::throw_message(&ctx, &e.to_string()))
@@ -153,7 +153,7 @@ pub fn load_parser<'js>(
   options: Opt<Value<'js>>,
 ) -> JsResult<Promise<'js>> {
   let req = grammar_request(&ctx, options.0)?;
-  let syntax_manager = kernel(&ctx)?.borrow().editor.syntax_manager.clone();
+  let syntax_manager = state(&ctx)?.borrow().editor.syntax_manager.clone();
 
   spawn_simple_op(&ctx, "syn.loadParser", OpKind::Detached, async move {
     syntax::async_load_syntax_grammar(syntax_manager, &req)

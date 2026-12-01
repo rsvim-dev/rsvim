@@ -1,8 +1,8 @@
 //! `setTimeout` / `setInterval` backends.
 //!
-//! A timer is an entry in the host's timer table ([`crate::js::timers::Timers`]),
+//! A timer is an entry in the runtime's timer table ([`crate::js::timers::Timers`]),
 //! not a future: the event loop waits on the table and runs the callback through
-//! [`crate::js::JsHost::run_timer`]. `clearTimeout` therefore just removes the
+//! [`crate::js::JsRuntime::run_timer`]. `clearTimeout` therefore just removes the
 //! entry, which releases the callback at once.
 
 use crate::js::TimerId;

@@ -7,9 +7,9 @@
 use crate::js::binding::set_function_to;
 use crate::js::converter::array_buffer_to_vec;
 use crate::js::converter::copy_into_array_buffer;
-use crate::js::kernel;
 use crate::js::resource::Resource;
 use crate::js::resource::ResourceId;
+use crate::js::state;
 use crate::prelude::*;
 use encoding_rs::CoderResult;
 use encoding_rs::Decoder;
@@ -147,8 +147,8 @@ pub fn encoding_create_stream_decoder(
   ignore_bom: bool,
 ) -> JsResult<i32> {
   let decoder = create_decoder(&label.0, ignore_bom)?;
-  let kernel = kernel(&ctx)?;
-  let table = kernel.borrow().editor.resource_table.clone();
+  let state = state(&ctx)?;
+  let table = state.borrow().editor.resource_table.clone();
   let rid = lock!(table).add_text_decoder(decoder);
   Ok(rid.into())
 }
@@ -163,8 +163,8 @@ pub fn encoding_decode_stream<'js>(
 ) -> JsResult<JsString<'js>> {
   let bytes = array_buffer_to_vec(&ctx, data.into_value())?;
   let rid = ResourceId::from(decoder_rid.0);
-  let kernel = kernel(&ctx)?;
-  let table = kernel.borrow().editor.resource_table.clone();
+  let state = state(&ctx)?;
+  let table = state.borrow().editor.resource_table.clone();
   let handle = lock!(table).get(&rid).cloned().ok_or_else(|| {
     Exception::throw_type(&ctx, "unknown text decoder handle")
   })?;
@@ -184,8 +184,8 @@ pub fn encoding_close_stream_decoder(
   decoder_rid: Coerced<i32>,
 ) -> JsResult<()> {
   let rid = ResourceId::from(decoder_rid.0);
-  let kernel = kernel(&ctx)?;
-  let table = kernel.borrow().editor.resource_table.clone();
+  let state = state(&ctx)?;
+  let table = state.borrow().editor.resource_table.clone();
   let _ = lock!(table).remove(&rid);
   Ok(())
 }

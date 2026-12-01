@@ -140,7 +140,7 @@ impl JsError {
   /// The one line the command line shows.
   ///
   /// `in_promise` marks a rejection nobody handled, which is reported by the
-  /// host and not thrown at anyone: `Uncaught (in promise) Error: x (a.js:1:7)`.
+  /// runtime and not thrown at anyone: `Uncaught (in promise) Error: x (a.js:1:7)`.
   pub fn to_report(&self, in_promise: bool) -> String {
     let mut report = String::from("Uncaught ");
     if in_promise {

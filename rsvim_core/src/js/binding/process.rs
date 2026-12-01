@@ -12,7 +12,7 @@ use crate::js::binding::process::command::ProcessCommandOptionsBuilder;
 use crate::js::binding::process::command::Stdio;
 use crate::js::binding::process::command::spawn_child_process;
 use crate::js::binding::set_function_to;
-use crate::js::kernel;
+use crate::js::state;
 use crate::prelude::*;
 use compact_str::CompactString;
 use compact_str::ToCompactString;
@@ -86,8 +86,8 @@ pub fn spawn_child<'js>(
     exec_path, options
   );
 
-  let kernel = kernel(&ctx)?;
-  let resource_table = kernel.borrow().editor.resource_table.clone();
+  let state = state(&ctx)?;
+  let resource_table = state.borrow().editor.resource_table.clone();
 
   let (child_rid, stdin_rid, stdout_rid, stderr_rid) =
     spawn_child_process(resource_table, &exec_path, &options)
@@ -144,8 +144,8 @@ fn options_to_object<'js>(
 /// `process.exit(code)`.
 pub fn exit<'js>(ctx: Ctx<'js>, exit_code: i32) -> JsResult<()> {
   trace!("exit: {:?}", exit_code);
-  let kernel = kernel(&ctx)?;
-  let master_tx = kernel.borrow().master_tx.clone();
+  let state = state(&ctx)?;
+  let master_tx = state.borrow().master_tx.clone();
   chan::send_to_master(
     master_tx,
     MasterMessage::ExitReq(chan::ExitReq { exit_code }),

@@ -2,7 +2,7 @@
 
 use crate::buf::BufferId;
 use crate::js::binding::set_function_to;
-use crate::js::kernel;
+use crate::js::state;
 use crate::prelude::*;
 use rquickjs::Coerced;
 use rquickjs::Ctx;
@@ -15,8 +15,8 @@ use rquickjs::Result as JsResult;
 /// Returns `undefined` when there is no current window yet, which the js side
 /// documents as "no buffer".
 pub fn current<'js>(ctx: Ctx<'js>) -> JsResult<Option<i32>> {
-  let kernel = kernel(&ctx)?;
-  let tree = kernel.borrow().editor.tree.clone();
+  let state = state(&ctx)?;
+  let tree = state.borrow().editor.tree.clone();
   let tree = lock!(tree);
   match tree.current_window() {
     Some(current_window) => {
@@ -34,8 +34,8 @@ pub fn current<'js>(ctx: Ctx<'js>) -> JsResult<Option<i32>> {
 
 /// `buf.list()`.
 pub fn list<'js>(ctx: Ctx<'js>) -> JsResult<Vec<i32>> {
-  let kernel = kernel(&ctx)?;
-  let buffer_manager = kernel.borrow().editor.buffer_manager.clone();
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let buffer_manager = lock!(buffer_manager);
   trace!("buf.list: {:?}", buffer_manager.keys());
   Ok(
@@ -51,8 +51,8 @@ pub fn write_sync<'js>(ctx: Ctx<'js>, buf_id: Coerced<i32>) -> JsResult<i32> {
   let buf_id = BufferId::from(buf_id.0);
   trace!("buf.writeSync: {:?}", buf_id);
 
-  let kernel = kernel(&ctx)?;
-  let buffer_manager = kernel.borrow().editor.buffer_manager.clone();
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let buffer_manager = lock!(buffer_manager);
 
   match buffer_manager.write_buffer(buf_id) {

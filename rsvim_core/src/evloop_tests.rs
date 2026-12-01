@@ -132,7 +132,7 @@ fn write_count(event_loop: &crate::evloop::EventLoop) -> usize {
   }
 }
 
-/// A timer is an entry in the host's timer table, not a message on a channel.
+/// A timer is an entry in the runtime's timer table, not a message on a channel.
 ///
 /// The v8 backend needed three hops for this: `global_create_timer` parked the
 /// callback in `pending_timers`, `MasterMessage::TimeoutReq` asked the loop to
@@ -453,7 +453,7 @@ async fn exit_does_not_wait_for_a_pending_top_level_await() -> IoResult<()> {
 
 /// A self-sustaining microtask chain runs to completion inside a single tick.
 ///
-/// There is no budget on the job queue: `JsHost::enter` drains it until it is
+/// There is no budget on the job queue: `JsRuntime::enter` drains it until it is
 /// empty. A chain that keeps re-queuing itself therefore runs to its natural end
 /// instead of stopping at an arbitrary round count.
 ///

@@ -1,13 +1,13 @@
 //! JavaScript runtime.
 //!
 //! The engine is QuickJS-ng, driven through [`rquickjs`]. Everything the rest of
-//! the crate is allowed to touch is re-exported below, so [`crate::js::JsKernel`]
+//! the crate is allowed to touch is re-exported below, so [`crate::js::JsState`]
 //! resolves without naming the engine.
 //!
-//! The engine is a *synchronous object*, [`JsHost`], and the event loop is the
+//! The engine is a *synchronous object*, [`JsRuntime`], and the event loop is the
 //! only scheduler:
 //!
-//! - Nothing runs javascript except [`JsHost::enter`]. It runs the call, drains
+//! - Nothing runs javascript except [`JsRuntime::enter`]. It runs the call, drains
 //!   the microtask queue, reports unhandled rejections once, and marks the
 //!   editor dirty -- so the rules that used to be repeated at every call site
 //!   live in one function. In order: the call runs; the job queue (microtasks,
@@ -15,7 +15,7 @@
 //!   next callback starts -- two timers due at the same instant produce
 //!   `t1, m1, t2`, like Node, Deno and browsers; unhandled promise rejections
 //!   are reported, once each, *after* the drain, so a `catch` attached in the
-//!   same turn cancels the report; and the host is marked dirty, because
+//!   same turn cancels the report; and the runtime is marked dirty, because
 //!   javascript may have changed the editor.
 //! - An asynchronous binding does not give the engine a future. It creates a
 //!   promise and runs the work as a plain tokio task; the result comes back as
@@ -28,11 +28,11 @@
 //!
 //! The engine never schedules anything by itself. Asynchronous work is a tokio
 //! task that reports back through [`ops`], and timers live in a table the event
-//! loop waits on ([`JsHost::poll_timer`]). That is why the loop can see
+//! loop waits on ([`JsRuntime::poll_timer`]). That is why the loop can see
 //! everything javascript does: there is no scheduler inside the engine to make
 //! progress behind its back.
 //!
-//! [`JsKernel`] is the state only javascript callbacks can reach. Same rule as
+//! [`JsState`] is the state only javascript callbacks can reach. Same rule as
 //! any engine embedding: only state that a binding can, and only can, reach
 //! belongs here. `Rsvim`-level fields are forbidden, because a binding never
 //! sees `Rsvim`. Asynchronous work is not there: it goes through the operation
@@ -136,7 +136,7 @@ pub struct JsRuntimeOptions {
 /// Asynchronous work is not here: it goes through the operation table
 /// ([`crate::js::ops::op_table`]), which also owns the task trackers.
 #[derive(Debug, rsvim_macro::RcRefCellPtr)]
-pub struct JsKernel {
+pub struct JsState {
   /// Runtime options.
   pub options: JsRuntimeOptions,
   /// Data access for rsvim.
@@ -145,33 +145,33 @@ pub struct JsKernel {
   pub editor: Editor,
 }
 
-// The kernel holds no `'js` types, so its lifetime is trivially unchanged.
-unsafe impl<'js> JsLifetime<'js> for JsKernel {
-  type Changed<'to> = JsKernel;
+// The state holds no `'js` types, so its lifetime is trivially unchanged.
+unsafe impl<'js> JsLifetime<'js> for JsState {
+  type Changed<'to> = JsState;
 }
 
-/// Resolves the kernel stored as context userdata.
+/// Resolves the state stored as context userdata.
 ///
 /// The `UserDataGuard` must not outlive the expression: `store_userdata`
 /// refuses to run while any guard is alive, so the `Rc` is cloned out and the
 /// guard dropped immediately.
-pub fn get_state<'js>(ctx: &Ctx<'js>) -> Option<JsKernelRc> {
-  ctx.userdata::<JsKernelRc>().map(|g| (*g).clone())
+pub fn get_state<'js>(ctx: &Ctx<'js>) -> Option<JsStateRc> {
+  ctx.userdata::<JsStateRc>().map(|g| (*g).clone())
 }
 
-/// The kernel of the runtime `ctx` belongs to.
+/// The state of the runtime `ctx` belongs to.
 ///
 /// Raises a javascript error if the bindings were installed on a context that
 /// never got one, which is what every binding wants to do about it.
-pub fn kernel<'js>(ctx: &Ctx<'js>) -> JsResult<JsKernelRc> {
+pub fn state<'js>(ctx: &Ctx<'js>) -> JsResult<JsStateRc> {
   get_state(ctx).ok_or_else(|| {
-    rquickjs::Exception::throw_message(ctx, "js kernel is not initialised")
+    rquickjs::Exception::throw_message(ctx, "js state is not initialised")
   })
 }
 
-/// Installs `kernel` as the context's userdata.
-pub fn set_state<'js>(ctx: &Ctx<'js>, kernel: JsKernelRc) -> JsResult<()> {
-  ctx.store_userdata(kernel)?;
+/// Installs `state` as the context's userdata.
+pub fn set_state<'js>(ctx: &Ctx<'js>, state: JsStateRc) -> JsResult<()> {
+  ctx.store_userdata(state)?;
   Ok(())
 }
 
@@ -195,7 +195,7 @@ pub fn capture_exception<'js>(ctx: &Ctx<'js>) -> Option<JsError> {
 ///
 /// Only the two values are kept. Turning the reason into a report is work, and
 /// most rejections are handled a moment later, so it is done in
-/// [`JsHost::flush_rejections`], for the ones that are still here.
+/// [`JsRuntime::flush_rejections`], for the ones that are still here.
 struct Rejection {
   /// Identity, so a handler attached later can cancel the report.
   promise: Persistent<Value<'static>>,
@@ -240,10 +240,10 @@ impl Rejections {
 }
 
 /// The javascript runtime, its context, and the tables that hang off them.
-pub struct JsHost {
+pub struct JsRuntime {
   runtime: Runtime,
   context: Context,
-  kernel: JsKernelRc,
+  state: JsStateRc,
   editor: Editor,
   ops: Rc<OpTable>,
   rejections: Rc<Rejections>,
@@ -254,8 +254,8 @@ pub struct JsHost {
   dirty: bool,
 }
 
-impl JsHost {
-  /// Builds the engine: one runtime, one context, one kernel.
+impl JsRuntime {
+  /// Builds the engine: one runtime, one context, one state.
   ///
   /// `jsrt_tx` is where finished operations are reported; `blocked` and
   /// `detached` are the trackers the event loop waits on / closes on exit.
@@ -267,15 +267,15 @@ impl JsHost {
     blocked: TaskTracker,
     detached: TaskTracker,
   ) -> IoResult<Self> {
-    let runtime = Runtime::new().map_err(to_io_error)?;
-    let context = Context::full(&runtime).map_err(to_io_error)?;
+    let quickjs_runtime = Runtime::new().map_err(to_io_error)?;
+    let context = Context::full(&quickjs_runtime).map_err(to_io_error)?;
 
     // The engine walks the import graph itself; these two callbacks are how it
     // asks for a specifier to be resolved and for the source behind it. Core
     // modules (`rsvim:cmd` and friends) come from the tuple's first member, plain
     // files from the second: the tuple impl tries them in order and only falls
     // through on a resolving/loading failure.
-    runtime.set_loader(
+    quickjs_runtime.set_loader(
       (
         crate::js::module::CoreResolver,
         crate::js::module::FsModuleLoader::new(),
@@ -287,7 +287,7 @@ impl JsHost {
     );
 
     let exec_timeout = options.exec_timeout;
-    let kernel = JsKernel::to_rc(JsKernel {
+    let state = JsState::to_rc(JsState {
       options,
       master_tx,
       editor: editor.clone(),
@@ -298,9 +298,9 @@ impl JsHost {
     // QuickJS reports a rejection twice when somebody handles it late: first with
     // `handled == false` when it is rejected with no handler, then with `true`
     // when a handler is attached. So the tracker only keeps a record, and
-    // [`JsHost::flush_rejections`] reports whatever is still on it once the job
+    // [`JsRuntime::flush_rejections`] reports whatever is still on it once the job
     // queue has been drained.
-    runtime.set_host_promise_rejection_tracker(Some(Box::new({
+    quickjs_runtime.set_host_promise_rejection_tracker(Some(Box::new({
       let rejections = rejections.clone();
       move |ctx, promise, reason, handled| {
         if handled {
@@ -316,16 +316,16 @@ impl JsHost {
     // there is nothing for it to do, so it is not installed at all.
     let deadline: Rc<Cell<Option<Instant>>> = Rc::default();
     if exec_timeout.is_some() {
-      runtime.set_interrupt_handler(Some(Box::new({
+      quickjs_runtime.set_interrupt_handler(Some(Box::new({
         let deadline = deadline.clone();
         move || deadline.get().is_some_and(|d| Instant::now() > d)
       })));
     }
 
-    let mut host = Self {
-      runtime,
+    let mut runtime = Self {
+      runtime: quickjs_runtime,
       context,
-      kernel: kernel.clone(),
+      state: state.clone(),
       editor,
       ops: ops.clone(),
       rejections,
@@ -336,9 +336,9 @@ impl JsHost {
 
     // Bootstrapping is a javascript entry like any other: the web globals are a
     // module, and it can leave jobs behind.
-    host
+    runtime
       .enter(|ctx| -> rquickjs::Result<()> {
-        set_state(&ctx, kernel)?;
+        set_state(&ctx, state)?;
         ctx
           .store_userdata(OpTableHandle(ops))
           .map_err(|_| Exception::throw_message(&ctx, "op table is taken"))?;
@@ -347,13 +347,13 @@ impl JsHost {
         Ok(())
       })
       .map_err(to_io_error)?;
-    host.dirty = false;
-    Ok(host)
+    runtime.dirty = false;
+    Ok(runtime)
   }
 
-  /// The kernel stored in the context.
-  pub fn kernel(&self) -> &JsKernelRc {
-    &self.kernel
+  /// The state stored in the context.
+  pub fn state(&self) -> &JsStateRc {
+    &self.state
   }
 
   /// The in-flight operations and armed timers.
@@ -370,7 +370,7 @@ impl JsHost {
   /// **The** entrance to javascript.
   ///
   /// Runs `f`, drains the job queue, reports the rejections nobody handled, and
-  /// marks the host dirty. See the module documentation for why each of those
+  /// marks the runtime dirty. See the module documentation for why each of those
   /// belongs here and not at the call sites.
   pub fn enter<R>(&mut self, f: impl for<'js> FnOnce(Ctx<'js>) -> R) -> R {
     if let Some(limit) = self.exec_timeout {
@@ -485,9 +485,9 @@ impl JsHost {
         return;
       }
       if let Some(err) = capture_exception(&ctx)
-        && let Some(kernel) = get_state(&ctx)
+        && let Some(state) = get_state(&ctx)
       {
-        report_js_error(&kernel.borrow().editor, err);
+        report_js_error(&state.borrow().editor, err);
       }
     });
   }
@@ -538,7 +538,7 @@ fn rejection_value<'js>(ctx: &Ctx<'js>, error: rquickjs::Error) -> Value<'js> {
   ctx.catch()
 }
 
-impl Drop for JsHost {
+impl Drop for JsRuntime {
   /// Ties the cleanup to ownership instead of to a code path.
   ///
   /// Every `Persistent` handle has to die before the runtime does, otherwise

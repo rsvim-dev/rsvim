@@ -1,11 +1,11 @@
-//! Asynchronous work for javascript: the host-owned completion queue.
+//! Asynchronous work for javascript: the runtime-owned completion queue.
 //!
 //! An asynchronous binding does not hand a future to the engine. It creates a
 //! promise, parks the two functions that settle it in [`OpTable`] under an
 //! [`OpId`], and runs the work as a plain `Send` tokio task. When the task is
 //! done it sends one [`Completion`] -- plain data, no javascript value -- down
 //! the same channel the editor already listens on, and the event loop settles
-//! the promise from the main thread, through [`crate::js::JsHost::enter`].
+//! the promise from the main thread, through [`crate::js::JsRuntime::enter`].
 //!
 //! This is the shape Deno (`PromiseId` + `completed_ops`) and Dune (`JsFuture`)
 //! use, and it is what makes the three things that used to be easy to get wrong
@@ -112,7 +112,7 @@ pub struct PendingOp {
 
 /// The in-flight operations and the armed timers.
 ///
-/// One per runtime, owned by [`crate::js::JsHost`] and reachable from a binding
+/// One per runtime, owned by [`crate::js::JsRuntime`] and reachable from a binding
 /// through [`op_table`]. Everything in it is `!Send` on purpose: it is only
 /// touched from the thread that owns the engine.
 pub struct OpTable {
@@ -174,8 +174,8 @@ unsafe impl<'js> JsLifetime<'js> for OpTableHandle {
 
 /// The operation table of the runtime `ctx` belongs to, if there is one.
 ///
-/// Unlike [`op_table`] this raises nothing, so it is the one for code that can
-/// quietly do nothing without a host (`clearTimeout` on a bare context).
+/// Callers such as `clearTimeout` can use this to do nothing when no operation
+/// table is installed on the context.
 pub fn try_op_table(ctx: &Ctx<'_>) -> Option<Rc<OpTable>> {
   ctx
     .userdata::<OpTableHandle>()
@@ -184,8 +184,9 @@ pub fn try_op_table(ctx: &Ctx<'_>) -> Option<Rc<OpTable>> {
 
 /// The operation table of the runtime `ctx` belongs to.
 pub fn op_table(ctx: &Ctx<'_>) -> JsResult<Rc<OpTable>> {
-  try_op_table(ctx)
-    .ok_or_else(|| Exception::throw_message(ctx, "js host is not initialised"))
+  try_op_table(ctx).ok_or_else(|| {
+    Exception::throw_message(ctx, "js runtime is not initialised")
+  })
 }
 
 /// Runs `fut` as a tokio task and returns the promise its result settles.
