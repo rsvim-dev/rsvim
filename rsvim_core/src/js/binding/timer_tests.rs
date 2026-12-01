@@ -503,13 +503,13 @@ async fn test_timeout6() -> IoResult<()> {
   Ok(())
 }
 
-use crate::tests::js::make_js_host;
+use crate::tests::js::make_js_runtime;
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
 async fn timer_fires_once_after_the_delay() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.enter(|ctx| {
     ctx
@@ -536,7 +536,7 @@ async fn timer_fires_once_after_the_delay() {
   let fired: i32 = js.enter(|ctx| ctx.eval("globalThis.fired").unwrap());
   assert_eq!(fired, 1, "a one-shot timer must not fire twice");
   assert_eq!(
-    js.host.ops().timers_len(),
+    js.runtime.ops().timers_len(),
     0,
     "a fired timer leaves the table"
   );
@@ -546,7 +546,7 @@ async fn timer_fires_once_after_the_delay() {
 #[cfg_attr(miri, ignore)]
 async fn cleared_timer_never_fires() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.enter(|ctx| {
       ctx
@@ -561,7 +561,11 @@ async fn cleared_timer_never_fires() {
         )
         .unwrap();
     });
-  assert_eq!(js.host.ops().timers_len(), 0, "clearing removes the entry");
+  assert_eq!(
+    js.runtime.ops().timers_len(),
+    0,
+    "clearing removes the entry"
+  );
 
   js.run_for(Duration::from_millis(30)).await;
   let fired: i32 = js.enter(|ctx| ctx.eval("globalThis.fired").unwrap());

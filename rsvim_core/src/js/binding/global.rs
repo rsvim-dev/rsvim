@@ -9,7 +9,7 @@
 mod text_encoder;
 use crate::js::binding::set_function_to;
 use crate::js::err::JsError;
-use crate::js::kernel;
+use crate::js::state;
 use rquickjs::Ctx;
 use rquickjs::Function;
 use rquickjs::Object;
@@ -37,9 +37,9 @@ pub fn queue_microtask<'js>(
 /// `00__web.min.js` uses when a callback throws. The error is shown the way
 /// every other uncaught error is, see [`JsError::from_exception`].
 pub fn report_error<'js>(ctx: Ctx<'js>, error: Value<'js>) -> JsResult<()> {
-  let kernel = kernel(&ctx)?;
+  let state = state(&ctx)?;
   let error = JsError::from_js_value(&ctx, error);
-  crate::js::err::report_js_error(&kernel.borrow().editor, error);
+  crate::js::err::report_js_error(&state.borrow().editor, error);
   Ok(())
 }
 

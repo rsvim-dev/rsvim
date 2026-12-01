@@ -6,7 +6,7 @@ pub mod def;
 pub mod opt;
 use crate::buf::unicode::char_is_whitespace;
 use crate::chan::ExCommandReq;
-use crate::js::JsHost;
+use crate::js::JsRuntime;
 use crate::js::TaskId;
 use crate::js::command::ctx::CommandContext;
 use crate::js::command::ctx::CommandContextBuilder;
@@ -31,7 +31,7 @@ const JS_COMMAND_NAME: &str = "js";
 /// This used to implement the v8 backend's `JsFuture` trait, because v8 needed
 /// a queue of pending callbacks that the tick drained. There is no queue now:
 /// the event loop calls [`CommandFuture::run`] directly, which enters the
-/// javascript host.
+/// javascript runtime.
 #[derive(Debug, Clone)]
 pub struct CommandFuture {
   /// The identifier of this command invocation.
@@ -52,9 +52,9 @@ impl CommandFuture {
   /// through a value that is built while parsing a keystroke.
   ///
   /// An `async` callback that rejects does not surface here: its rejection is
-  /// reported by the host once the job queue is drained, like any other
+  /// reported by the runtime once the job queue is drained, like any other
   /// unhandled rejection.
-  pub fn run(&self, host: &mut JsHost) -> Option<JsError> {
+  pub fn run(&self, runtime: &mut JsRuntime) -> Option<JsError> {
     trace!(
       "|CommandFuture| command name:{:?}({:?})",
       self
@@ -68,7 +68,7 @@ impl CommandFuture {
     if self.is_builtin_js {
       let filename = format!("<command-js:{}>", self.task_id);
       debug_assert_eq!(self.context.args.len(), 1);
-      return match host
+      return match runtime
         .execute_module(&filename, Some(self.context.args[0].trim()))
       {
         Ok(()) => None,
@@ -79,7 +79,7 @@ impl CommandFuture {
 
     let def = self.definition.clone()?;
 
-    host.enter(|ctx| -> Option<JsError> {
+    runtime.enter(|ctx| -> Option<JsError> {
       let callback = match def.callback.restore(&ctx) {
         Ok(callback) => callback,
         Err(e) => return Some(JsError::from_error(&ctx, e)),
@@ -122,7 +122,7 @@ impl CommandContext {
 /// A definition holds a javascript callback handle. In QuickJS that handle is a
 /// [`rquickjs::Persistent`], and a persistent that outlives its runtime makes
 /// the runtime abort when it is dropped -- hence [`CommandManager::clear`],
-/// which `impl Drop for` [`crate::js::JsHost`] calls before the runtime goes
+/// which `impl Drop for` [`crate::js::JsRuntime`] calls before the runtime goes
 /// away.
 pub struct CommandManager {
   commands: BTreeMap<CompactString, CommandDefinitionRc>,
@@ -170,7 +170,7 @@ impl CommandManager {
   ///
   /// Dropping the definitions drops their [`rquickjs::Persistent`] handles. In
   /// QuickJS a persistent must be dropped before the runtime, otherwise
-  /// `JS_FreeRuntime` asserts. [`crate::js::JsHost`] calls this when it is
+  /// `JS_FreeRuntime` asserts. [`crate::js::JsRuntime`] calls this when it is
   /// dropped, on every path out.
   pub fn clear(&mut self) {
     self.commands.clear();

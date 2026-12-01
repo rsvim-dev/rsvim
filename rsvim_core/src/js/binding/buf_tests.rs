@@ -4,7 +4,7 @@ use crate::state::ops::CursorInsertPayload;
 use crate::state::ops::GotoInsertModeVariant;
 use crate::state::ops::Operation;
 use crate::tests::evloop::*;
-use crate::tests::js::with_kernel;
+use crate::tests::js::with_state;
 use crate::tests::log::init as test_log_init;
 use compact_str::ToCompactString;
 use regex::Regex;
@@ -242,7 +242,7 @@ mod tests_current1 {
 #[cfg_attr(miri, ignore)]
 fn empty_editor_has_no_current_buffer() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     // `make_editor` builds no window, so both calls report emptiness rather
     // than raising. The js wrapper turns this into `undefined` / `[]`.
     let current: Option<i32> = ctx
@@ -260,7 +260,7 @@ fn empty_editor_has_no_current_buffer() {
 #[cfg_attr(miri, ignore)]
 fn write_sync_on_a_missing_buffer_is_a_javascript_error() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     // Buffer ids start at 1, so 99 cannot exist in a fresh editor.
     let result =
       ctx.eval::<i32, _>("__InternalRsvimGlobalObject.buf_write_sync(99)");

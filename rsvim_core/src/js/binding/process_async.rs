@@ -7,13 +7,13 @@
 //! leave the promise dangling with no diagnostic.
 
 use crate::js::binding::set_function_to;
-use crate::js::kernel;
 use crate::js::ops::OpKind;
 use crate::js::ops::blocking;
 use crate::js::ops::spawn_op;
 use crate::js::ops::spawn_simple_op;
 use crate::js::resource::Resource;
 use crate::js::resource::ResourceId;
+use crate::js::state;
 use crate::prelude::*;
 use rquickjs::Ctx;
 use rquickjs::Object;
@@ -25,8 +25,8 @@ use rquickjs::Result as JsResult;
 /// The object mirrors the v8 backend's: `success` is always present, `code` and
 /// `signal` only when the platform reported them.
 pub fn wait_child<'js>(ctx: Ctx<'js>, rid: i32) -> JsResult<Promise<'js>> {
-  let kernel = kernel(&ctx)?;
-  let resource_table = kernel.borrow().editor.resource_table.clone();
+  let state = state(&ctx)?;
+  let resource_table = state.borrow().editor.resource_table.clone();
   let rid = ResourceId::from(rid);
   trace!("process.wait:{:?}", rid);
 
@@ -87,8 +87,8 @@ pub fn read_text_from_child<'js>(
   ctx: Ctx<'js>,
   rid: i32,
 ) -> JsResult<Promise<'js>> {
-  let kernel = kernel(&ctx)?;
-  let resource_table = kernel.borrow().editor.resource_table.clone();
+  let state = state(&ctx)?;
+  let resource_table = state.borrow().editor.resource_table.clone();
   let rid = ResourceId::from(rid);
   trace!("process.text:{:?}", rid);
 

@@ -15,7 +15,7 @@ use crate::cmdltext::CmdlineText;
 use crate::cmdltext::CmdlineTextArc;
 use crate::hl::ColorSchemeManager;
 use crate::hl::ColorSchemeManagerArc;
-use crate::js::JsHost;
+use crate::js::JsRuntime;
 use crate::js::JsRuntimeOptions;
 use crate::js::command::CommandManager;
 use crate::js::command::CommandManagerArc;
@@ -71,8 +71,8 @@ use writer::StdoutWriterValue;
 ///
 /// Cloning it is cheap and every clone is the same editor: the fields are
 /// `Arc`s, except `cli_opts`, which is plain data. [`Rsvim`] owns the loop,
-/// while the javascript bindings can only reach the kernel stored in the
-/// context, i.e. [`crate::js::JsKernel`], through
+/// while the javascript bindings can only reach the state stored in the
+/// context, i.e. [`crate::js::JsState`], through
 /// [`get_state`](crate::js::get_state); they have no way to reach the outer
 /// `Rsvim`. Both hold a clone of this struct.
 #[derive(Debug, Clone)]
@@ -95,7 +95,7 @@ pub struct Editor {
   pub resource_table: ResourceTableArc,
 }
 
-/// The editor's owner: the javascript host, and all the shared editor data in
+/// The editor's owner: the javascript runtime, and all the shared editor data in
 /// one place.
 ///
 /// This used to be named `EventLoop`; the alias [`EventLoop`] is kept so that
@@ -125,8 +125,8 @@ pub struct Rsvim {
 
   /// Editor's shared data (buffers, UI tree, managers, resources, cli options).
   ///
-  /// The same `Arc`s are also cloned into [`crate::js::JsKernel`], because the
-  /// javascript bindings can only reach the kernel.
+  /// The same `Arc`s are also cloned into [`crate::js::JsState`], because the
+  /// javascript bindings can only reach the state.
   pub editor: Editor,
 
   /// Cancellation token to notify the main loop to exit.
@@ -144,13 +144,13 @@ pub struct Rsvim {
   pub blocked_tracker: TaskTracker,
   pub exit_code: i32,
 
-  /// The javascript host: the QuickJS runtime and everything around it.
+  /// The JavaScript runtime and the state it owns.
   ///
   /// It is a synchronous object. Nothing in it makes progress on its own: the
   /// loop feeds it the three things that can make javascript run -- an ex
   /// command, the completion of an asynchronous operation, a due timer -- and
-  /// every one of them goes through [`JsHost::enter`]. See [`crate::js::JsHost`].
-  pub js: JsHost,
+  /// every one of them goes through [`JsRuntime::enter`]. See [`crate::js::JsRuntime`].
+  pub js: JsRuntime,
 
   /// Channel-1
   pub master_tx: UnboundedSender<MasterMessage>,
@@ -159,7 +159,7 @@ pub struct Rsvim {
   /// Channel-2, the single javascript channel.
   ///
   /// The sender is cloned into the FSM (`StateContext`) and into the operation
-  /// table of the host, so it carries both an `:Ex` command from the editor and
+  /// table of the runtime, so it carries both an `:Ex` command from the editor and
   /// the completion of every asynchronous operation a script started, in the
   /// order they happened.
   pub jsrt_tx: UnboundedSender<JsMessage>,
@@ -262,8 +262,8 @@ impl Rsvim {
       Ready::Timer(timer) => self.js.run_timer(timer),
     }
 
-    // Every way into javascript went through `JsHost::enter`, which marks the
-    // host dirty: javascript may have changed anything.
+    // Every way into javascript went through `JsRuntime::enter`, which marks the
+    // runtime dirty: javascript may have changed anything.
     self.dirty |= self.js.take_dirty();
   }
 
@@ -443,7 +443,7 @@ impl Rsvim {
     let writer = StdoutWriterValue::editor();
 
     // Js Runtime
-    let js = JsHost::new(
+    let js = JsRuntime::new(
       JsRuntimeOptions::default(),
       master_tx.clone(),
       jsrt_tx.clone(),
@@ -502,7 +502,7 @@ impl Rsvim {
     let writer = StdoutWriterValue::dev_null();
 
     // Js Runtime
-    let js = JsHost::new(
+    let js = JsRuntime::new(
       JsRuntimeOptions::default(),
       master_tx.clone(),
       jsrt_tx.clone(),
@@ -558,7 +558,7 @@ impl Rsvim {
   fn _init_config(&mut self) -> IoResult<()> {
     if let Some(config_entry) = PATH_CONFIG.config_entry() {
       // QuickJS resolves the whole import graph inside `Module::evaluate`, and
-      // `JsHost::enter` drains the microtask queue, so there is nothing left to
+      // `JsRuntime::enter` drains the microtask queue, so there is nothing left to
       // "tick" here. What the config queued (an ex command, a request to quit,
       // a write) is served by the first iteration of the loop, before it looks
       // at any terminal input.
@@ -1008,7 +1008,7 @@ impl Rsvim {
   ///
   /// There is no step that drives javascript. Javascript never makes progress
   /// on its own: it runs when an event above hands it something, through
-  /// [`JsHost::enter`], which also drains the microtask queue and reports
+  /// [`JsRuntime::enter`], which also drains the microtask queue and reports
   /// unhandled rejections. That is why nothing here polls an engine scheduler
   /// or needs a wake-up bridge, and why every callback the user wrote is
   /// followed by exactly one chance to repaint.

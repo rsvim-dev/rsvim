@@ -246,7 +246,7 @@ cmd.echo(`Previous command:${prev}`);
     let actual = actual.unwrap();
     assert!(actual.contains("Previous command:undefined"));
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert_eq!(commands.len(), 1);
@@ -318,7 +318,7 @@ setTimeout(() => {
     let actual = actual.unwrap();
     assert!(actual.contains("Previous-2 command:object, 1"));
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert_eq!(commands.len(), 1);
@@ -384,7 +384,7 @@ setTimeout(() => {
     let actual = actual.unwrap();
     assert!(actual.contains("Previous-2 command:undefined"));
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert_eq!(commands.len(), 2);
@@ -453,7 +453,7 @@ setTimeout(() => {
     let actual = actual.unwrap();
     assert!(actual.contains("Failed to recreate command"));
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert_eq!(commands.len(), 1);
@@ -523,7 +523,7 @@ setTimeout(() => {
     let actual = actual.unwrap();
     assert!(actual.contains("Failed to recreate command"));
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert_eq!(commands.len(), 1);
@@ -586,7 +586,7 @@ cmd.list().forEach((name) => {
       assert!(expects.iter().any(|e| *e == actual));
     }
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert_eq!(commands.len(), 1);
@@ -648,7 +648,7 @@ cmd.echo(`name:${def.name}`);
       assert!(expects.iter().any(|e| *e == actual));
     }
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert_eq!(commands.len(), 1);
@@ -710,7 +710,7 @@ cmd.echo(`name:${def}`);
       assert!(expects.iter().any(|e| *e == actual));
     }
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert_eq!(commands.len(), 1);
@@ -768,7 +768,7 @@ cmd.echo(prev.name);
     let actual = actual.unwrap();
     assert_eq!(actual, "write");
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert!(commands.is_empty());
@@ -817,7 +817,7 @@ cmd.echo(`${prev}`);
     let actual = actual.unwrap();
     assert_eq!(actual, "undefined");
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert_eq!(commands.len(), 1);
@@ -873,7 +873,7 @@ cmd.echo(`Previous command:${prev}`);
     let actual = actual.unwrap();
     assert!(actual.contains(r####"cmd.create: name must be a string, got"####));
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert!(commands.is_empty());
@@ -920,7 +920,7 @@ cmd.echo(`Previous command:${prev}`);
     let actual = actual.unwrap();
     assert!(actual.contains(r####"cmd.create: name is invalid:"####));
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert!(commands.is_empty());
@@ -967,7 +967,7 @@ cmd.echo(`Previous command:${prev}`);
     let actual = actual.unwrap();
     assert!(actual.contains(r####"cmd.create: name is invalid:"####));
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert!(commands.is_empty());
@@ -1016,7 +1016,7 @@ cmd.echo(`Previous command:${prev}`);
       actual.contains(r####"cmd.create: callback must be a function, got"####)
     );
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert!(commands.is_empty());
@@ -1066,7 +1066,7 @@ cmd.echo(`Previous command:${prev}`);
         .contains(r####"cmd.create: bang attribute must be a boolean, got"####)
     );
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert!(commands.is_empty());
@@ -1115,7 +1115,7 @@ cmd.echo(`Previous command:${prev}`);
       actual.contains(r####"cmd.create: nargs attribute is invalid:"####)
     );
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert!(commands.is_empty());
@@ -1164,7 +1164,7 @@ cmd.echo(`Previous command:${prev}`);
       actual.contains(r####"cmd.create: attributes must be an object, got"####)
     );
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert!(commands.is_empty());
@@ -1213,7 +1213,7 @@ cmd.echo(`Previous command:${prev}`);
       actual.contains(r####"cmd.create: options must be an object, got"####)
     );
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert!(commands.is_empty());
@@ -1263,7 +1263,7 @@ cmd.echo(`Previous command:${prev}`);
         .contains(r####"cmd.create: force option must be a boolean, got"####)
     );
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert!(commands.is_empty());
@@ -1312,7 +1312,7 @@ cmd.echo(`Previous command:${prev}`);
       r####"cmd.create: alias option must be a string or nil, got"####
     ));
 
-    let state_rc = event_loop.js.kernel().clone();
+    let state_rc = event_loop.js.state().clone();
     let state = state_rc.borrow();
     let commands = lock!(state.editor.command_manager);
     assert!(commands.is_empty());
@@ -1322,7 +1322,7 @@ cmd.echo(`Previous command:${prev}`);
 }
 
 use crate::js::binding::install_bindings;
-use crate::tests::js::with_kernel;
+use crate::tests::js::with_state;
 use rquickjs::Context;
 use rquickjs::Runtime;
 
@@ -1330,11 +1330,11 @@ use rquickjs::Runtime;
 #[cfg_attr(miri, ignore)]
 fn echo_reaches_the_message_history() {
   test_log_init();
-  with_kernel(|ctx, kernel| {
+  with_state(|ctx, state| {
     ctx
       .eval::<(), _>("__InternalRsvimGlobalObject.cmd_echo('hello')")
       .unwrap();
-    let history = lock!(kernel.borrow().editor.cmdline_text)
+    let history = lock!(state.borrow().editor.cmdline_text)
       .message_history()
       .iter()
       .cloned()
@@ -1347,13 +1347,13 @@ fn echo_reaches_the_message_history() {
 #[cfg_attr(miri, ignore)]
 fn echo_through_the_javascript_wrapper() {
   test_log_init();
-  with_kernel(|ctx, kernel| {
+  with_state(|ctx, state| {
     ctx
       .eval::<(), _>(
         "const cmd = __InternalRsvimGlobalObject; cmd.cmd_echo('wrapped');",
       )
       .unwrap();
-    let history = lock!(kernel.borrow().editor.cmdline_text)
+    let history = lock!(state.borrow().editor.cmdline_text)
       .message_history()
       .iter()
       .cloned()
@@ -1364,7 +1364,7 @@ fn echo_through_the_javascript_wrapper() {
 
 #[test]
 #[cfg_attr(miri, ignore)]
-fn echo_without_a_kernel_is_a_javascript_error() {
+fn echo_without_state_is_a_javascript_error() {
   test_log_init();
   let rt = Runtime::new().unwrap();
   let ctx = Context::full(&rt).unwrap();
@@ -1380,14 +1380,14 @@ fn echo_without_a_kernel_is_a_javascript_error() {
 #[cfg_attr(miri, ignore)]
 fn create_registers_a_command() {
   test_log_init();
-  with_kernel(|ctx, kernel| {
+  with_state(|ctx, state| {
     ctx
       .eval::<(), _>(
         "__InternalRsvimGlobalObject.cmd_create('write', () => 42,
              {bang: true, nargs: '1'}, {force: false, alias: 'w'})",
       )
       .unwrap();
-    let manager = kernel.borrow().editor.command_manager.clone();
+    let manager = state.borrow().editor.command_manager.clone();
     let manager = lock!(manager);
     let def = manager
       .get("write")
@@ -1404,7 +1404,7 @@ fn create_registers_a_command() {
 #[cfg_attr(miri, ignore)]
 fn create_without_options_uses_the_defaults() {
   test_log_init();
-  with_kernel(|ctx, kernel| {
+  with_state(|ctx, state| {
     // The javascript wrapper fills `{force: true}` in; here we call the raw
     // binding to prove the fallback matches.
     ctx
@@ -1413,7 +1413,7 @@ fn create_without_options_uses_the_defaults() {
              undefined, undefined)",
       )
       .unwrap();
-    let manager = kernel.borrow().editor.command_manager.clone();
+    let manager = state.borrow().editor.command_manager.clone();
     let manager = lock!(manager);
     let def = manager.get("bare").expect("the command must be registered");
     assert_eq!(def.attributes.nargs, CommandNargs::Zero);
@@ -1426,7 +1426,7 @@ fn create_without_options_uses_the_defaults() {
 #[cfg_attr(miri, ignore)]
 fn create_twice_returns_the_previous_definition() {
   test_log_init();
-  with_kernel(|ctx, kernel| {
+  with_state(|ctx, state| {
     ctx
       .eval::<(), _>(
         "const g = __InternalRsvimGlobalObject;
@@ -1444,7 +1444,7 @@ fn create_twice_returns_the_previous_definition() {
     // The first callback must still be reachable through the returned object.
     let called: String = ctx.eval("globalThis.__prev.callback()").unwrap();
     assert_eq!(called, "first");
-    let manager = kernel.borrow().editor.command_manager.clone();
+    let manager = state.borrow().editor.command_manager.clone();
     assert_eq!(lock!(manager).len(), 1);
   });
 }
@@ -1453,7 +1453,7 @@ fn create_twice_returns_the_previous_definition() {
 #[cfg_attr(miri, ignore)]
 fn create_without_force_rejects_a_duplicate() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     let result = ctx.eval::<(), _>(
       "const g = __InternalRsvimGlobalObject;
          g.cmd_create('dup', () => 0, undefined, {force: false});
@@ -1467,7 +1467,7 @@ fn create_without_force_rejects_a_duplicate() {
 #[cfg_attr(miri, ignore)]
 fn list_get_and_remove_round_trip() {
   test_log_init();
-  with_kernel(|ctx, kernel| {
+  with_state(|ctx, state| {
     ctx
       .eval::<(), _>(
         "const g = __InternalRsvimGlobalObject;
@@ -1490,7 +1490,7 @@ fn list_get_and_remove_round_trip() {
     assert_eq!(removed, "alpha");
     let after: String = ctx.eval("globalThis.__after").unwrap();
     assert_eq!(after, "beta");
-    let manager = kernel.borrow().editor.command_manager.clone();
+    let manager = state.borrow().editor.command_manager.clone();
     assert_eq!(lock!(manager).len(), 1);
   });
 }

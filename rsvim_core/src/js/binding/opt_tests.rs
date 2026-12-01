@@ -2,7 +2,7 @@ use crate::buf::opt::*;
 use crate::cli::CliOptions;
 use crate::prelude::*;
 use crate::tests::evloop::*;
-use crate::tests::js::with_kernel;
+use crate::tests::js::with_state;
 use crate::tests::log::init as test_log_init;
 use crate::ui::widget::window::opt::*;
 use std::time::Duration;
@@ -11,13 +11,13 @@ use std::time::Duration;
 #[cfg_attr(miri, ignore)]
 fn wrap_round_trips_through_the_binding() {
   test_log_init();
-  with_kernel(|ctx, kernel| {
+  with_state(|ctx, state| {
     let before: bool = ctx
       .eval("__InternalRsvimGlobalObject.opt_get_wrap()")
       .unwrap();
     assert_eq!(
       before,
-      lock!(kernel.borrow().editor.tree.clone())
+      lock!(state.borrow().editor.tree.clone())
         .global_local_options()
         .wrap()
     );
@@ -26,7 +26,7 @@ fn wrap_round_trips_through_the_binding() {
       .eval::<(), _>("__InternalRsvimGlobalObject.opt_set_wrap(true)")
       .unwrap();
     assert!(
-      lock!(kernel.borrow().editor.tree.clone())
+      lock!(state.borrow().editor.tree.clone())
         .global_local_options()
         .wrap()
     );
@@ -41,11 +41,11 @@ fn wrap_round_trips_through_the_binding() {
 #[cfg_attr(miri, ignore)]
 fn tab_stop_coerces_a_number() {
   test_log_init();
-  with_kernel(|ctx, kernel| {
+  with_state(|ctx, state| {
     ctx
       .eval::<(), _>("__InternalRsvimGlobalObject.opt_set_tab_stop(6)")
       .unwrap();
-    let value = lock!(kernel.borrow().editor.buffer_manager.clone())
+    let value = lock!(state.borrow().editor.buffer_manager.clone())
       .global_local_options()
       .tab_stop();
     assert_eq!(value, 6);
@@ -61,7 +61,7 @@ fn tab_stop_coerces_a_number() {
 #[cfg_attr(miri, ignore)]
 fn file_encoding_rejects_an_unknown_name() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     let result = ctx.eval::<(), _>(
       "__InternalRsvimGlobalObject.opt_set_file_encoding('not-an-encoding')",
     );
@@ -76,13 +76,13 @@ fn file_encoding_rejects_an_unknown_name() {
 #[cfg_attr(miri, ignore)]
 fn file_format_round_trips() {
   test_log_init();
-  with_kernel(|ctx, kernel| {
+  with_state(|ctx, state| {
     let format: String = ctx
       .eval("__InternalRsvimGlobalObject.opt_get_file_format()")
       .unwrap();
     assert_eq!(
       format,
-      lock!(kernel.borrow().editor.buffer_manager.clone())
+      lock!(state.borrow().editor.buffer_manager.clone())
         .global_local_options()
         .file_format()
         .to_string()

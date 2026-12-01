@@ -2,7 +2,7 @@ use crate::cli::CliOptions;
 use crate::lock;
 use crate::prelude::*;
 use crate::tests::evloop::*;
-use crate::tests::js::with_kernel;
+use crate::tests::js::with_state;
 use crate::tests::log::init as test_log_init;
 use std::time::Duration;
 
@@ -10,7 +10,7 @@ use std::time::Duration;
 #[cfg_attr(miri, ignore)]
 fn text_encoder_is_installed() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     let ty: String = ctx.eval("typeof TextEncoder").unwrap();
     assert_eq!(ty, "function");
     let ty: String = ctx.eval("typeof TextDecoder").unwrap();
@@ -22,7 +22,7 @@ fn text_encoder_is_installed() {
 #[cfg_attr(miri, ignore)]
 fn encode_returns_utf8_bytes() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     let bytes: Vec<u8> = ctx
       .eval("Array.from(new TextEncoder().encode('Hi'))")
       .unwrap();
@@ -34,7 +34,7 @@ fn encode_returns_utf8_bytes() {
 #[cfg_attr(miri, ignore)]
 fn decode_roundtrips_multibyte_text() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     // Three-byte characters prove the UTF-16 path, not just ASCII.
     let text: String = ctx
       .eval(
@@ -50,7 +50,7 @@ fn decode_roundtrips_multibyte_text() {
 #[cfg_attr(miri, ignore)]
 fn streaming_decoder_accepts_split_input() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     let text: String = ctx
       .eval(
         "const dec = new TextDecoder('utf-8');
@@ -67,7 +67,7 @@ fn streaming_decoder_accepts_split_input() {
 #[cfg_attr(miri, ignore)]
 fn queue_microtask_runs_after_the_script() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     ctx
       .eval::<(), _>(
         "globalThis.__order = [];
@@ -85,10 +85,10 @@ fn queue_microtask_runs_after_the_script() {
 #[cfg_attr(miri, ignore)]
 fn report_error_reaches_the_cmdline() {
   test_log_init();
-  with_kernel(|ctx, kernel| {
+  with_state(|ctx, state| {
     ctx.eval::<(), _>("reportError(new Error('boom'))").unwrap();
     let history = {
-      let editor = kernel.borrow().editor.clone();
+      let editor = state.borrow().editor.clone();
       let cmdline = lock!(editor.cmdline_text);
       cmdline
         .message_history()

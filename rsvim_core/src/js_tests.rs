@@ -1,12 +1,12 @@
 //! Tests for the javascript runtime: the single entrance, the timer table, the
-//! operation table, and the kernel lookups.
+//! operation table, and the state lookups.
 
 use super::js::*;
 use crate::chan::MasterMessage;
 use crate::prelude::*;
 use crate::tests::js::make_editor;
-use crate::tests::js::make_js_host;
-use crate::tests::js::make_js_host_with;
+use crate::tests::js::make_js_runtime;
+use crate::tests::js::make_js_runtime_with;
 use crate::tests::log::init as test_log_init;
 use rquickjs::Context;
 use rquickjs::Module;
@@ -42,7 +42,7 @@ fn ms(n: u64) -> Duration {
 #[cfg_attr(miri, ignore)]
 async fn timers_drain_microtasks_between_callbacks() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.run(
     r#"
@@ -63,7 +63,7 @@ async fn timers_drain_microtasks_between_callbacks() {
 #[cfg_attr(miri, ignore)]
 async fn timers_with_the_same_delay_fire_in_creation_order() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.run(
     r#"
@@ -78,48 +78,48 @@ async fn timers_with_the_same_delay_fire_in_creation_order() {
   assert_eq!(log, (0..20).collect::<Vec<i32>>());
 }
 
-/// Whatever javascript does, the host reports that the editor may have changed.
+/// Whatever javascript does, the runtime reports that the editor may have changed.
 /// This is what makes a timer callback repaint the screen: the previous design
 /// ran callbacks inside a future's `poll`, where nobody could set the flag.
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
-async fn running_javascript_marks_the_host_dirty() {
+async fn running_javascript_marks_the_runtime_dirty() {
   test_log_init();
-  let mut js = make_js_host();
-  assert!(!js.host.take_dirty(), "a fresh host is clean");
+  let mut js = make_js_runtime();
+  assert!(!js.runtime.take_dirty(), "a fresh runtime is clean");
 
   js.run("setTimeout(() => {}, 5);");
   assert!(
-    js.host.take_dirty(),
+    js.runtime.take_dirty(),
     "evaluating a script is a javascript entry"
   );
-  assert!(!js.host.take_dirty(), "the flag is consumed");
+  assert!(!js.runtime.take_dirty(), "the flag is consumed");
 
-  js.run_until(ms(2000), |js| js.host.ops().timers_len() == 0)
+  js.run_until(ms(2000), |js| js.runtime.ops().timers_len() == 0)
     .await;
   assert!(
-    js.host.take_dirty(),
+    js.runtime.take_dirty(),
     "a timer callback is a javascript entry"
   );
 }
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
-async fn a_finished_operation_marks_the_host_dirty() {
+async fn a_finished_operation_marks_the_runtime_dirty() {
   test_log_init();
-  let mut js = make_js_host();
-  let file = assert_fs::NamedTempFile::new("host-dirty.txt").unwrap();
+  let mut js = make_js_runtime();
+  let file = assert_fs::NamedTempFile::new("runtime-dirty.txt").unwrap();
   std::fs::write(file.path(), "x").unwrap();
   let path = file.path().to_string_lossy().to_string();
 
   js.run(&format!(
     "__InternalRsvimGlobalObject.fs_read_text_file({path:?}).then(() => {{}});"
   ));
-  js.host.take_dirty();
-  js.run_until(ms(5000), |js| js.host.ops().pending_len() == 0)
+  js.runtime.take_dirty();
+  js.run_until(ms(5000), |js| js.runtime.ops().pending_len() == 0)
     .await;
   assert!(
-    js.host.take_dirty(),
+    js.runtime.take_dirty(),
     "settling a promise is a javascript entry"
   );
 }
@@ -133,7 +133,7 @@ async fn a_finished_operation_marks_the_host_dirty() {
 #[cfg_attr(miri, ignore)]
 async fn clear_timeout_releases_everything() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.run(
     r#"
@@ -144,17 +144,17 @@ async fn clear_timeout_releases_everything() {
     }
     "#,
   );
-  assert_eq!(js.host.ops().timers_len(), 1);
+  assert_eq!(js.runtime.ops().timers_len(), 1);
 
   js.run("clearTimeout(id);");
-  assert_eq!(js.host.ops().timers_len(), 0);
+  assert_eq!(js.runtime.ops().timers_len(), 0);
 }
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
 async fn interval_repeats_until_it_clears_itself() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.run(
     r#"
@@ -163,7 +163,7 @@ async fn interval_repeats_until_it_clears_itself() {
     "#,
   );
   js.run_until(ms(2000), |js| {
-    js.eval::<i32>("n") == 3 && js.host.ops().timers_len() == 0
+    js.eval::<i32>("n") == 3 && js.runtime.ops().timers_len() == 0
   })
   .await;
   js.run_for(ms(30)).await;
@@ -173,7 +173,7 @@ async fn interval_repeats_until_it_clears_itself() {
     3,
     "it must not fire after clearing itself"
   );
-  assert_eq!(js.host.ops().timers_len(), 0);
+  assert_eq!(js.runtime.ops().timers_len(), 0);
 }
 
 /// A timer callback that throws is reported, and the loop carries on.
@@ -181,7 +181,7 @@ async fn interval_repeats_until_it_clears_itself() {
 #[cfg_attr(miri, ignore)]
 async fn a_throwing_timer_callback_is_reported() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.run("setTimeout(() => { throw new Error('timer boom'); }, 1);");
   js.run_until(ms(2000), |js| {
@@ -211,7 +211,7 @@ fn count(js: &crate::tests::js::TestJs, needle: &str) -> usize {
 #[cfg_attr(miri, ignore)]
 async fn handled_rejection_is_not_reported() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.run(
     r#"
@@ -232,7 +232,7 @@ async fn handled_rejection_is_not_reported() {
 #[cfg_attr(miri, ignore)]
 async fn unhandled_rejection_is_reported_exactly_once() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.run("Promise.reject(new Error('nobody-listens'));");
   // Further entries must not report it again.
@@ -247,7 +247,7 @@ async fn unhandled_rejection_is_reported_exactly_once() {
 #[cfg_attr(miri, ignore)]
 async fn every_unhandled_rejection_is_reported_once() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.run(
     r#"
@@ -268,7 +268,7 @@ async fn every_unhandled_rejection_is_reported_once() {
 #[cfg_attr(miri, ignore)]
 async fn a_late_catch_in_the_same_turn_cancels_the_report() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.run(
     r#"
@@ -289,10 +289,10 @@ async fn a_late_catch_in_the_same_turn_cancels_the_report() {
 #[cfg_attr(miri, ignore)]
 async fn a_throwing_module_is_reported_once_by_its_caller() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   let result = js
-    .host
+    .runtime
     .execute_module("boom.js", Some("throw new Error('top-level-boom');"));
 
   let Err(TheErr::JsError(err)) = result else {
@@ -302,7 +302,7 @@ async fn a_throwing_module_is_reported_once_by_its_caller() {
   assert_eq!(
     js.messages().len(),
     0,
-    "the host must not report what it returned: {:?}",
+    "the runtime must not report what it returned: {:?}",
     js.messages()
   );
 }
@@ -312,10 +312,10 @@ async fn a_throwing_module_is_reported_once_by_its_caller() {
 #[cfg_attr(miri, ignore)]
 async fn a_module_waiting_on_top_level_await_is_not_an_error() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   let result = js
-    .host
+    .runtime
     .execute_module("waits.js", Some("await new Promise(() => {});"));
   assert!(result.is_ok(), "got {result:?}");
   assert_eq!(js.messages().len(), 0);
@@ -327,7 +327,7 @@ async fn a_module_waiting_on_top_level_await_is_not_an_error() {
 #[cfg_attr(miri, ignore)]
 async fn a_throwing_job_is_reported() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.enter(|ctx| {
     let f = rquickjs::Function::new(ctx.clone(), |ctx: rquickjs::Ctx| {
@@ -346,10 +346,10 @@ async fn a_throwing_job_is_reported() {
 #[cfg_attr(miri, ignore)]
 async fn a_failing_operation_rejects_with_its_message() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   let outcome = js
-    .settle("__InternalRsvimGlobalObject.fs_read_text_file('/nonexistent/rsvim-host')")
+    .settle("__InternalRsvimGlobalObject.fs_read_text_file('/nonexistent/rsvim-runtime')")
     .await;
   assert!(outcome.is_err());
 }
@@ -360,8 +360,8 @@ async fn a_failing_operation_rejects_with_its_message() {
 #[cfg_attr(miri, ignore)]
 async fn a_completion_for_a_dropped_operation_is_ignored() {
   test_log_init();
-  let mut js = make_js_host();
-  let file = assert_fs::NamedTempFile::new("host-dropped.txt").unwrap();
+  let mut js = make_js_runtime();
+  let file = assert_fs::NamedTempFile::new("runtime-dropped.txt").unwrap();
   std::fs::write(file.path(), "x").unwrap();
   let path = file.path().to_string_lossy().to_string();
 
@@ -369,8 +369,8 @@ async fn a_completion_for_a_dropped_operation_is_ignored() {
     "globalThis.done = false;
      __InternalRsvimGlobalObject.fs_read_text_file({path:?}).then(() => {{ globalThis.done = true; }});"
   ));
-  assert_eq!(js.host.ops().pending_len(), 1);
-  js.host.ops().clear();
+  assert_eq!(js.runtime.ops().pending_len(), 1);
+  js.runtime.ops().clear();
   js.run_for(ms(100)).await;
 
   assert!(
@@ -384,33 +384,33 @@ async fn a_completion_for_a_dropped_operation_is_ignored() {
 #[cfg_attr(miri, ignore)]
 async fn in_flight_operations_are_counted() {
   test_log_init();
-  let mut js = make_js_host();
-  let file = assert_fs::NamedTempFile::new("host-count.txt").unwrap();
+  let mut js = make_js_runtime();
+  let file = assert_fs::NamedTempFile::new("runtime-count.txt").unwrap();
   std::fs::write(file.path(), "x").unwrap();
   let path = file.path().to_string_lossy().to_string();
 
   js.run(&format!(
     "for (let i = 0; i < 3; i++) __InternalRsvimGlobalObject.fs_read_text_file({path:?});"
   ));
-  assert_eq!(js.host.ops().pending_len(), 3);
+  assert_eq!(js.runtime.ops().pending_len(), 3);
 
-  js.run_until(ms(5000), |js| js.host.ops().pending_len() == 0)
+  js.run_until(ms(5000), |js| js.runtime.ops().pending_len() == 0)
     .await;
-  assert_eq!(js.host.ops().pending_len(), 0);
+  assert_eq!(js.runtime.ops().pending_len(), 0);
 }
 
 // ------------------------------------------------------------------ ownership
 
-/// Dropping a host that still holds timers, operations and rejections must not
+/// Dropping a runtime that still holds timers, operations and rejections must not
 /// abort the process. QuickJS asserts in `JS_FreeRuntime` if a `Persistent`
-/// outlives its runtime; `impl Drop for JsHost` is what prevents it. (Without
+/// outlives its runtime; `impl Drop for JsRuntime` is what prevents it. (Without
 /// that impl this test kills the test binary with SIGABRT.)
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
-async fn dropping_a_host_with_pending_state_does_not_abort() {
+async fn dropping_a_runtime_with_pending_state_does_not_abort() {
   test_log_init();
-  let mut js = make_js_host();
-  let file = assert_fs::NamedTempFile::new("host-drop.txt").unwrap();
+  let mut js = make_js_runtime();
+  let file = assert_fs::NamedTempFile::new("runtime-drop.txt").unwrap();
   std::fs::write(file.path(), "x").unwrap();
   let path = file.path().to_string_lossy().to_string();
 
@@ -419,8 +419,8 @@ async fn dropping_a_host_with_pending_state_does_not_abort() {
      setInterval(() => {{}}, 60000);
      __InternalRsvimGlobalObject.fs_read_text_file({path:?}).then(() => {{}});"
   ));
-  assert_eq!(js.host.ops().timers_len(), 2);
-  assert_eq!(js.host.ops().pending_len(), 1);
+  assert_eq!(js.runtime.ops().timers_len(), 2);
+  assert_eq!(js.runtime.ops().pending_len(), 1);
 
   drop(js);
 }
@@ -433,7 +433,7 @@ async fn dropping_a_host_with_pending_state_does_not_abort() {
 #[cfg_attr(miri, ignore)]
 async fn the_watchdog_stops_a_synchronous_infinite_loop() {
   test_log_init();
-  let mut js = make_js_host_with(JsRuntimeOptions {
+  let mut js = make_js_runtime_with(JsRuntimeOptions {
     exec_timeout: Some(ms(50)),
     ..Default::default()
   });
@@ -458,7 +458,7 @@ async fn the_watchdog_stops_a_synchronous_infinite_loop() {
 #[cfg_attr(miri, ignore)]
 async fn without_a_timeout_nothing_is_interrupted() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   let total: i32 =
     js.eval("let s = 0; for (let i = 0; i < 3000000; i++) s += 1; s");
@@ -471,7 +471,7 @@ async fn without_a_timeout_nothing_is_interrupted() {
 #[cfg_attr(miri, ignore)]
 async fn a_long_microtask_chain_runs_to_completion() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.run(
     r#"
@@ -486,20 +486,20 @@ async fn a_long_microtask_chain_runs_to_completion() {
   assert_eq!(js.eval::<i32>("runs"), 5000);
 }
 
-fn make_kernel() -> JsKernelRc {
+fn make_state() -> JsStateRc {
   let (master_tx, _master_rx) =
     tokio::sync::mpsc::unbounded_channel::<MasterMessage>();
-  JsKernel::to_rc(JsKernel {
+  JsState::to_rc(JsState {
     options: JsRuntimeOptions::default(),
     master_tx,
     editor: make_editor(),
   })
 }
 
-/// The kernel must survive a store/lookup round trip.
+/// The state must survive a store/lookup round trip.
 ///
 /// This is the load-bearing assumption of the whole port: a binding reaches
-/// the kernel through `ctx.userdata`, and a live `UserDataGuard` makes
+/// the state through `ctx.userdata`, and a live `UserDataGuard` makes
 /// `store_userdata` fail, so `get_state` has to clone the `Rc` out and drop
 /// the guard.
 #[test]
@@ -509,23 +509,23 @@ fn userdata_roundtrip() {
   let runtime = Runtime::new().unwrap();
   let context = Context::full(&runtime).unwrap();
 
-  let kernel = make_kernel();
+  let state = make_state();
   context
-    .with(|ctx| -> JsResult<()> { set_state(&ctx, kernel.clone()) })
+    .with(|ctx| -> JsResult<()> { set_state(&ctx, state.clone()) })
     .unwrap();
 
   let marker = context
     .with(|ctx| -> JsResult<u8> {
-      let state = get_state(&ctx).expect("the kernel must be reachable");
-      // Both handles must point at the same kernel.
-      Ok(u8::from(Rc::ptr_eq(&state, &kernel)))
+      let stored_state = get_state(&ctx).expect("the state must be reachable");
+      // Both handles must point at the same state.
+      Ok(u8::from(Rc::ptr_eq(&stored_state, &state)))
     })
     .unwrap();
-  assert_eq!(marker, 1, "get_state must return the very same kernel");
+  assert_eq!(marker, 1, "get_state must return the very same state");
 
   // Storing again must still work: `get_state` dropped its guard.
   context
-    .with(|ctx| -> JsResult<()> { set_state(&ctx, kernel.clone()) })
+    .with(|ctx| -> JsResult<()> { set_state(&ctx, state.clone()) })
     .expect("a leaked userdata guard would make this fail");
 }
 
@@ -550,7 +550,7 @@ fn module_declare_and_eval() {
   assert_eq!(value, 42);
 }
 
-/// `queueMicrotask` runs through the same job queue the host drains.
+/// `queueMicrotask` runs through the same job queue the runtime drains.
 #[test]
 fn microtask_via_promise_then() {
   test_log_init();

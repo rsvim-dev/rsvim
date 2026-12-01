@@ -8,7 +8,7 @@ use crate::js::command::def::CommandCallback;
 use crate::js::command::def::CommandDefinition;
 use crate::js::command::def::CommandDefinitionRc;
 use crate::js::command::opt::CommandOptions;
-use crate::js::kernel;
+use crate::js::state;
 use crate::prelude::*;
 use compact_str::ToCompactString;
 use rquickjs::Coerced;
@@ -29,8 +29,8 @@ use std::str::FromStr;
 /// reject anything that is not already a string, which broke every caller that
 /// echoes a number, so the coercion is spelled out here.
 pub fn echo<'js>(ctx: Ctx<'js>, message: Coerced<String>) -> JsResult<()> {
-  let kernel = kernel(&ctx)?;
-  send_cmdline_message(&kernel.borrow().editor, message.0);
+  let state = state(&ctx)?;
+  send_cmdline_message(&state.borrow().editor, message.0);
   Ok(())
 }
 
@@ -114,8 +114,8 @@ pub fn create<'js>(
     options,
   };
 
-  let kernel = kernel(&ctx)?;
-  let manager = kernel.borrow().editor.command_manager.clone();
+  let state = state(&ctx)?;
+  let manager = state.borrow().editor.command_manager.clone();
   let mut manager = lock!(manager);
   match manager.insert(
     definition.name.clone(),
@@ -129,16 +129,16 @@ pub fn create<'js>(
 
 /// `cmd.list()`.
 pub fn list<'js>(ctx: Ctx<'js>) -> JsResult<Vec<String>> {
-  let kernel = kernel(&ctx)?;
-  let manager = kernel.borrow().editor.command_manager.clone();
+  let state = state(&ctx)?;
+  let manager = state.borrow().editor.command_manager.clone();
   let manager = lock!(manager);
   Ok(manager.keys().map(|k| k.to_string()).collect())
 }
 
 /// `cmd.get(name)`.
 pub fn get<'js>(ctx: Ctx<'js>, name: String) -> JsResult<Value<'js>> {
-  let kernel = kernel(&ctx)?;
-  let manager = kernel.borrow().editor.command_manager.clone();
+  let state = state(&ctx)?;
+  let manager = state.borrow().editor.command_manager.clone();
   let manager = lock!(manager);
   match manager.get(name.as_str()) {
     Some(def) => definition_to_object(&ctx, def),
@@ -148,8 +148,8 @@ pub fn get<'js>(ctx: Ctx<'js>, name: String) -> JsResult<Value<'js>> {
 
 /// `cmd.remove(name)`.
 pub fn remove<'js>(ctx: Ctx<'js>, name: String) -> JsResult<Value<'js>> {
-  let kernel = kernel(&ctx)?;
-  let manager = kernel.borrow().editor.command_manager.clone();
+  let state = state(&ctx)?;
+  let manager = state.borrow().editor.command_manager.clone();
   let mut manager = lock!(manager);
   match manager.remove(name.as_str()) {
     Some(def) => definition_to_object(&ctx, &def),

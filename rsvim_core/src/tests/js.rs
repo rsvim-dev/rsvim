@@ -5,7 +5,7 @@ use crate::cli::CliOptions;
 use crate::cmdltext::CmdlineText;
 use crate::evloop::Editor;
 use crate::hl::ColorSchemeManager;
-use crate::js::JsHost;
+use crate::js::JsRuntime;
 use crate::js::JsRuntimeOptions;
 use crate::js::command::CommandManager;
 use crate::js::resource::ResourceTable;
@@ -22,7 +22,7 @@ use tokio_util::task::TaskTracker;
 
 /// Builds an [`Editor`] whose widgets exist but whose TUI never starts.
 ///
-/// Engine-neutral on purpose: the unit tests need a kernel, and a kernel needs
+/// Engine-neutral on purpose: the unit tests need a state, and a state needs
 /// an editor. Constructing it in one place keeps every test from drifting apart.
 pub fn make_editor() -> Editor {
   let canvas_size = size!(10, 10);
@@ -57,16 +57,16 @@ pub fn make_editor() -> Editor {
   }
 }
 
-/// A [`JsHost`] together with the receiving ends of its channels, for the unit
+/// A [`JsRuntime`] together with the receiving ends of its channels, for the unit
 /// tests that need to run javascript without the editor's event loop.
 ///
 /// [`TestJs::run_until`] is the whole event loop in miniature: it waits for the
 /// two things that can make javascript run later -- a finished operation and a
-/// due timer -- and hands each to the host, exactly as `Rsvim` does.
+/// due timer -- and hands each to the runtime, exactly as `Rsvim` does.
 pub struct TestJs {
-  pub host: JsHost,
+  pub runtime: JsRuntime,
   /// The module loader reads the (temporary) config directories, so they have
-  /// to exist for as long as the host does.
+  /// to exist for as long as the runtime does.
   _config: crate::tests::evloop::TempConfigDir,
   pub editor: Editor,
   pub jsrt_rx: UnboundedReceiver<JsMessage>,
@@ -74,19 +74,19 @@ pub struct TestJs {
 }
 
 impl TestJs {
-  /// Runs `f` inside the javascript context, through the host's entrance.
+  /// Runs `f` inside the javascript context, through the runtime's entrance.
   pub fn enter<R>(&mut self, f: impl for<'js> FnOnce(Ctx<'js>) -> R) -> R {
-    self.host.enter(f)
+    self.runtime.enter(f)
   }
 
   /// Evaluates a script and returns its value.
   pub fn eval<T: for<'js> rquickjs::FromJs<'js>>(&mut self, src: &str) -> T {
-    self.host.enter(|ctx| ctx.eval(src).unwrap())
+    self.runtime.enter(|ctx| ctx.eval(src).unwrap())
   }
 
   /// Evaluates a script and discards its value.
   pub fn run(&mut self, src: &str) {
-    self.host.enter(|ctx| {
+    self.runtime.enter(|ctx| {
       let _: rquickjs::Value = ctx.eval(src).unwrap();
     });
   }
@@ -124,7 +124,7 @@ impl TestJs {
       .collect()
   }
 
-  /// Waits for events and feeds them to the host until `done` is true or
+  /// Waits for events and feeds them to the runtime until `done` is true or
   /// `limit` has passed. Returns whether `done` became true.
   pub async fn run_until(
     &mut self,
@@ -138,12 +138,12 @@ impl TestJs {
       }
       tokio::select! {
         msg = self.jsrt_rx.recv() => match msg {
-          Some(JsMessage::OpDone(completion)) => self.host.complete(completion),
+          Some(JsMessage::OpDone(completion)) => self.runtime.complete(completion),
           Some(JsMessage::ExCommandReq(_)) => unreachable!("no editor here"),
           None => return done(self),
         },
-        Some(timer) = std::future::poll_fn(|cx| self.host.poll_timer(cx)) => {
-          self.host.run_timer(timer);
+        Some(timer) = std::future::poll_fn(|cx| self.runtime.poll_timer(cx)) => {
+          self.runtime.run_timer(timer);
         }
         _ = tokio::time::sleep_until(end) => return done(self),
       }
@@ -160,17 +160,17 @@ impl TestJs {
 ///
 /// Must be called from inside a tokio runtime if the test is going to spawn
 /// asynchronous operations.
-pub fn make_js_host() -> TestJs {
-  make_js_host_with(JsRuntimeOptions::default())
+pub fn make_js_runtime() -> TestJs {
+  make_js_runtime_with(JsRuntimeOptions::default())
 }
 
-/// [`make_js_host`] with explicit runtime options.
-pub fn make_js_host_with(options: JsRuntimeOptions) -> TestJs {
+/// [`make_js_runtime`] with explicit runtime options.
+pub fn make_js_runtime_with(options: JsRuntimeOptions) -> TestJs {
   let config = crate::tests::evloop::TempConfigDir::create();
   let (master_tx, master_rx) = unbounded_channel();
   let (jsrt_tx, jsrt_rx) = unbounded_channel();
   let editor = make_editor();
-  let host = JsHost::new(
+  let runtime = JsRuntime::new(
     options,
     master_tx,
     jsrt_tx,
@@ -180,7 +180,7 @@ pub fn make_js_host_with(options: JsRuntimeOptions) -> TestJs {
   )
   .unwrap();
   TestJs {
-    host,
+    runtime,
     _config: config,
     editor,
     jsrt_rx,
@@ -188,15 +188,13 @@ pub fn make_js_host_with(options: JsRuntimeOptions) -> TestJs {
   }
 }
 
-/// Runs `f` inside a fully installed host, for the binding tests that only
-/// need a context and the kernel.
+/// Runs `f` inside a fully installed runtime, for the binding tests that only
+/// need a context and the state.
 ///
-/// The host is dropped afterwards, which also releases whatever the test
+/// The runtime is dropped afterwards, which also releases whatever the test
 /// registered (an `:Ex` command owns a `Persistent` handle).
-pub fn with_kernel<R>(
-  f: impl FnOnce(Ctx<'_>, crate::js::JsKernelRc) -> R,
-) -> R {
-  let mut js = make_js_host();
-  let kernel = js.host.kernel().clone();
-  js.enter(move |ctx| f(ctx, kernel))
+pub fn with_state<R>(f: impl FnOnce(Ctx<'_>, crate::js::JsStateRc) -> R) -> R {
+  let mut js = make_js_runtime();
+  let state = js.runtime.state().clone();
+  js.enter(move |ctx| f(ctx, state))
 }

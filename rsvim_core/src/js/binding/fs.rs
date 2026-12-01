@@ -33,9 +33,9 @@ use crate::js::binding::set_function_to;
 use crate::js::converter::array_buffer_to_vec;
 use crate::js::converter::copy_into_array_buffer;
 use crate::js::converter::vec_to_array_buffer;
-use crate::js::kernel;
 use crate::js::resource::ResourceId;
 use crate::js::resource::ResourceTableArc;
+use crate::js::state;
 use crate::prelude::*;
 use rquickjs::ArrayBuffer;
 use rquickjs::Coerced;
@@ -50,7 +50,7 @@ mod internal_tests;
 
 /// The editor's resource table.
 pub fn resource_table(ctx: &Ctx<'_>) -> JsResult<ResourceTableArc> {
-  Ok(kernel(ctx)?.borrow().editor.resource_table.clone())
+  Ok(state(ctx)?.borrow().editor.resource_table.clone())
 }
 
 /// Turns a `TheErr` into a javascript exception.

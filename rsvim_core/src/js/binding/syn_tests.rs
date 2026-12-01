@@ -246,21 +246,21 @@ async fn test_get_metadata1() -> IoResult<()> {
   Ok(())
 }
 
-use crate::js::JsKernelRc;
-use crate::tests::js::make_js_host;
+use crate::js::JsStateRc;
+use crate::tests::js::make_js_runtime;
 
-/// Runs `f` inside a fully installed host.
-fn with_kernel<R>(f: impl FnOnce(rquickjs::Ctx<'_>, JsKernelRc) -> R) -> R {
-  let mut js = make_js_host();
-  let kernel = js.host.kernel().clone();
-  js.enter(move |ctx| f(ctx, kernel))
+/// Runs `f` inside a fully installed runtime.
+fn with_state<R>(f: impl FnOnce(rquickjs::Ctx<'_>, JsStateRc) -> R) -> R {
+  let mut js = make_js_runtime();
+  let state = js.runtime.state().clone();
+  js.enter(move |ctx| f(ctx, state))
 }
 
 #[test]
 #[cfg_attr(miri, ignore)]
 fn list_parsers_is_an_array() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     let is_array: bool = ctx
       .eval("Array.isArray(__InternalRsvimGlobalObject.syn_list_parsers())")
       .unwrap();
@@ -272,7 +272,7 @@ fn list_parsers_is_an_array() {
 #[cfg_attr(miri, ignore)]
 fn unknown_parser_metadata_is_undefined() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     let kind: String = ctx
       .eval(
         "typeof __InternalRsvimGlobalObject.syn_get_parser_metadata('nope')",
@@ -286,7 +286,7 @@ fn unknown_parser_metadata_is_undefined() {
 #[cfg_attr(miri, ignore)]
 async fn load_parser_returns_a_thenable() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     // The async variant has to hand javascript something to `await`; it is a
     // promise created by `spawn_op`.
     let is_thenable: bool = ctx
@@ -312,7 +312,7 @@ async fn load_parser_returns_a_thenable() {
 #[cfg_attr(miri, ignore)]
 fn load_parser_sync_reports_an_empty_path() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     // An empty path cannot be absolutized, so the binding has to surface the
     // same `TreeSitterParserNotFound` the v8 backend throws.
     let message: String = ctx
@@ -340,7 +340,7 @@ fn load_parser_sync_reports_an_empty_path() {
 #[cfg_attr(miri, ignore)]
 fn load_parser_sync_accepts_a_missing_argument() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     // `syn.min.js` defaults the options object, so both call shapes reach the
     // binding; neither may blow up with a parameter-count error.
     let kind: String = ctx

@@ -1,4 +1,4 @@
-use crate::tests::js::make_js_host;
+use crate::tests::js::make_js_runtime;
 use crate::tests::log::init as test_log_init;
 
 #[tokio::test]
@@ -7,7 +7,7 @@ async fn open_write_read_close_roundtrip() {
   test_log_init();
   let file = assert_fs::NamedTempFile::new("rqjs-fs-async.txt").unwrap();
   let path = file.path().to_string_lossy().to_string();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.settle(&format!(
       "__InternalRsvimGlobalObject.fs_open({path:?}, {{create:true,read:true,write:true,truncate:true}})"
@@ -35,7 +35,7 @@ async fn read_fills_the_caller_buffer() {
   let file = assert_fs::NamedTempFile::new("rqjs-fs-async-read.txt").unwrap();
   std::fs::write(file.path(), "abcdef").unwrap();
   let path = file.path().to_string_lossy().to_string();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.settle(&format!(
     "__InternalRsvimGlobalObject.fs_open({path:?}, {{read:true}})"
@@ -68,7 +68,7 @@ async fn read_into_a_buffer_that_shrank_does_not_overrun() {
   let file = assert_fs::NamedTempFile::new("rqjs-fs-async-shrink.txt").unwrap();
   std::fs::write(file.path(), "abcdef").unwrap();
   let path = file.path().to_string_lossy().to_string();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.settle(&format!(
     "__InternalRsvimGlobalObject.fs_open({path:?}, {{read:true}})"
@@ -107,7 +107,7 @@ async fn read_text_file_resolves_to_the_contents() {
   let file = assert_fs::NamedTempFile::new("rqjs-fs-async-text.txt").unwrap();
   std::fs::write(file.path(), "hello world").unwrap();
   let path = file.path().to_string_lossy().to_string();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.settle(&format!(
     "__InternalRsvimGlobalObject.fs_read_text_file({path:?})"
@@ -125,7 +125,7 @@ async fn read_file_resolves_to_an_array_buffer() {
   let file = assert_fs::NamedTempFile::new("rqjs-fs-async-bytes.txt").unwrap();
   std::fs::write(file.path(), "xyz").unwrap();
   let path = file.path().to_string_lossy().to_string();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.settle(&format!(
     "__InternalRsvimGlobalObject.fs_read_file({path:?})"
@@ -143,7 +143,7 @@ async fn stat_resolves_to_a_metadata_object() {
   let file = assert_fs::NamedTempFile::new("rqjs-fs-async-stat.txt").unwrap();
   std::fs::write(file.path(), "12345").unwrap();
   let path = file.path().to_string_lossy().to_string();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.settle(&format!("__InternalRsvimGlobalObject.fs_stat({path:?})"))
     .await
@@ -158,7 +158,7 @@ async fn stat_resolves_to_a_metadata_object() {
 #[cfg_attr(miri, ignore)]
 async fn missing_file_rejects_the_promise() {
   test_log_init();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
   let got = js
     .settle(
       "__InternalRsvimGlobalObject.fs_read_text_file('/nonexistent/rsvim')",
@@ -174,7 +174,7 @@ async fn mkdir_and_read_dir_roundtrip() {
   let dir = assert_fs::TempDir::new().unwrap();
   let target = dir.path().join("nested");
   let target = target.to_string_lossy().to_string();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.settle(&format!(
     "__InternalRsvimGlobalObject.fs_mkdir({target:?}, {{recursive:true}})"
@@ -217,14 +217,14 @@ async fn only_mutations_are_tracked_as_blocked() {
   let dir = assert_fs::TempDir::new().unwrap();
   let target = dir.path().join("made");
   let target = target.to_string_lossy().to_string();
-  let mut js = make_js_host();
+  let mut js = make_js_runtime();
 
   js.run(&format!(
     "__InternalRsvimGlobalObject.fs_mkdir({target:?}, {{recursive:true}});"
   ));
-  assert_eq!(js.host.ops().pending_len(), 1);
+  assert_eq!(js.runtime.ops().pending_len(), 1);
   js.run_until(std::time::Duration::from_secs(5), |js| {
-    js.host.ops().pending_len() == 0
+    js.runtime.ops().pending_len() == 0
   })
   .await;
   assert!(std::path::Path::new(&target).is_dir());

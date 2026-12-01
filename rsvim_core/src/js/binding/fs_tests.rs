@@ -1443,7 +1443,7 @@ async fn test_read_dir2() -> IoResult<()> {
   Ok(())
 }
 
-use crate::tests::js::with_kernel;
+use crate::tests::js::with_state;
 
 #[test]
 #[cfg_attr(miri, ignore)]
@@ -1451,7 +1451,7 @@ fn open_write_read_close_roundtrip() {
   test_log_init();
   let file = assert_fs::NamedTempFile::new("rqjs-fs.txt").unwrap();
   let path = file.path().to_string_lossy().to_string();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     let src = format!(
         "const rid = __InternalRsvimGlobalObject.fs_open_sync({path:?}, {{create:true,read:true,write:true,truncate:true}});
         const buf = new Uint8Array([72, 101, 108, 108, 111]).buffer;
@@ -1472,7 +1472,7 @@ fn read_sync_fills_the_caller_buffer() {
   let file = assert_fs::NamedTempFile::new("rqjs-fs-read.txt").unwrap();
   std::fs::write(file.path(), "abcdef").unwrap();
   let path = file.path().to_string_lossy().to_string();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     let src = format!(
         "const rid = __InternalRsvimGlobalObject.fs_open_sync({path:?}, {{read:true}});
         const buf = new ArrayBuffer(6);
@@ -1497,7 +1497,7 @@ fn stat_sync_reports_a_file() {
   let file = assert_fs::NamedTempFile::new("rqjs-fs-stat.txt").unwrap();
   std::fs::write(file.path(), "1234").unwrap();
   let path = file.path().to_string_lossy().to_string();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     let src = format!(
       "const meta = __InternalRsvimGlobalObject.fs_stat_sync({path:?});
         globalThis.__meta = meta;"
@@ -1519,7 +1519,7 @@ fn read_dir_sync_lists_entries() {
   let dir = assert_fs::TempDir::new().unwrap();
   std::fs::write(dir.path().join("a.txt"), "").unwrap();
   let path = dir.path().to_string_lossy().to_string();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     let src = format!(
       "const rid = __InternalRsvimGlobalObject.fs_read_dir_sync({path:?});
         const names = [];
@@ -1540,7 +1540,7 @@ fn read_dir_sync_lists_entries() {
 #[cfg_attr(miri, ignore)]
 fn missing_file_is_a_javascript_error() {
   test_log_init();
-  with_kernel(|ctx, _kernel| {
+  with_state(|ctx, _state| {
     let result = ctx.eval::<rquickjs::Object, _>(
       "__InternalRsvimGlobalObject.fs_stat_sync('/nonexistent/rsvim/fs')",
     );

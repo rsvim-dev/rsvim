@@ -1,6 +1,6 @@
 //! The timer table.
 //!
-//! One ordered table and one `Sleep`, both owned by the host, instead of one
+//! One ordered table and one `Sleep`, both owned by the runtime, instead of one
 //! spawned future per timer:
 //!
 //! - `clearTimeout` is a `remove`, so the callback (and everything its closure
