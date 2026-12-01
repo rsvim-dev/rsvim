@@ -107,6 +107,26 @@ pub fn quickjs_version() -> &'static str {
   }
 }
 
+/// Runtime options.
+#[derive(Debug, Default, Clone)]
+pub struct JsRuntimeOptions {
+  /// The main entry point for the program.
+  pub root: Option<String>,
+  /// Indicates if we're running JavaScript tests.
+  pub test_mode: bool,
+  /// How long one entry into javascript may run, `None` for no limit.
+  ///
+  /// This is the watchdog for synchronous runaways (`while (true) {}`): when the
+  /// time is up the interpreter raises an exception javascript cannot catch, the
+  /// callback is aborted, and the error is reported. It does not preempt native
+  /// calls that block, and it does not roll back what the callback already did.
+  ///
+  /// Off by default: without it a runaway script freezes the editor, which is
+  /// the behaviour `evloop-plan-v2.md` decided to accept. See
+  /// `evloop-quickjs-plan-claude.md` §8.6 for the trade-off.
+  pub exec_timeout: Option<Duration>,
+}
+
 /// The state only javascript callbacks can reach.
 ///
 /// Same rule as any engine embedding: only state that a binding can and only
@@ -128,26 +148,6 @@ pub struct JsKernel {
 // The kernel holds no `'js` types, so its lifetime is trivially unchanged.
 unsafe impl<'js> JsLifetime<'js> for JsKernel {
   type Changed<'to> = JsKernel;
-}
-
-/// Runtime options.
-#[derive(Debug, Default, Clone)]
-pub struct JsRuntimeOptions {
-  /// The main entry point for the program.
-  pub root: Option<String>,
-  /// Indicates if we're running JavaScript tests.
-  pub test_mode: bool,
-  /// How long one entry into javascript may run, `None` for no limit.
-  ///
-  /// This is the watchdog for synchronous runaways (`while (true) {}`): when the
-  /// time is up the interpreter raises an exception javascript cannot catch, the
-  /// callback is aborted, and the error is reported. It does not preempt native
-  /// calls that block, and it does not roll back what the callback already did.
-  ///
-  /// Off by default: without it a runaway script freezes the editor, which is
-  /// the behaviour `evloop-plan-v2.md` decided to accept. See
-  /// `evloop-quickjs-plan-claude.md` §8.6 for the trade-off.
-  pub exec_timeout: Option<Duration>,
 }
 
 /// Resolves the kernel stored as context userdata.
