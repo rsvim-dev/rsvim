@@ -6,7 +6,6 @@ use crate::chan::MasterMessage;
 use crate::prelude::*;
 use crate::tests::js::make_editor;
 use crate::tests::js::make_js_runtime;
-use crate::tests::js::make_js_runtime_with;
 use crate::tests::log::init as test_log_init;
 use rquickjs::Context;
 use rquickjs::Module;
@@ -14,7 +13,6 @@ use rquickjs::Result as JsResult;
 use rquickjs::Runtime;
 use std::rc::Rc;
 use std::time::Duration;
-use std::time::Instant;
 
 #[test]
 fn next_task_id1() {
@@ -423,46 +421,6 @@ async fn dropping_a_runtime_with_pending_state_does_not_abort() {
   assert_eq!(js.runtime.ops().pending_len(), 1);
 
   drop(js);
-}
-
-// ------------------------------------------------------------------ watchdog
-
-/// With a timeout configured, a synchronous runaway is aborted and the engine
-/// stays usable.
-#[tokio::test]
-#[cfg_attr(miri, ignore)]
-async fn the_watchdog_stops_a_synchronous_infinite_loop() {
-  test_log_init();
-  let mut js = make_js_runtime_with(JsRuntimeOptions {
-    exec_timeout: Some(ms(50)),
-    ..Default::default()
-  });
-
-  let started = Instant::now();
-  let outcome = js.enter(|ctx| ctx.eval::<(), _>("while (true) {}"));
-  assert!(outcome.is_err(), "the loop must be aborted");
-  assert!(
-    started.elapsed() < Duration::from_secs(2),
-    "aborted promptly, took {:?}",
-    started.elapsed()
-  );
-
-  // The runtime survives, and the deadline does not leak into the next entry.
-  assert_eq!(js.eval::<i32>("1 + 1"), 2);
-  js.run_for(ms(120)).await;
-  assert_eq!(js.eval::<i32>("2 + 2"), 4);
-}
-
-/// The default is no limit: the behaviour `evloop-plan-v2.md` decided on.
-#[tokio::test]
-#[cfg_attr(miri, ignore)]
-async fn without_a_timeout_nothing_is_interrupted() {
-  test_log_init();
-  let mut js = make_js_runtime();
-
-  let total: i32 =
-    js.eval("let s = 0; for (let i = 0; i < 3000000; i++) s += 1; s");
-  assert_eq!(total, 3_000_000);
 }
 
 /// A self-sustaining microtask chain runs to its natural end inside one entry:

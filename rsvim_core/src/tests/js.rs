@@ -161,17 +161,12 @@ impl TestJs {
 /// Must be called from inside a tokio runtime if the test is going to spawn
 /// asynchronous operations.
 pub fn make_js_runtime() -> TestJs {
-  make_js_runtime_with(JsRuntimeOptions::default())
-}
-
-/// [`make_js_runtime`] with explicit runtime options.
-pub fn make_js_runtime_with(options: JsRuntimeOptions) -> TestJs {
   let config = crate::tests::evloop::TempConfigDir::create();
   let (master_tx, master_rx) = unbounded_channel();
   let (jsrt_tx, jsrt_rx) = unbounded_channel();
   let editor = make_editor();
   let runtime = JsRuntime::new(
-    options,
+    JsRuntimeOptions::default(),
     master_tx,
     jsrt_tx,
     editor.clone(),

@@ -30,7 +30,7 @@
 | H1  | High     | **JSON 模块被拼进模板字符串**：`${...}` 会被**当作代码执行**，含 `\"` 的合法 JSON 会导入失败（这个 bug 继承自 dune）                                                                                                                                                 | `js/fs_loader.rs:28-30`                                                                                         | probe F/G                                                                                                                            |
 | H2  | High     | **TypedArray 视图的 `byteOffset/byteLength` 被忽略**：`TextDecoder.decode(sub)` 解码整个底层 buffer；`encodeInto(s, sub)` 和 `file.read/write(sub)` 读写底层 buffer 的偏移 0 处，**静默破坏视图外的数据**                                                            | `src/00__web.ts:71,241`；`src/fs.ts:817,840,871,893`                                                            | probe H/I                                                                                                                            |
 | H3  | High     | **子进程资源从不释放**（fd/zombie 泄漏）；`wait()` 整个过程持有 Child 的 Mutex；`wait/text` 被标成 `Blocked`，所以**存在长时间运行的子进程时 `:q` 会永久挂起**                                                                                                       | `js/binding/process_async.rs:36,98`；`resource.rs`                                                              | 读代码确认                                                                                                                           |
-| H4  | High     | **没有办法中断失控脚本**：`exec_timeout` 默认关闭，raw 模式下 Ctrl-C 不是信号。一个 `setInterval` 里的死循环就会让编辑器永久冻结，只能从外部 kill                                                                                                                    | `js/host.rs:182`；`js/runtime.rs:46-57`                                                                         | 读代码确认                                                                                                                           |
+| H4  | High     | **Runaway JavaScript can freeze the editor.** The execution watchdog was removed. Ctrl-C cannot interrupt a synchronous loop.                                                                                         | [`JsRuntime::enter`](rsvim_core/src/js.rs#L343)                                                                | Deferred. See H4.                                                                                                               |
 | H5  | High     | **终端生命周期不健壮**：`run()/initialize()` 出错时直接 `?` 返回，不恢复终端；没有任何信号处理（SIGTERM/SIGHUP）；panic hook 打印 `payload: Any { .. }`，**panic 消息本身丢失**；coredump 写进当前工作目录                                                           | `rsvim_cli/src/bin/rsvim.rs:83-98`；`evloop/writer/tui.rs:56,68`                                                | 9 个 coredump 都没有 panic 消息                                                                                                      |
 | H6  | High     | **npm 包的条件导出无法解析**：oxc 的 `condition_names` 默认为空，`exports: {import: ...}` 的包全部失败，只有 `default` 条件能用                                                                                                                                      | `js/fs_loader.rs:74-89`                                                                                         | probe M                                                                                                                              |
 | H7  | High     | **退出时 JS 层的事务不被推进**：`Blocked` 只保证正在执行的 Rust 任务完成，loop 退出后 promise continuation 不再执行。`await w(a); await w(b)` 中途退出，文件会被截断                                                                                                 | `evloop.rs:894-897`                                                                                             | 读代码确认 + 调研 §4.9                                                                                                               |
@@ -111,7 +111,7 @@ probe 源码和输出见附录 A。
 | 4   | 显式 checkpoint                                      | 每次 `enter` 后 drain；**但** `execute_module` / `install_web_globals` 用 `Promise::finish()` 驱动 job，而它内部走的是会吞异常的 `Ctx::execute_pending_job` | ⚠️ 见 M6            |
 | 5   | liveness 与 wake 分离                                | 编辑器的进程寿命由用户 `:q` 决定，不存在"自然结束"，这一条基本不适用；唯一相关的是退出排空                                                                  | ✅（场景不同）      |
 | 6   | unref / TLA 策略                                     | 没有 unref；TLA 挂起时 `WouldBlock → Ok(())`。RFC 承诺的"退出时报告 stalled TLA"**没有实现**                                                                | ⚠️ 文档与实现不一致 |
-| 7   | 各层的公平性                                         | 事件层有预算和公平性；**JS 层没有任何抢占手段**（`exec_timeout` 默认关，Ctrl-C 不可用）                                                                     | ❌ 见 H4            |
+| 7   | 各层的公平性                                         | The event loop checks its budget between events. A running JavaScript callback can still block it.                             | ❌ H4 (deferred)   |
 
 ### 2.3 与参照 runtime 的定位对比
 
@@ -125,7 +125,7 @@ probe 源码和输出见附录 A。
 | JSON 模块            | 需要 `with {type:'json'}`      | 同左                                                 | 模板字符串拼接（有 bug） | 需要 `type:json`，并转义            | **抄了 dune 的 bug**（H1）                                          |
 | CJS                  | 完整                           | 独立 CJS loader                                      | 无                       | 在 ESM 上模拟 require               | 明确不支持                                                          |
 | 内部 API 暴露        | `internalBinding` 对用户不可见 | `ext:` 只允许内部模块导入                            | 全局对象                 | 无                                  | **`globalThis.__InternalRsvimGlobalObject` 可被任意脚本调用**（M8） |
-| 失控脚本             | 无（服务端可接受）             | 无                                                   | 无                       | 无                                  | **无（编辑器不可接受）**（H4）                                      |
+| 失控脚本             | 无（服务端可接受）             | 无                                                   | 无                       | 无                                  | **Interruption deferred (H4)**                          |
 
 **结论**：rsvim 的事件循环和 op 模型已经达到 deno / llrt 的水准，而且更贴合编辑器的需求。差距集中在三处：**模块解析的 Node 兼容性**、**Web API 规范符合度**、**编辑器特有的健壮性**（中断、退出、终端恢复）。
 
@@ -298,19 +298,11 @@ JSON 通常被视为"数据"。npm 包里的 `package.json`，或者用户从网
 - 退出策略：非 detached 的子进程先 SIGTERM，宽限时间后 SIGKILL。`wait/text` 应改为 `Detached`，或者对 `close_trackers` 加超时和 UI 提示。
 - 提供 `output()`（并发收集）和 `kill()`；禁止 `inherit`，或者在文档中注明它会破坏 TUI。
 
-### H4 [High] 无法中断失控脚本
+### H4 [High, deferred] Runaway JavaScript can freeze the editor
 
-**位置**：`js/runtime.rs:46-57`（`exec_timeout` 注释写着默认关闭，"the behaviour `evloop-plan-v2.md` decided to accept"）；`js/host.rs:179-188`（不设超时就**完全不安装** interrupt handler）
+The optional watchdog (`exec_timeout`, `deadline`, and the QuickJS interrupt handler) has been removed. `JsRuntime::enter` runs JavaScript and drains microtasks on the editor thread. The event loop checks its budget after processing an event, so a synchronous loop in `:js` or a timer callback can block both input and redraws. In raw mode, Ctrl-C reaches the editor as a key event, which the blocked event loop cannot process. [JavaScript entry point](rsvim_core/src/js.rs#L343) · [Event loop budget](rsvim_core/src/evloop.rs#L219)
 
-`:js while(true){}`，或者插件在 `setInterval` 回调里不小心写出死循环，会让编辑器永久冻结。raw 模式下 ISIG 关闭，Ctrl-C 只是普通字节 `0x03`，而这个字节由被卡死的主线程负责读取。用户只能从另一个终端 kill 进程，未保存数据全部丢失，终端也停留在 raw 模式。
-
-这一点对编辑器和对 node/deno 的意义完全不同：服务端 runtime 可以靠进程管理器兜底，而 Vim 有 `got_int` + `ui_breakcheck()`，Neovim 也能用 Ctrl-C 中断 Lua 死循环。调研 `js-runtime-event-loop.md` §9 第 7 条，以及 §7.2 C 的实验（`ShouldYield` 无法抢占 JS job 的 drain），说的就是"Rust 调度器的预算抢占不了引擎内部"，唯一的手段是引擎的 interrupt 回调。
-
-**修复**（成本很低）：
-
-1. **始终安装** interrupt handler。QuickJS-ng 大约每 1 万条字节码调用一次，只做一次 atomic load 的代价可以忽略。
-2. 把 crossterm 输入读取放到**专用线程**（替代 `EventStream`），通过 channel 转发事件；读到 Ctrl-C 时同时置位一个 `AtomicBool`，interrupt handler 检查这个标志。这就是 Neovim `got_int` 的结构。
-3. `exec_timeout` 作为可选的第二道防线保留。注意超时触发后，同一次 `drain_jobs` 里剩余的 job 会在下一次检查时全部被中断（`deadline` 在 drain 结束后才清除，`host.rs:244-245`），需要只报告一次。
+**Deferred.** Revisit user-triggered interruption in a future change. One option is to capture Ctrl-C independently of the editor loop and pass a cancellation flag to a QuickJS interrupt handler.
 
 ### H5 [High] 终端与进程生命周期
 
@@ -401,7 +393,7 @@ keys=[] url=undefined main=undefined
 
 ### 4.1 引擎嵌入：rquickjs 用法（对照 `js-engine.md` 与 LLRT）
 
-> 本节以子评审 C 的报告为基础，我对关键说法做了抽查（rquickjs 的 panic 延迟重抛、`String::to_string` 的 `from_utf8` 都核对了源码）。和第 3 节重复的条目（TypedArray 视图 = H2、无 watchdog = H4、`finish()` 吞异常 = M6、定时器偏差 = §4.4、内部对象暴露 = M8）这里不再展开。
+> 本节以子评审 C 的报告为基础，我对关键说法做了抽查（rquickjs 的 panic 延迟重抛、`String::to_string` 的 `from_utf8` 都核对了源码）。和第 3 节重复的条目（TypedArray 视图 = H2、script interruption = H4、`finish()` 吞异常 = M6、定时器偏差 = §4.4、内部对象暴露 = M8）这里不再展开。
 
 **总体判断**：rsvim 对 rquickjs 的用法**整体正确且克制**。不用 `futures`/`parallel` 特性，不用 rquickjs 自带的 scheduler，所以 JS 值不会被 Rust future 捕获，`Persistent` 只存在于 Rust 侧的表里，不会出现 GC 看不见的跨 Rust 环。没有 `#[rquickjs::class]`，也就不需要 `Trace`。5 处 `unsafe` 全部是 sound 的。问题集中在**防御性**上。
 
@@ -413,7 +405,7 @@ keys=[] url=undefined main=undefined
 | E2  | Medium  | **没有内存上限**：没有调用 `set_memory_limit`。`arr.push(new Array(1e6))` 这种失控分配会一直涨到 OOM killer 杀掉编辑器。rsvim 没开 `rust-alloc`，所以这个限制**是有效的**（开了 `rust-alloc` 就会变成 no-op，`runtime/base.rs:150-160`）                                                                                                                                                                                 | `host.rs:146-147`                                   | 建议 512MB~1GB；**不要**抄 LLRT 的 `rust-alloc`                                                                                                                                    |
 | E3  | Low~Med | **`Persistent` 与 runtime 的销毁顺序靠手工维护的清单**：`Drop for JsRuntime` 手动清理三张表。`CommandFuture` 是 `Clone` 的，里面持有带 `Persistent` 的 `Rc<CommandDefinition>`，只要有一个 clone 活得比运行时久，`JS_FreeRuntime` 就会断言 abort（rquickjs-sys 默认开启断言）。现在的代码是正确的，风险在于"下一个存 `Persistent` 的地方"                                                                                   | `host.rs:405-418`；`command/mod.rs:38-48`           | rquickjs 会在 `JS_FreeRuntime` 之前清空 userdata（`runtime/raw.rs:133-143`）：把所有持有 JS 值的表**只放在 userdata 里**，顺序就自动正确了。命令回调不要放进 `Arc` 共享的 `Editor` |
 | E4  | Low     | **异步 op 的错误没有 JS 栈**：rejection 的 Error 是在 `complete()` 里构造的，此时 JS 栈为空，所以只显示 `Uncaught (in promise) Error: …`，没有 `file:line`                                                                                                                                                                                                                                                               | `host.rs:308-319`；`ops.rs:94-101`                  | LLRT 在 spawn 时捕获调用栈并附加到错误上（`llrt_context/src/lib.rs:34-38,68-85`）                                                                                                  |
-| E5  | Low     | **遗留的 pending exception**：`obj.get("grammarPath").ok()`、`obj.get("bang").unwrap_or(false)` 丢弃了 `Error::Exception` 却没有 `ctx.catch()`，getter 抛出的异常会残留在上下文里，被后续的 `capture_exception` 误报。类型不匹配会被静默替换成默认值（`{force: 0}` 变成 `true`）。`flush_rejections` / `report_error` 会在 `enter` 之外执行用户的 getter/`toString`（没有 deadline，抛出异常也没人 catch）               | `syn.rs:106-108`；`cmd.rs:66,82`；`host.rs:379-394` | —                                                                                                                                                                                  |
+| E5  | Low     | **遗留的 pending exception**：`obj.get("grammarPath").ok()`、`obj.get("bang").unwrap_or(false)` 丢弃了 `Error::Exception` 却没有 `ctx.catch()`，getter 抛出的异常会残留在上下文里，被后续的 `capture_exception` 误报。类型不匹配会被静默替换成默认值（`{force: 0}` 变成 `true`）。`flush_rejections` / `report_error` 会在 `enter` 之外执行用户的 getter/`toString`（抛出异常也没人 catch）               | `syn.rs:106-108`；`cmd.rs:66,82`；`host.rs:379-394` | —                                                                                                                                                                                  |
 | E6  | Low     | **TextDecoder 细节**：`encoding` 返回原始 label（`"UTF8"` 不会规范化成 `"utf-8"`）；`fatal/ignoreBOM` 要求必须是真正的 boolean（规范是 ToBoolean）；流式解码状态放在全编辑器共享的 resource table 里，GC 回收 decoder 时泄漏；UTF-16 → `String` → JS 字符串做了两次转码                                                                                                                                                  | `00__web.ts:189-195`；`text_encoder.rs:93-191`      | LLRT 用 `#[rquickjs::class] #[derive(Trace, JsLifetime)] TextDecoder` 把状态放在对象里（`llrt_util/src/text_decoder.rs:8-19`，需要开 `macro` feature）                             |
 | E7  | Low     | GC 阈值和栈大小用的是 QuickJS 默认值（256KB / 1MB）。LLRT 用 20MB / 512KB。打字时频繁的小 GC 可以考虑调到 4~16MB（**先测量**）                                                                                                                                                                                                                                                                                           | `host.rs:146`                                       | `llrt_core/src/vm.rs:60-69,115-116`                                                                                                                                                |
 | E8  | Low     | `Rejections::forget` 每次都要 clone、restore、比较全部条目，"先 reject 后 catch"的突发是 O(n²)                                                                                                                                                                                                                                                                                                                           | `host.rs:87-95`                                     | 以对象指针作为身份（LLRT 用 `JS_VALUE_GET_PTR`）                                                                                                                                   |
@@ -438,7 +430,7 @@ keys=[] url=undefined main=undefined
 | `futures` + `parallel`、`AsyncRuntime` / `ctx.spawn`                                                    | ❌                            | rsvim 的运行时自有完成队列更简单；`parallel` 会引入锁，以及 LLRT 里对原始上下文指针的 `unsafe impl Send` |
 | `rust-alloc`                                                                                            | ❌                            | 会让 `set_memory_limit` 失效                                                                             |
 | 不安装 rejection tracker（静默丢弃）                                                                    | ❌                            | rsvim 的"先记录、drain 后再 flush"做法更好                                                               |
-| 不安装 interrupt handler、不设内存上限                                                                  | ❌                            | Lambda 场景可以接受，交互式编辑器不行                                                                    |
+| 不安装 interrupt handler、不设内存上限                                                                  | ❌                            | Script interruption is deferred (H4). See E2 for the memory limit.                        |
 | 以原始 runtime 指针为键的全局 `RT_TIMER_STATE`                                                          | ❌                            | rsvim 每个 `JsRuntime` 一张 `Timers` 表、按 `(deadline, seq)` 排序，更干净                                      |
 
 ### 4.2 调度与 checkpoint（对照 `js-runtime-event-loop.md`）
@@ -835,12 +827,11 @@ U15 / U16 是这一轮最值得先看的：它们不是崩溃，而是**在最�
 
 1. H1 / H6：JSON 转义、条件导出、resolver 错误透出。
 2. H2：binding 改为接收 TypedArray 视图；`encodeInto` 按规范实现。
-3. H4：专用输入线程 + `AtomicBool` 中断 + 始终安装 interrupt handler。
-4. H3：子进程改用 `tokio::process`，完成后自动释放资源，退出时发信号终止。
-5. H7：退出排空模式（有上限）。
-6. M8：收起 `__InternalRsvimGlobalObject`。
-   6a. J2 / J3 / J5：`mkdir_a` 补 mode；d.ts 改成 `name` / `code`；`stdin` 要么可写要么 spawn 后立即关闭；J4：dispose 幂等；M9：`nargs` / `bang` 要么实现要么从文档里删。
-7. H11 / U4 / U5：实现 resize；diff 渲染真正和 `prev_frame` 比较，并使用同步输出；按键匹配检查修饰键，加一个不依赖 JS 的紧急退出路径。
+3. H3：子进程改用 `tokio::process`，完成后自动释放资源，退出时发信号终止。
+4. H7：退出排空模式（有上限）。
+5. M8：收起 `__InternalRsvimGlobalObject`。
+   5a. J2 / J3 / J5：`mkdir_a` 补 mode；d.ts 改成 `name` / `code`；`stdin` 要么可写要么 spawn 后立即关闭；J4：dispose 幂等；M9：`nargs` / `bang` 要么实现要么从文档里删。
+6. H11 / U4 / U5：实现 resize；diff 渲染真正和 `prev_frame` 比较，并使用同步输出；按键匹配检查修饰键，加一个不依赖 JS 的紧急退出路径。
 
 **P2：持续改进**
 
@@ -849,6 +840,10 @@ U15 / U16 是这一轮最值得先看的：它们不是崩溃，而是**在最�
 - 改掉 build-dep 上的 `rsvim_core`，换掉 `geo`。
 - 错误对象带上 `code`；补齐 `console` / `AbortController` / `URL` 等常用全局。
 - 测试 snapshot 化。
+
+**Deferred**
+
+- H4. Revisit how users can interrupt runaway JavaScript.
 
 ---
 
