@@ -26,6 +26,8 @@ use crate::prelude::*;
 use crate::state::State;
 use crate::state::StateContext;
 use crate::state::Stateful;
+#[cfg(test)]
+use crate::state::ops::Operation;
 use crate::state::ops::cmdline_ops;
 use crate::syntax;
 use crate::syntax::SyntaxEdit;
@@ -35,23 +37,13 @@ use crate::syntax::SyntaxManagerArc;
 #[cfg(test)]
 use crate::tests::evloop::MockEventReader;
 #[cfg(test)]
-use crate::tests::evloop::MockOperation;
-#[cfg(test)]
 use crate::tests::evloop::MockOperationReader;
 use crate::ui::canvas::Canvas;
 use crate::ui::canvas::CanvasArc;
 use crate::ui::tree::*;
 use crate::ui::widget::WidgetContext;
-#[cfg(test)]
-use bitflags::bitflags_match;
 use crossterm::event::Event;
 use crossterm::event::EventStream;
-#[cfg(test)]
-use crossterm::event::KeyCode;
-#[cfg(test)]
-use crossterm::event::KeyEventKind;
-#[cfg(test)]
-use crossterm::event::KeyModifiers;
 use futures::Stream;
 use futures::StreamExt;
 use itertools::Itertools;
@@ -97,9 +89,6 @@ pub struct Editor {
 
 /// The editor's owner: the javascript runtime, and all the shared editor data in
 /// one place.
-///
-/// This used to be named `EventLoop`; the alias [`EventLoop`] is kept so that
-/// the binary and the doc links don't have to change.
 ///
 /// For slow tasks that are suitable to put in the background, this event loop
 /// will spawn them in tokio's async tasks and let them sync back data once
@@ -310,26 +299,6 @@ impl Rsvim {
 impl std::fmt::Debug for Rsvim {
   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
     f.debug_struct("Rsvim").finish_non_exhaustive()
-  }
-}
-
-/// The editor's owner, under its former name.
-pub type EventLoop = Rsvim;
-
-#[cfg(test)]
-pub fn is_ctrl_d(event: &Option<IoResult<Event>>) -> bool {
-  match event {
-    Some(Ok(Event::Key(key_event)))
-      if key_event.code == KeyCode::Char('d')
-        && key_event.kind == KeyEventKind::Press =>
-    {
-      bitflags_match!(key_event.modifiers, {
-        KeyModifiers::CONTROL => true,
-        _ => false
-      })
-    }
-    Some(Ok(Event::Key(_key_event))) => false,
-    _ => false,
   }
 }
 
@@ -727,46 +696,20 @@ impl Rsvim {
   }
 
   #[cfg(test)]
-  fn _process_mocked_operations(
-    &mut self,
-    op: Option<IoResult<MockOperation>>,
-  ) -> bool {
-    match op {
-      Some(Ok(op)) => {
-        trace!("Polled editor operation ok: {:?}", op);
-        match op {
-          MockOperation::Operation(op) => {
-            let context = StateContext::new(
-              self.editor.tree.clone(),
-              self.editor.buffer_manager.clone(),
-              self.editor.cmdline_text.clone(),
-              self.master_tx.clone(),
-              self.jsrt_tx.clone(),
-            );
-
-            // Handle by state machine
-            let stateful = self.state;
-            let next_stateful = stateful.handle_op(&context, op);
-            self.state = next_stateful;
-          }
-          MockOperation::Exit => {
-            self.cancellation_token.cancel();
-          }
-          _ => unreachable!(),
-        }
-        true
-      }
-      Some(Err(e)) => {
-        error!("Polled terminal event error: {:?}", e);
-        // self.cancellation_token.cancel();
-        false
-      }
-      None => {
-        error!("Terminal event stream is exhausted");
-        // self.cancellation_token.cancel();
-        false
-      }
-    }
+  fn process_mocked_operation(&mut self, operation: Option<Operation>) -> bool {
+    let Some(operation) = operation else {
+      return false;
+    };
+    trace!("Polled editor operation: {operation:?}");
+    let context = StateContext::new(
+      self.editor.tree.clone(),
+      self.editor.buffer_manager.clone(),
+      self.editor.cmdline_text.clone(),
+      self.master_tx.clone(),
+      self.jsrt_tx.clone(),
+    );
+    self.state = self.state.handle_op(&context, operation);
+    true
   }
 
   fn process_master_message(&mut self, message: MasterMessage) {
@@ -887,7 +830,7 @@ impl Rsvim {
   /// was promised to the user -- a write, a child-process wait -- and dropping
   /// it silently is exactly the bug this stage is about, so we wait.
   ///
-  /// Every way out of the loop -- Ctrl-D, cancellation, the javascript channel
+  /// Every way out of the loop -- input EOF, cancellation, the javascript channel
   /// closing -- funnels through `Rsvim::run_inner`, which calls this once.
   pub async fn close_trackers(&mut self) {
     self.detached_tracker.close();
@@ -926,7 +869,7 @@ impl Rsvim {
   /// 3. Render the terminal, if anything changed.
   pub async fn run(&mut self) -> IoResult<i32> {
     self
-      .run_inner(EventStream::new(), |_| false, Rsvim::process_event)
+      .run_inner(EventStream::new(), Rsvim::process_event)
       .await
   }
 
@@ -935,9 +878,7 @@ impl Rsvim {
     &mut self,
     reader: MockEventReader,
   ) -> IoResult<i32> {
-    self
-      .run_inner(reader, is_ctrl_d, Rsvim::process_event)
-      .await
+    self.run_inner(reader, Rsvim::process_event).await
   }
 
   #[cfg(test)]
@@ -945,52 +886,30 @@ impl Rsvim {
     &mut self,
     reader: MockOperationReader,
   ) -> IoResult<i32> {
-    // `MockOperation::Exit` keeps its current meaning: it cancels the token
-    // (`_process_mocked_operations`), and the `[D]` branch breaks the loop.
     self
-      .run_inner(reader, |_| false, Rsvim::_process_mocked_operations)
+      .run_inner(reader, Rsvim::process_mocked_operation)
       .await
   }
 
   /// The single event loop.
   ///
-  /// The three entry points above differ in exactly two ways: where the input
-  /// stream comes from, and which input item means "quit". Everything else --
-  /// the javascript tick, the cancellation, the rendering -- is shared.
-  async fn run_inner<S, F, H>(
-    &mut self,
-    mut io: S,
-    is_exit: F,
-    on_input: H,
-  ) -> IoResult<i32>
+  /// The entry points provide an input stream and the handler for its items.
+  async fn run_inner<S, H>(&mut self, mut io: S, on_input: H) -> IoResult<i32>
   where
     S: Stream + Unpin,
-    F: Fn(&Option<S::Item>) -> bool,
     H: Fn(&mut Rsvim, Option<S::Item>) -> bool,
   {
-    // The first frame is not drawn here: `initialize()` already did
+    // The first frame is not drawn here: `init()` already did
     // `lock!(tree).draw(...)` + `writer.init_complete(...)`; drawing again
     // would flash two frames on startup.
     loop {
-      if self.tick(&mut io, &is_exit, &on_input).await?.is_break() {
+      if self.tick(&mut io, &on_input).await?.is_break() {
         break;
       }
     }
 
-    // The loop can stop for 3 different reasons:
-    //
-    // - Ctrl-D: trigger by mock events for testing in
-    //   `Rsvim::run_with_mock_events()`.
-    // - cancellation: trigger by `self.cancellation_token`, from upstream
-    //   `ExitReq` in `Rsvim::process_master_message()`.
-    // - `jsrt_tx` channel close: trigger by `jsrt_tx` channel close, this
-    //   indicates an error and should never happen.
-    //
-    // And only the cancellation branch is used to wait for the trackers. Every
-    // way out funnels through here so that quitting right after
-    // `await file.write(buf)` cannot drop the bytes that were already promised
-    // to the user. `close_trackers` is idempotent, so the cancellation branch
-    // having done it already costs nothing.
+    // Input EOF, cancellation and a closed javascript channel all wait for
+    // in-flight writes before the editor exits.
     self.close_trackers().await;
 
     Ok(self.exit_code)
@@ -1013,6 +932,7 @@ impl Rsvim {
   /// 3. **Wait for one event** from any source, and handle it. If it was
   ///    terminal input, take the rest of the burst that is already waiting, so
   ///    a run of keys is applied before the screen is repainted once.
+  ///    Input EOF ends the loop.
   ///
   /// There is no step that drives javascript. Javascript never makes progress
   /// on its own: it runs when an event above hands it something, through
@@ -1025,15 +945,13 @@ impl Rsvim {
   /// time instead of racing against a real input stream. Production calls it
   /// only from `Rsvim::run_inner`, so the split changes no behaviour:
   /// `run_inner` is exactly `loop { if tick(..).is_break() { break } }`.
-  pub async fn tick<S, F, H>(
+  pub async fn tick<S, H>(
     &mut self,
     io: &mut S,
-    is_exit: &F,
     on_input: &H,
   ) -> IoResult<ControlFlow<()>>
   where
     S: Stream + Unpin,
-    F: Fn(&Option<S::Item>) -> bool,
     H: Fn(&mut Rsvim, Option<S::Item>) -> bool,
   {
     // ---- 1. settle ----
@@ -1075,9 +993,9 @@ impl Rsvim {
 
       // [C] Terminal input, or the mocked equivalent.
       item = io.next() => {
-        flow = self.handle_input::<S, F, H>(item, is_exit, on_input);
+        flow = self.handle_input(item, on_input);
         if flow.is_continue() {
-          flow = self.drain_input::<S, F, H>(io, is_exit, on_input).await;
+          flow = self.drain_input(io, on_input).await;
         }
       }
 
@@ -1104,18 +1022,15 @@ impl Rsvim {
   }
 
   /// Handles one terminal event.
-  fn handle_input<S, F, H>(
+  fn handle_input<T, H>(
     &mut self,
-    item: Option<S::Item>,
-    is_exit: &F,
+    item: Option<T>,
     on_input: &H,
   ) -> ControlFlow<()>
   where
-    S: Stream + Unpin,
-    F: Fn(&Option<S::Item>) -> bool,
-    H: Fn(&mut Rsvim, Option<S::Item>) -> bool,
+    H: Fn(&mut Rsvim, Option<T>) -> bool,
   {
-    if is_exit(&item) {
+    if item.is_none() {
       return ControlFlow::Break(());
     }
     if on_input(self, item) {
@@ -1135,15 +1050,13 @@ impl Rsvim {
   /// parks the stream behind a waker nobody listens to: the first key is
   /// handled, and every later key waits until something else wakes the loop.
   /// A mocked stream cannot show this; only a real terminal does.
-  async fn drain_input<S, F, H>(
+  async fn drain_input<S, H>(
     &mut self,
     io: &mut S,
-    is_exit: &F,
     on_input: &H,
   ) -> ControlFlow<()>
   where
     S: Stream + Unpin,
-    F: Fn(&Option<S::Item>) -> bool,
     H: Fn(&mut Rsvim, Option<S::Item>) -> bool,
   {
     for _ in 0..INPUT_BATCH {
@@ -1151,10 +1064,7 @@ impl Rsvim {
       let std::task::Poll::Ready(item) = futures::poll!(io.next()) else {
         break;
       };
-      if self
-        .handle_input::<S, F, H>(item, is_exit, on_input)
-        .is_break()
-      {
+      if self.handle_input(item, on_input).is_break() {
         return ControlFlow::Break(());
       }
     }

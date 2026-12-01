@@ -4,7 +4,7 @@
 
 use clap::Parser;
 use rsvim_core::cli::CliOptions;
-use rsvim_core::evloop::EventLoop;
+use rsvim_core::evloop::Rsvim;
 use rsvim_core::log;
 use rsvim_core::prelude::*;
 use std::sync::LazyLock;
@@ -62,12 +62,12 @@ fn main() -> IoResult<()> {
     std::process::exit(0);
   }
 
-  // Explicitly create tokio runtime for the EventLoop.
+  // Explicitly create a tokio runtime for Rsvim.
   let rt = tokio::runtime::Runtime::new()?;
   rt.block_on(async {
     // Create event loop.
     let mut event_loop =
-      EventLoop::new(startup_moment, startup_unix_epoch, cli_opts)?;
+      Rsvim::new(startup_moment, startup_unix_epoch, cli_opts)?;
 
     // Initialize.
     event_loop.init()?;
