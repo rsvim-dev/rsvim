@@ -46,7 +46,7 @@ mod tests_current1 {
 
     event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -115,7 +115,7 @@ mod tests_current1 {
 
     event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -183,7 +183,7 @@ mod tests_current1 {
 
       event_loop.init()?;
       event_loop
-        .run_with_mock_operations(MockOperationReader::new(mocked_ops.clone()))
+        .run_mock_operations(MockOperationReader::new(mocked_ops.clone()))
         .await?;
       event_loop.shutdown()?;
 
@@ -213,7 +213,7 @@ mod tests_current1 {
 
       event_loop.init()?;
       event_loop
-        .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+        .run_mock_operations(MockOperationReader::new(mocked_ops))
         .await?;
       event_loop.shutdown()?;
 

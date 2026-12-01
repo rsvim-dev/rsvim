@@ -38,7 +38,7 @@ async fn test_load1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -91,7 +91,7 @@ async fn test_load_sync1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -150,7 +150,7 @@ async fn test_list1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -213,7 +213,7 @@ async fn test_get_metadata1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 

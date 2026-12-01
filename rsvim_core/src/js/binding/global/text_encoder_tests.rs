@@ -40,7 +40,7 @@ async fn test_encode1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -92,7 +92,7 @@ async fn test_encode2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -142,7 +142,7 @@ async fn test_encode3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -202,7 +202,7 @@ async fn test_decode1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -268,7 +268,7 @@ async fn test_decode2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -319,7 +319,7 @@ async fn test_decode3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -372,7 +372,7 @@ async fn test_decode4() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -412,7 +412,7 @@ async fn test_decode5() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -447,7 +447,7 @@ async fn test_decode_failed1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 

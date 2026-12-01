@@ -696,7 +696,7 @@ impl Rsvim {
   }
 
   #[cfg(test)]
-  fn process_mocked_operation(&mut self, operation: Option<Operation>) -> bool {
+  fn _process_mock_operation(&mut self, operation: Option<Operation>) -> bool {
     let Some(operation) = operation else {
       return false;
     };
@@ -874,7 +874,7 @@ impl Rsvim {
   }
 
   #[cfg(test)]
-  pub async fn run_with_mock_events(
+  pub async fn run_mock_events(
     &mut self,
     reader: MockEventReader,
   ) -> IoResult<i32> {
@@ -882,13 +882,11 @@ impl Rsvim {
   }
 
   #[cfg(test)]
-  pub async fn run_with_mock_operations(
+  pub async fn run_mock_operations(
     &mut self,
     reader: MockOperationReader,
   ) -> IoResult<i32> {
-    self
-      .run_inner(reader, Rsvim::process_mocked_operation)
-      .await
+    self.run_inner(reader, Rsvim::_process_mock_operation).await
   }
 
   /// The single event loop.
