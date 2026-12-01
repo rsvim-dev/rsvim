@@ -84,7 +84,7 @@ pub fn make_event_loop(
   terminal_rows: u16,
   cli_opts: CliOptions,
 ) -> Evloop {
-  Evloop::mock_new(terminal_cols, terminal_rows, cli_opts).unwrap()
+  Evloop::new_mock(cli_opts, terminal_cols, terminal_rows).unwrap()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
