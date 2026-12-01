@@ -2,7 +2,6 @@
 #
 #   just                     # list all recipes
 #   just build -r            # extra arguments are passed through to cargo
-#   just RUSTC_WRAPPER="" clippy   # disable sccache for one run
 #
 # Run `just --usage RECIPE` for a recipe's usage plus parameter details.
 
@@ -16,10 +15,6 @@ export RUSTDOCFLAGS := "-Dwarnings"
 export RUST_BACKTRACE := "full"
 export RSVIM_LOG := env("RSVIM_LOG", "trace")
 export MIRIFLAGS := "-Zmiri-backtrace=full -Zmiri-disable-isolation -Zmiri-permissive-provenance"
-
-# `sccache` is installed by `mise i`. Cargo treats an empty `RUSTC_WRAPPER` as
-# unset, so it can be disabled with `just RUSTC_WRAPPER="" clippy`.
-export RUSTC_WRAPPER := env("RUSTC_WRAPPER", "sccache")
 
 alias b := build
 alias c := clippy
@@ -41,7 +36,6 @@ _env:
     @echo "RUST_BACKTRACE = {{ RUST_BACKTRACE }}"
     @echo "RSVIM_LOG      = {{ RSVIM_LOG }}"
     @echo "MIRIFLAGS      = {{ MIRIFLAGS }}"
-    @echo "RUSTC_WRAPPER  = {{ RUSTC_WRAPPER }}"
 
 [arg("args", help="extra arguments passed to `cargo build`, e.g. --release, --profile nightly, -F foo, --no-default-features")]
 [doc("""

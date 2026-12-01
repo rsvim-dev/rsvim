@@ -47,8 +47,6 @@ Extra arguments are forwarded to the underlying tool, for example
 
 A few tips:
 
-- `sccache` is enabled by default. Disable it for a single run with
-  `just RUSTC_WRAPPER="" clippy`.
 - `RSVIM_LOG` defaults to `trace`; override it with
   `RSVIM_LOG=debug just test`.
 - To debug the binary, run
