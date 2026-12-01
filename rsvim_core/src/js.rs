@@ -77,12 +77,9 @@ use rquickjs::Persistent;
 use rquickjs::Result as JsResult;
 use rquickjs::Runtime;
 use rquickjs::Value;
-use std::cell::Cell;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::task::Poll;
-use std::time::Duration;
-use std::time::Instant;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio_util::task::TaskTracker;
 
@@ -114,17 +111,6 @@ pub struct JsRuntimeOptions {
   pub root: Option<String>,
   /// Indicates if we're running JavaScript tests.
   pub test_mode: bool,
-  /// How long one entry into javascript may run, `None` for no limit.
-  ///
-  /// This is the watchdog for synchronous runaways (`while (true) {}`): when the
-  /// time is up the interpreter raises an exception javascript cannot catch, the
-  /// callback is aborted, and the error is reported. It does not preempt native
-  /// calls that block, and it does not roll back what the callback already did.
-  ///
-  /// Off by default: without it a runaway script freezes the editor, which is
-  /// the behaviour `evloop-plan-v2.md` decided to accept. See
-  /// `evloop-quickjs-plan-claude.md` §8.6 for the trade-off.
-  pub exec_timeout: Option<Duration>,
 }
 
 /// The state only javascript callbacks can reach.
@@ -247,10 +233,6 @@ pub struct JsRuntime {
   editor: Editor,
   ops: Rc<OpTable>,
   rejections: Rc<Rejections>,
-  /// Deadline for the code that is running right now, see
-  /// [`JsRuntimeOptions::exec_timeout`].
-  deadline: Rc<Cell<Option<Instant>>>,
-  exec_timeout: Option<Duration>,
   dirty: bool,
 }
 
@@ -286,7 +268,6 @@ impl JsRuntime {
       ),
     );
 
-    let exec_timeout = options.exec_timeout;
     let state = JsState::to_rc(JsState {
       options,
       master_tx,
@@ -311,17 +292,6 @@ impl JsRuntime {
       }
     })));
 
-    // The watchdog: QuickJS calls this regularly while it interprets, and a
-    // `true` raises an exception javascript cannot catch. Without a timeout
-    // there is nothing for it to do, so it is not installed at all.
-    let deadline: Rc<Cell<Option<Instant>>> = Rc::default();
-    if exec_timeout.is_some() {
-      quickjs_runtime.set_interrupt_handler(Some(Box::new({
-        let deadline = deadline.clone();
-        move || deadline.get().is_some_and(|d| Instant::now() > d)
-      })));
-    }
-
     let mut runtime = Self {
       runtime: quickjs_runtime,
       context,
@@ -329,8 +299,6 @@ impl JsRuntime {
       editor,
       ops: ops.clone(),
       rejections,
-      deadline,
-      exec_timeout,
       dirty: false,
     };
 
@@ -373,12 +341,8 @@ impl JsRuntime {
   /// marks the runtime dirty. See the module documentation for why each of those
   /// belongs here and not at the call sites.
   pub fn enter<R>(&mut self, f: impl for<'js> FnOnce(Ctx<'js>) -> R) -> R {
-    if let Some(limit) = self.exec_timeout {
-      self.deadline.set(Some(Instant::now() + limit));
-    }
     let result = self.context.with(f);
     self.drain_jobs();
-    self.deadline.set(None);
     self.flush_rejections();
     self.dirty = true;
     result
