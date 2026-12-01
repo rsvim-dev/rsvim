@@ -2,17 +2,6 @@
 //!
 //! See [rsvim_core] for more details.
 
-#[cfg(all(feature = "mimalloc", not(any(feature = "jemalloc"))))]
-#[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
-
-#[cfg(all(
-  feature = "jemalloc",
-  not(any(target_env = "msvc", feature = "mimalloc"))
-))]
-#[global_allocator]
-static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
-
 use clap::Parser;
 use rsvim_core::cli::CliOptions;
 use rsvim_core::evloop::EventLoop;
@@ -51,15 +40,8 @@ static RSVIM_VERSION: LazyLock<String> = LazyLock::new(|| {
     version_tags["profile"],
     version_tags["host"]
   );
-  let features = if cfg!(feature = "jemalloc") {
-    "features: +jemalloc\n"
-  } else if cfg!(feature = "mimalloc") {
-    "features: +mimalloc\n"
-  } else {
-    ""
-  };
   let quickjs_version = format!("quickjs {}", version_tags["quickjs"]);
-  format!("{}\n{}{}", binary_version, features, quickjs_version)
+  format!("{}\n{}", binary_version, quickjs_version)
 });
 
 fn main() -> IoResult<()> {
