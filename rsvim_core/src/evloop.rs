@@ -153,6 +153,19 @@ pub struct Rsvim {
   pub js: JsRuntime,
 
   /// Channel-1
+  ///
+  /// Javascript's `Promise` and `async`/`await` are built on tokio tasks: a
+  /// binding starts the work as a task, and the task reports back with plain
+  /// data, because the javascript engine is not thread-safe and never leaves
+  /// this thread (see `crate::js::ops`).
+  ///
+  /// Two message channels connect them with the event loop:
+  ///
+  /// - Channel-1 `master_tx` => `master_rx` on `MasterMessage`: what
+  ///   javascript asks of the editor (quit, parse a buffer).
+  /// - Channel-2 `jsrt_tx` => `jsrt_rx` on `JsMessage`: what makes javascript
+  ///   run later -- an ex command from the state machine, or the completion of
+  ///   an operation a script started.
   pub master_tx: UnboundedSender<MasterMessage>,
   pub master_rx: UnboundedReceiver<MasterMessage>,
 
@@ -378,19 +391,6 @@ impl Rsvim {
 
     // State
     let state = State::default();
-
-    // Javascript's `Promise` and `async`/`await` are built on tokio tasks: a
-    // binding starts the work as a task, and the task reports back with plain
-    // data, because the javascript engine is not thread-safe and never leaves
-    // this thread (see `crate::js::ops`).
-    //
-    // Two message channels connect them with the event loop:
-    //
-    // - Channel-1 `master_tx` => `master_rx` on `MasterMessage`: what
-    //   javascript asks of the editor (quit, parse a buffer).
-    // - Channel-2 `jsrt_tx` => `jsrt_rx` on `JsMessage`: what makes javascript
-    //   run later -- an ex command from the state machine, or the completion of
-    //   an operation a script started.
 
     // Channel-1
     let (master_tx, master_rx) = unbounded_channel();
