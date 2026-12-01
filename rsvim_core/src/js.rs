@@ -260,11 +260,11 @@ impl JsRuntime {
     quickjs_runtime.set_loader(
       (
         crate::js::module::CoreResolver,
-        crate::js::module::FsModuleLoader::new(),
+        crate::js::module::FsResolver::new(),
       ),
       (
         crate::js::module::CoreLoader,
-        crate::js::module::FsModuleLoader::new(),
+        crate::js::module::FsLoader::new(),
       ),
     );
 
