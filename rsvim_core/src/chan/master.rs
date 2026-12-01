@@ -1,10 +1,10 @@
-//! Messages that are sent to [`Rsvim`](crate::evloop::Rsvim), here call it
+//! Messages that are sent to [`Evloop`](crate::evloop::Evloop), here call it
 //! "master".
 
 use crate::buf::BufferId;
 use tokio::sync::mpsc::UnboundedSender;
 
-/// Message sent to [`Rsvim`](crate::evloop::Rsvim).
+/// Message sent to [`Evloop`](crate::evloop::Evloop).
 ///
 /// The javascript runtime needs very little from the event loop: asynchronous
 /// work is a tokio task that reports back on the javascript channel (see

@@ -17,7 +17,7 @@
 //! while that write sits in a queue would truncate the file silently. So
 //! everything that *changes* something (`open`, which may create or truncate,
 //! `write`, `mkdir`, `symlink`, `link`) is [`OpKind::Blocked`] and
-//! `Rsvim::close_trackers` waits for it. Everything that only *looks*
+//! `Evloop::close_trackers` waits for it. Everything that only *looks*
 //! (`read`, `readDir`, `readFile`, `stat`, ...) is [`OpKind::Detached`]: nobody
 //! would see its result once the loop is gone, so exit does not wait.
 

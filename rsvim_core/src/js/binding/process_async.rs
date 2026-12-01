@@ -2,7 +2,7 @@
 //!
 //! `ChildProcess.wait()` and `ChildProcessReadableStream.text()` block on the
 //! operating system, so they run on tokio's blocking pool, as
-//! [`OpKind::Blocked`] operations: `Rsvim::close_trackers` waits for a `wait()`
+//! [`OpKind::Blocked`] operations: `Evloop::close_trackers` waits for a `wait()`
 //! that was already promised to javascript — exiting in the middle of one would
 //! leave the promise dangling with no diagnostic.
 

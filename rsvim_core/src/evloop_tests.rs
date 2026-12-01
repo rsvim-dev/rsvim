@@ -3,7 +3,7 @@
 use crate::chan::ExCommandReq;
 use crate::chan::JsMessage;
 use crate::cli::CliOptions;
-use crate::evloop::Rsvim;
+use crate::evloop::Evloop;
 use crate::evloop::writer::StdoutWriterValue;
 use crate::prelude::*;
 use crate::state::State;
@@ -22,7 +22,7 @@ use crossterm::event::MouseEventKind;
 use futures::StreamExt;
 
 /// Reads the command-line messages that were emitted during the test.
-fn cmdline_messages(event_loop: &Rsvim) -> Vec<String> {
+fn cmdline_messages(event_loop: &Evloop) -> Vec<String> {
   let cmdline_text = lock!(event_loop.editor.cmdline_text);
   cmdline_text.message_history().iter().cloned().collect()
 }
@@ -126,7 +126,7 @@ async fn clean_config_tick_is_idle() -> IoResult<()> {
 }
 
 /// How many times the event loop asked the writer to repaint.
-fn write_count(event_loop: &Rsvim) -> usize {
+fn write_count(event_loop: &Evloop) -> usize {
   match &event_loop.writer {
     StdoutWriterValue::DevNullWriter(w) => w.write_count(),
     _ => unreachable!("tests always run with the dev-null writer"),
@@ -139,7 +139,7 @@ fn write_count(event_loop: &Rsvim) -> usize {
 /// callback in `pending_timers`, `MasterMessage::TimeoutReq` asked the loop to
 /// wake it, and the tick popped it out of `pending_futures`. Now the loop looks
 /// at the table itself: a due timer is one of the events
-/// [`crate::evloop::Rsvim::tick_event_loop`] handles.
+/// [`crate::evloop::Evloop::tick_event_loop`] handles.
 ///
 /// So the property to pin down is "a tick runs a due timer without anyone
 /// sending a message".
@@ -246,7 +246,7 @@ async fn render_only_when_dirty() -> IoResult<()> {
 
 /// Shutting down waits for the write tasks that must not be interrupted.
 ///
-/// This is [`crate::evloop::Rsvim::close_trackers`], which every exit path runs: the
+/// This is [`crate::evloop::Evloop::close_trackers`], which every exit path runs: the
 /// detached tracker is closed without waiting, the blocked tracker is closed
 /// and then awaited, so a write that is already in flight still lands.
 #[tokio::test]
@@ -635,7 +635,7 @@ async fn master_request_is_served_in_the_same_tick() -> IoResult<()> {
   let mut io = ProbeReader {
     polled: polled.clone(),
   };
-  let noop = |_: &mut crate::evloop::Rsvim, _: Option<IoResult<Event>>| false;
+  let noop = |_: &mut crate::evloop::Evloop, _: Option<IoResult<Event>>| false;
 
   let flow = event_loop.tick(&mut io, &noop).await?;
   event_loop.shutdown()?;
@@ -745,7 +745,7 @@ async fn timer_callback_marks_the_editor_dirty() -> IoResult<()> {
   event_loop.dirty = false;
 
   let mut io = scripted(vec![]);
-  let noop = |_: &mut Rsvim, _: Option<IoResult<Event>>| false;
+  let noop = |_: &mut Evloop, _: Option<IoResult<Event>>| false;
   let _ = tokio::time::timeout(
     Duration::from_secs(5),
     event_loop.tick(&mut io, &noop),
@@ -794,7 +794,7 @@ async fn finished_operation_marks_the_editor_dirty() -> IoResult<()> {
   event_loop.dirty = false;
 
   let mut io = scripted(vec![]);
-  let noop = |_: &mut Rsvim, _: Option<IoResult<Event>>| false;
+  let noop = |_: &mut Evloop, _: Option<IoResult<Event>>| false;
   let _ = tokio::time::timeout(
     Duration::from_secs(5),
     event_loop.tick(&mut io, &noop),
@@ -838,7 +838,7 @@ async fn an_ex_command_costs_one_frame() -> IoResult<()> {
   let before = write_count(&event_loop);
 
   // What the state machine does on Enter: queue the command for javascript.
-  let enter = |rsvim: &mut Rsvim, _: Option<IoResult<Event>>| {
+  let enter = |rsvim: &mut Evloop, _: Option<IoResult<Event>>| {
     let (current_buf_id, current_win_id) = {
       let tree = lock!(rsvim.editor.tree);
       let window = tree.current_window().unwrap();
@@ -908,7 +908,7 @@ async fn a_burst_of_keys_is_one_iteration() -> IoResult<()> {
   let before = write_count(&event_loop);
 
   let handled = std::cell::Cell::new(0_usize);
-  let on_input = |_: &mut Rsvim, _: Option<IoResult<Event>>| {
+  let on_input = |_: &mut Evloop, _: Option<IoResult<Event>>| {
     handled.set(handled.get() + 1);
     true
   };
@@ -954,14 +954,14 @@ async fn mouse_movement_does_not_mark_the_editor_dirty() -> IoResult<()> {
     modifiers: KeyModifiers::NONE,
   }))]);
   let _ = event_loop
-    .tick(&mut io, &Rsvim::process_terminal_event)
+    .tick(&mut io, &Evloop::process_terminal_event)
     .await?;
   assert!(!event_loop.dirty, "a mouse move changes nothing on screen");
 
   // A key that does something still does.
   let mut io = scripted(vec![key('i')]);
   let _ = event_loop
-    .tick(&mut io, &Rsvim::process_terminal_event)
+    .tick(&mut io, &Evloop::process_terminal_event)
     .await?;
   assert!(event_loop.dirty, "entering insert mode does");
 
@@ -990,7 +990,7 @@ async fn a_flood_of_due_timers_is_taken_in_bounded_steps() -> IoResult<()> {
 
   tokio::time::sleep(Duration::from_millis(20)).await;
 
-  let fired = |event_loop: &mut Rsvim| -> i32 {
+  let fired = |event_loop: &mut Evloop| -> i32 {
     event_loop
       .js
       .enter(|ctx| ctx.eval("globalThis.fired").unwrap())
@@ -1128,7 +1128,7 @@ async fn a_key_after_a_burst_still_wakes_the_loop() -> IoResult<()> {
   });
 
   let handled = std::cell::Cell::new(0_usize);
-  let on_input = |_: &mut Rsvim, _: Option<IoResult<Event>>| {
+  let on_input = |_: &mut Evloop, _: Option<IoResult<Event>>| {
     handled.set(handled.get() + 1);
     true
   };

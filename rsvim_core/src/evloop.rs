@@ -49,6 +49,8 @@ use futures::StreamExt;
 use itertools::Itertools;
 use std::ops::ControlFlow;
 use std::sync::Arc;
+use std::time::SystemTime;
+use std::time::UNIX_EPOCH;
 use taffy::Style;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::mpsc::UnboundedSender;
@@ -61,11 +63,11 @@ use writer::StdoutWriterValue;
 /// The editor's shared data.
 ///
 /// Cloning it is cheap and every clone is the same editor: the fields are
-/// `Arc`s, except `cli_opts`, which is plain data. [`Rsvim`] owns the loop,
+/// `Arc`s, except `cli_opts`, which is plain data. [`Evloop`] owns the loop,
 /// while the javascript bindings can only reach the state stored in the
 /// context, i.e. [`crate::js::JsState`], through
 /// [`get_state`](crate::js::get_state); they have no way to reach the outer
-/// `Rsvim`. Both hold a clone of this struct.
+/// `Evloop`. Both hold a clone of this struct.
 #[derive(Debug, Clone)]
 pub struct Editor {
   /// Command line options.
@@ -96,21 +98,19 @@ pub struct Editor {
 ///
 /// The javascript engine is not thread-safe and tokio's tasks are, so the two
 /// only exchange plain data over channels; see [`crate::js::ops`].
-pub struct Rsvim {
-  /// Indicates the start time of the process.
+pub struct Evloop {
+  /// Monotonic time when the event loop was constructed.
   pub startup_moment: Instant,
-  /// Specifies the timestamp which the current process began in Unix time.
+  /// Event loop construction time in milliseconds since the Unix epoch.
   pub startup_unix_epoch: u128,
 
   /// Stdout writer for editor mode TUI.
   pub writer: StdoutWriterValue,
-
   /// Canvas for UI.
   pub canvas: CanvasArc,
 
   /// Finite-state machine for editing state.
   pub state: State,
-
   /// Editor's shared data (buffers, UI tree, managers, resources, cli options).
   ///
   /// The same `Arc`s are also cloned into [`crate::js::JsState`], because the
@@ -172,7 +172,7 @@ pub struct Rsvim {
   pub dirty: bool,
 }
 
-/// What [`Rsvim::tick_event_loop`] found ready.
+/// What [`Evloop::tick_event_loop`] found ready.
 enum Ready {
   /// A request javascript made to the editor.
   Master(MasterMessage),
@@ -199,7 +199,7 @@ const SETTLE_BUDGET: Duration = Duration::from_millis(8);
 /// paste arrives as one) is applied before the screen is repainted once.
 const INPUT_BATCH: usize = 64;
 
-impl Rsvim {
+impl Evloop {
   /// Runs every javascript-side event that is ready *right now*, without
   /// waiting, and reports whether it ran any.
   ///
@@ -295,39 +295,30 @@ impl Rsvim {
   }
 }
 
-impl std::fmt::Debug for Rsvim {
+impl std::fmt::Debug for Evloop {
   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-    f.debug_struct("Rsvim").finish_non_exhaustive()
+    f.debug_struct("Evloop").finish_non_exhaustive()
   }
 }
 
-impl Rsvim {
-  #[allow(clippy::type_complexity)]
+impl Evloop {
   pub fn _internal_new(
     terminal_cols: u16,
     terminal_rows: u16,
     cli_opts: CliOptions,
-  ) -> IoResult<(
-    /* canvas */ CanvasArc,
-    /* state */ State,
-    /* editor */ Editor,
-    /* cancellation_token */ CancellationToken,
-    /* detached_tracker */ TaskTracker,
-    /* blocked_tracker */ TaskTracker,
-    /* exit_code */ i32,
-    (
-      /* master_tx */ UnboundedSender<MasterMessage>,
-      /* master_rx */ UnboundedReceiver<MasterMessage>,
-    ),
-    (
-      /* jsrt_tx */ UnboundedSender<JsMessage>,
-      /* jsrt_rx */ UnboundedReceiver<JsMessage>,
-    ),
-  )> {
+    writer: StdoutWriterValue,
+  ) -> IoResult<Self> {
+    let startup_moment = Instant::now();
+    let startup_unix_epoch = SystemTime::now()
+      .duration_since(UNIX_EPOCH)
+      .unwrap()
+      .as_millis();
+
     // Canvas
     let canvas_size = size!(terminal_cols, terminal_rows);
     let canvas = Canvas::new(canvas_size);
     let canvas = Canvas::to_arc(canvas);
+    let state = State::default();
 
     // UI Tree
     let style = Style {
@@ -357,14 +348,6 @@ impl Rsvim {
     let buffer_manager = BufferManager::to_arc(buffer_manager);
     let resource_table = ResourceTable::to_arc(ResourceTable::new());
 
-    // State
-    let state = State::default();
-
-    // Channel-1
-    let (master_tx, master_rx) = unbounded_channel();
-    // Channel-2
-    let (jsrt_tx, jsrt_rx) = unbounded_channel();
-
     let editor = Editor {
       cli_opts,
       tree,
@@ -376,41 +359,12 @@ impl Rsvim {
       resource_table,
     };
 
-    Ok((
-      canvas,
-      state,
-      editor,
-      CancellationToken::new(),
-      TaskTracker::new(),
-      TaskTracker::new(),
-      0,
-      (master_tx, master_rx),
-      (jsrt_tx, jsrt_rx),
-    ))
-  }
+    let cancellation_token = CancellationToken::new();
+    let detached_tracker = TaskTracker::new();
+    let blocked_tracker = TaskTracker::new();
 
-  /// Make new event loop.
-  pub fn new(
-    startup_moment: Instant,
-    startup_unix_epoch: u128,
-    cli_opts: CliOptions,
-  ) -> IoResult<Self> {
-    let (cols, rows) = crossterm::terminal::size()?;
-    let (
-      canvas,
-      state,
-      editor,
-      cancellation_token,
-      detached_tracker,
-      blocked_tracker,
-      exit_code,
-      (master_tx, master_rx),
-      (jsrt_tx, jsrt_rx),
-    ) = Self::_internal_new(cols, rows, cli_opts.clone())?;
-
-    let writer = StdoutWriterValue::editor();
-
-    // Js Runtime
+    let (master_tx, master_rx) = unbounded_channel();
+    let (jsrt_tx, jsrt_rx) = unbounded_channel();
     let js = JsRuntime::new(
       JsRuntimeOptions::default(),
       master_tx.clone(),
@@ -420,17 +374,17 @@ impl Rsvim {
       detached_tracker.clone(),
     )?;
 
-    Ok(Rsvim {
+    Ok(Self {
       startup_moment,
       startup_unix_epoch,
+      writer,
       canvas,
       state,
       editor,
-      writer,
       cancellation_token,
       detached_tracker,
       blocked_tracker,
-      exit_code,
+      exit_code: 0,
       js,
       master_tx,
       master_rx,
@@ -438,6 +392,12 @@ impl Rsvim {
       jsrt_rx,
       dirty: false,
     })
+  }
+
+  /// Make new event loop.
+  pub fn new(cli_opts: CliOptions) -> IoResult<Self> {
+    let (cols, rows) = crossterm::terminal::size()?;
+    Self::_internal_new(cols, rows, cli_opts, StdoutWriterValue::editor())
   }
 
   #[cfg(test)]
@@ -447,56 +407,12 @@ impl Rsvim {
     terminal_rows: u16,
     cli_opts: CliOptions,
   ) -> IoResult<Self> {
-    use std::time::SystemTime;
-    use std::time::UNIX_EPOCH;
-
-    let (
-      canvas,
-      state,
-      editor,
-      cancellation_token,
-      detached_tracker,
-      blocked_tracker,
-      exit_code,
-      (master_tx, master_rx),
-      (jsrt_tx, jsrt_rx),
-    ) = Self::_internal_new(terminal_columns, terminal_rows, cli_opts.clone())?;
-
-    let startup_moment = Instant::now();
-    let startup_unix_epoch = SystemTime::now()
-      .duration_since(UNIX_EPOCH)
-      .unwrap()
-      .as_millis();
-    let writer = StdoutWriterValue::dev_null();
-
-    // Js Runtime
-    let js = JsRuntime::new(
-      JsRuntimeOptions::default(),
-      master_tx.clone(),
-      jsrt_tx.clone(),
-      editor.clone(),
-      blocked_tracker.clone(),
-      detached_tracker.clone(),
-    )?;
-
-    Ok(Rsvim {
-      startup_moment,
-      startup_unix_epoch,
-      canvas,
-      state,
-      editor,
-      writer,
-      cancellation_token,
-      detached_tracker,
-      blocked_tracker,
-      exit_code,
-      js,
-      master_tx,
-      master_rx,
-      jsrt_tx,
-      jsrt_rx,
-      dirty: false,
-    })
+    Self::_internal_new(
+      terminal_columns,
+      terminal_rows,
+      cli_opts,
+      StdoutWriterValue::dev_null(),
+    )
   }
 
   /// Initialize the editor
@@ -732,7 +648,7 @@ impl Rsvim {
 
   /// Parses and queries the syntax of `buffer_id`, then reports back.
   ///
-  /// Split out of [`Rsvim::process_master_message`] so the three remaining
+  /// Split out of [`Evloop::process_master_message`] so the three remaining
   /// master messages (quit, this, and its completion) read as three lines.
   fn process_syntax_edit_request(&mut self, buffer_id: BufferId) {
     if let Some(buf) = lock!(self.editor.buffer_manager).get(&buffer_id) {
@@ -833,7 +749,7 @@ impl Rsvim {
   /// it silently is exactly the bug this stage is about, so we wait.
   ///
   /// Every way out of the loop -- input EOF, cancellation, the javascript channel
-  /// closing -- funnels through `Rsvim::run_inner`, which calls this once.
+  /// closing -- funnels through `Evloop::run_inner`, which calls this once.
   pub async fn close_trackers(&mut self) {
     self.detached_tracker.close();
     self.blocked_tracker.close();
@@ -871,7 +787,7 @@ impl Rsvim {
   /// 3. Render the terminal, if anything changed.
   pub async fn run(&mut self) -> IoResult<i32> {
     self
-      .run_inner(EventStream::new(), Rsvim::process_terminal_event)
+      .run_inner(EventStream::new(), Evloop::process_terminal_event)
       .await
   }
 
@@ -880,7 +796,7 @@ impl Rsvim {
     &mut self,
     reader: MockEventReader,
   ) -> IoResult<i32> {
-    self.run_inner(reader, Rsvim::process_terminal_event).await
+    self.run_inner(reader, Evloop::process_terminal_event).await
   }
 
   #[cfg(test)]
@@ -888,7 +804,9 @@ impl Rsvim {
     &mut self,
     reader: MockOperationReader,
   ) -> IoResult<i32> {
-    self.run_inner(reader, Rsvim::_process_mock_operation).await
+    self
+      .run_inner(reader, Evloop::_process_mock_operation)
+      .await
   }
 
   /// The single event loop.
@@ -897,7 +815,7 @@ impl Rsvim {
   async fn run_inner<S, H>(&mut self, mut io: S, on_input: H) -> IoResult<i32>
   where
     S: Stream + Unpin,
-    H: Fn(&mut Rsvim, Option<S::Item>) -> bool,
+    H: Fn(&mut Evloop, Option<S::Item>) -> bool,
   {
     // The first frame is not drawn here: `init()` already did
     // `lock!(tree).draw(...)` + `writer.init_complete(...)`; drawing again
@@ -915,13 +833,13 @@ impl Rsvim {
     Ok(self.exit_code)
   }
 
-  /// One iteration of `Rsvim::run_inner`: **the** top-level loop body.
+  /// One iteration of `Evloop::run_inner`: **the** top-level loop body.
   ///
   /// The loop is event-driven, and javascript is just one of the things that
   /// produce events. One iteration is:
   ///
   /// 1. **Settle.** Handle everything javascript-side that is ready right now
-  ///    ([`Rsvim::tick_event_loop`]): requests javascript made to the editor, ex
+  ///    ([`Evloop::tick_event_loop`]): requests javascript made to the editor, ex
   ///    commands, finished operations, due timers. Bounded, so a source that
   ///    never runs dry cannot starve the terminal. This comes first so that
   ///    what was queued before the loop began -- the config script asked to
@@ -943,7 +861,7 @@ impl Rsvim {
   ///
   /// Split out of the `loop` so tests can drive the loop one iteration at a
   /// time instead of racing against a real input stream. Production calls it
-  /// only from `Rsvim::run_inner`, so the split changes no behaviour:
+  /// only from `Evloop::run_inner`, so the split changes no behaviour:
   /// `run_inner` is exactly `loop { if tick(..).is_break() { break } }`.
   pub async fn tick<S, H>(
     &mut self,
@@ -952,7 +870,7 @@ impl Rsvim {
   ) -> IoResult<ControlFlow<()>>
   where
     S: Stream + Unpin,
-    H: Fn(&mut Rsvim, Option<S::Item>) -> bool,
+    H: Fn(&mut Evloop, Option<S::Item>) -> bool,
   {
     // ---- 1. settle ----
     self.tick_event_loop();
@@ -974,7 +892,7 @@ impl Rsvim {
           Some(message) => self.apply(Ready::Js(message)),
           // Every sender is gone, so no javascript result can ever arrive.
           // This must not happen on the normal exit path (`jsrt_tx` is owned by
-          // `Rsvim`), so bail out instead of hanging silently.
+          // `Evloop`), so bail out instead of hanging silently.
           None => flow = ControlFlow::Break(()),
         }
       }
@@ -1023,7 +941,7 @@ impl Rsvim {
     on_input: &H,
   ) -> ControlFlow<()>
   where
-    H: Fn(&mut Rsvim, Option<T>) -> bool,
+    H: Fn(&mut Evloop, Option<T>) -> bool,
   {
     if item.is_none() {
       return ControlFlow::Break(());
@@ -1052,7 +970,7 @@ impl Rsvim {
   ) -> ControlFlow<()>
   where
     S: Stream + Unpin,
-    H: Fn(&mut Rsvim, Option<S::Item>) -> bool,
+    H: Fn(&mut Evloop, Option<S::Item>) -> bool,
   {
     for _ in 0..INPUT_BATCH {
       // `poll!` polls with the waker of the task that is running.

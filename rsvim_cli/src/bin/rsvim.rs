@@ -4,12 +4,10 @@
 
 use clap::Parser;
 use rsvim_core::cli::CliOptions;
-use rsvim_core::evloop::Rsvim;
+use rsvim_core::evloop::Evloop;
 use rsvim_core::log;
 use rsvim_core::prelude::*;
 use std::sync::LazyLock;
-use std::time::SystemTime;
-use std::time::UNIX_EPOCH;
 
 static RSVIM_VERSION: LazyLock<String> = LazyLock::new(|| {
   let version_tags =
@@ -44,13 +42,6 @@ static RSVIM_VERSION: LazyLock<String> = LazyLock::new(|| {
 });
 
 fn main() -> IoResult<()> {
-  // Startup time
-  let startup_moment = Instant::now();
-  let startup_unix_epoch = SystemTime::now()
-    .duration_since(UNIX_EPOCH)
-    .unwrap()
-    .as_millis();
-
   log::init();
 
   let cli_opts = CliOptions::parse();
@@ -61,21 +52,20 @@ fn main() -> IoResult<()> {
     std::process::exit(0);
   }
 
-  // Explicitly create a tokio runtime for Rsvim.
+  // Explicitly create a tokio runtime for Evloop.
   let rt = tokio::runtime::Runtime::new()?;
   rt.block_on(async {
     // Create event loop.
-    let mut event_loop =
-      Rsvim::new(startup_moment, startup_unix_epoch, cli_opts)?;
+    let mut evloop = Evloop::new(cli_opts)?;
 
     // Initialize.
-    event_loop.init()?;
+    evloop.init()?;
 
     // Run loop.
-    let exit_code = event_loop.run().await?;
+    let exit_code = evloop.run().await?;
 
     // Shutdown.
-    event_loop.shutdown()?;
+    evloop.shutdown()?;
 
     std::process::exit(exit_code);
   })
