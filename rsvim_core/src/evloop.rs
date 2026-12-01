@@ -977,12 +977,20 @@ impl Rsvim {
       }
     }
 
-    // The loop can stop for three different reasons -- Ctrl-D, cancellation,
-    // or the javascript channel closing -- and only the cancellation branch
-    // used to wait for the trackers. Every way out funnels through here so
-    // that quitting right after `await file.write(buf)` cannot drop the bytes
-    // that were already promised to the user. `close_trackers` is idempotent,
-    // so the cancellation branch having done it already costs nothing.
+    // The loop can stop for 3 different reasons:
+    //
+    // - Ctrl-D: trigger by mock events for testing in
+    //   `Rsvim::run_with_mock_events()`.
+    // - cancellation: trigger by `self.cancellation_token`, from upstream
+    //   `ExitReq` in `Rsvim::process_master_message()`.
+    // - `jsrt_tx` channel close: trigger by `jsrt_tx` channel close, this
+    //   indicates an error and should never happen.
+    //
+    // And only the cancellation branch is used to wait for the trackers. Every
+    // way out funnels through here so that quitting right after
+    // `await file.write(buf)` cannot drop the bytes that were already promised
+    // to the user. `close_trackers` is idempotent, so the cancellation branch
+    // having done it already costs nothing.
     self.close_trackers().await;
 
     Ok(self.exit_code)
