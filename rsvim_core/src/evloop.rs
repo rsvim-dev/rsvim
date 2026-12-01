@@ -663,7 +663,10 @@ impl Rsvim {
 
   /// Handles one terminal event, and reports whether it may have changed the
   /// editor, i.e. whether the screen needs repainting.
-  pub fn process_event(&mut self, event: Option<IoResult<Event>>) -> bool {
+  pub fn process_terminal_event(
+    &mut self,
+    event: Option<IoResult<Event>>,
+  ) -> bool {
     match event {
       Some(Ok(event)) => {
         trace!("Polled terminal event ok: {:?}", event);
@@ -869,7 +872,7 @@ impl Rsvim {
   /// 3. Render the terminal, if anything changed.
   pub async fn run(&mut self) -> IoResult<i32> {
     self
-      .run_inner(EventStream::new(), Rsvim::process_event)
+      .run_inner(EventStream::new(), Rsvim::process_terminal_event)
       .await
   }
 
@@ -878,7 +881,7 @@ impl Rsvim {
     &mut self,
     reader: MockEventReader,
   ) -> IoResult<i32> {
-    self.run_inner(reader, Rsvim::process_event).await
+    self.run_inner(reader, Rsvim::process_terminal_event).await
   }
 
   #[cfg(test)]
