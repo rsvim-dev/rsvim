@@ -4,9 +4,11 @@ use crate::chan::ExCommandReq;
 use crate::chan::JsMessage;
 use crate::cli::CliOptions;
 use crate::evloop::Rsvim;
-use crate::evloop::is_ctrl_d;
 use crate::evloop::writer::StdoutWriterValue;
 use crate::prelude::*;
+use crate::state::State;
+use crate::state::ops::CursorInsertPayload;
+use crate::state::ops::Operation;
 use crate::tests::evloop::*;
 use crate::tests::log::init as test_log_init;
 use crate::ui::tree::internal::inode::Inodify;
@@ -21,7 +23,7 @@ use futures::StreamExt;
 use std::time::Duration;
 
 /// Reads the command-line messages that were emitted during the test.
-fn cmdline_messages(event_loop: &crate::evloop::EventLoop) -> Vec<String> {
+fn cmdline_messages(event_loop: &Rsvim) -> Vec<String> {
   let cmdline_text = lock!(event_loop.editor.cmdline_text);
   cmdline_text.message_history().iter().cloned().collect()
 }
@@ -125,7 +127,7 @@ async fn clean_config_tick_is_idle() -> IoResult<()> {
 }
 
 /// How many times the event loop asked the writer to repaint.
-fn write_count(event_loop: &crate::evloop::EventLoop) -> usize {
+fn write_count(event_loop: &Rsvim) -> usize {
   match &event_loop.writer {
     StdoutWriterValue::DevNullWriter(w) => w.write_count(),
     _ => unreachable!("tests always run with the dev-null writer"),
@@ -364,12 +366,12 @@ async fn multi_thread_runtime_smoke() -> IoResult<()> {
 /// Stage-7 regression, the reason `FsWriteReq` runs on `blocked_tracker`
 /// instead of `detached_tracker`: `await file.write(buf)` resolves only after
 /// the bytes hit the file, but the process can be asked to quit in the very
-/// next tick (Ctrl-D here). Work parked on `detached_tracker` is closed and
+/// next tick (input EOF here). Work parked on `detached_tracker` is closed and
 /// *not* waited for, so the tail of the file used to vanish silently.
 ///
 /// The script deliberately does not `await` the write: the request is queued
-/// into `master_rx` while the config module is still being evaluated, so the
-/// loop sees `[B]` (master) before `[C]` (Ctrl-D) on its very first iteration.
+/// while the config module is still being evaluated. The loop handles ready
+/// work before polling input EOF on its very first iteration.
 /// That makes "the write is in flight when the loop exits" deterministic
 /// instead of a race against a background thread.
 #[tokio::test]
@@ -393,8 +395,6 @@ async fn write_survives_immediate_exit() -> IoResult<()> {
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
   event_loop.init()?;
 
-  // `MockEventReader::new(vec![])` still appends a `CTRL_D`, i.e. "quit right
-  // now". Anything the write needed must therefore happen on the way out.
   event_loop
     .run_with_mock_events(MockEventReader::new(vec![]))
     .await?;
@@ -406,6 +406,81 @@ async fn write_survives_immediate_exit() -> IoResult<()> {
     "the quit path must wait for a write that was already promised"
   );
 
+  Ok(())
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn mock_event_exit_leaves_commands_queued() -> IoResult<()> {
+  let src = r#"
+  import cmd from "rsvim:cmd";
+  cmd.create("x", () => { cmd.echo("last command ran"); });
+"#;
+  let _config = make_configs(vec![(Path::new("rsvim.js"), src)]);
+  let mut editor = make_event_loop(10, 10, CliOptions::empty());
+  let events = [KeyCode::Char(':'), KeyCode::Char('x'), KeyCode::Enter]
+    .into_iter()
+    .map(|code| {
+      MockEvent::Event(Event::Key(KeyEvent::new(code, KeyModifiers::NONE)))
+    })
+    .chain([
+      MockEvent::Exit,
+      MockEvent::Event(Event::Key(KeyEvent::new(
+        KeyCode::Char('i'),
+        KeyModifiers::NONE,
+      ))),
+    ])
+    .collect();
+
+  editor.init()?;
+  let status = editor
+    .run_with_mock_events(MockEventReader::new(events))
+    .await?;
+  editor.shutdown()?;
+
+  assert_eq!(status, 0);
+  assert!(cmdline_messages(&editor).is_empty());
+  assert!(matches!(
+    editor.jsrt_rx.try_recv(),
+    Ok(JsMessage::ExCommandReq(_))
+  ));
+  assert!(matches!(editor.state, State::Normal(_)));
+  assert!(!editor.cancellation_token.is_cancelled());
+  Ok(())
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn mock_operation_exit_leaves_commands_queued() -> IoResult<()> {
+  let src = r#"
+  import cmd from "rsvim:cmd";
+  import process from "rsvim:process";
+  cmd.create("x", () => { process.exit(7); });
+"#;
+  let _config = make_configs(vec![(Path::new("rsvim.js"), src)]);
+  let mut editor = make_event_loop(10, 10, CliOptions::empty());
+  let operations = vec![
+    MockOperation::Operation(Operation::GotoCmdlineExMode),
+    MockOperation::Operation(Operation::CursorInsert(
+      CursorInsertPayload::Text("x".into()),
+    )),
+    MockOperation::Operation(Operation::ConfirmExCommandAndGotoNormalMode),
+    MockOperation::Exit,
+    MockOperation::Operation(Operation::GotoCmdlineExMode),
+  ];
+
+  editor.init()?;
+  let status = editor
+    .run_with_mock_operations(MockOperationReader::new(operations))
+    .await?;
+  editor.shutdown()?;
+
+  assert_eq!(status, 0);
+  assert!(matches!(
+    editor.jsrt_rx.try_recv(),
+    Ok(JsMessage::ExCommandReq(_))
+  ));
+  assert!(matches!(editor.state, State::Normal(_)));
   Ok(())
 }
 
@@ -565,7 +640,7 @@ async fn master_request_is_served_in_the_same_tick() -> IoResult<()> {
   };
   let noop = |_: &mut crate::evloop::Rsvim, _: Option<IoResult<Event>>| false;
 
-  let flow = event_loop.tick(&mut io, &is_ctrl_d, &noop).await?;
+  let flow = event_loop.tick(&mut io, &noop).await?;
   event_loop.shutdown()?;
 
   assert!(
@@ -676,7 +751,7 @@ async fn timer_callback_marks_the_editor_dirty() -> IoResult<()> {
   let noop = |_: &mut Rsvim, _: Option<IoResult<Event>>| false;
   let _ = tokio::time::timeout(
     Duration::from_secs(5),
-    event_loop.tick(&mut io, &is_ctrl_d, &noop),
+    event_loop.tick(&mut io, &noop),
   )
   .await
   .expect("the timer must wake the loop")?;
@@ -725,7 +800,7 @@ async fn finished_operation_marks_the_editor_dirty() -> IoResult<()> {
   let noop = |_: &mut Rsvim, _: Option<IoResult<Event>>| false;
   let _ = tokio::time::timeout(
     Duration::from_secs(5),
-    event_loop.tick(&mut io, &is_ctrl_d, &noop),
+    event_loop.tick(&mut io, &noop),
   )
   .await
   .expect("the completion must wake the loop")?;
@@ -788,7 +863,7 @@ async fn an_ex_command_costs_one_frame() -> IoResult<()> {
   let mut io = scripted(vec![key('x')]);
 
   // Iteration 1 handles the key and returns.
-  let _ = event_loop.tick(&mut io, &is_ctrl_d, &enter).await?;
+  let _ = event_loop.tick(&mut io, &enter).await?;
   assert_eq!(
     write_count(&event_loop),
     before,
@@ -798,7 +873,7 @@ async fn an_ex_command_costs_one_frame() -> IoResult<()> {
   // Iteration 2 settles the command, repaints once, then waits for input.
   let waited = tokio::time::timeout(
     Duration::from_millis(100),
-    event_loop.tick(&mut io, &is_ctrl_d, &enter),
+    event_loop.tick(&mut io, &enter),
   )
   .await;
   assert!(waited.is_err(), "the loop must be waiting for input by now");
@@ -842,7 +917,7 @@ async fn a_burst_of_keys_is_one_iteration() -> IoResult<()> {
   };
   let mut io = scripted((0..10).map(|_| key('x')).collect());
 
-  let _ = event_loop.tick(&mut io, &is_ctrl_d, &on_input).await?;
+  let _ = event_loop.tick(&mut io, &on_input).await?;
 
   assert_eq!(
     handled.get(),
@@ -881,16 +956,12 @@ async fn mouse_movement_does_not_mark_the_editor_dirty() -> IoResult<()> {
     row: 4,
     modifiers: KeyModifiers::NONE,
   }))]);
-  let _ = event_loop
-    .tick(&mut io, &is_ctrl_d, &Rsvim::process_event)
-    .await?;
+  let _ = event_loop.tick(&mut io, &Rsvim::process_event).await?;
   assert!(!event_loop.dirty, "a mouse move changes nothing on screen");
 
   // A key that does something still does.
   let mut io = scripted(vec![key('i')]);
-  let _ = event_loop
-    .tick(&mut io, &is_ctrl_d, &Rsvim::process_event)
-    .await?;
+  let _ = event_loop.tick(&mut io, &Rsvim::process_event).await?;
   assert!(event_loop.dirty, "entering insert mode does");
 
   event_loop.shutdown()?;
@@ -918,7 +989,7 @@ async fn a_flood_of_due_timers_is_taken_in_bounded_steps() -> IoResult<()> {
 
   tokio::time::sleep(Duration::from_millis(20)).await;
 
-  let fired = |event_loop: &mut crate::evloop::EventLoop| -> i32 {
+  let fired = |event_loop: &mut Rsvim| -> i32 {
     event_loop
       .js
       .enter(|ctx| ctx.eval("globalThis.fired").unwrap())
@@ -1067,7 +1138,7 @@ async fn a_key_after_a_burst_still_wakes_the_loop() -> IoResult<()> {
     // never woken would still "succeed" after the full wait. Time it instead.
     let _ = tokio::time::timeout(
       Duration::from_secs(3),
-      event_loop.tick(&mut io, &is_ctrl_d, &on_input),
+      event_loop.tick(&mut io, &on_input),
     )
     .await
     .expect("the loop must handle the key");
