@@ -1,19 +1,18 @@
 //! Fs (filesystem) module loader.
 
 use crate::cfg::path_cfg::PATH_CONFIG;
-use crate::js::module::ModuleLoader;
 use crate::js::module::ModulePath;
 use crate::js::module::ModuleSource;
 use crate::prelude::*;
-use oxc_resolver::ResolveOptions;
-use oxc_resolver::Resolver;
+use oxc_resolver::ResolveOptions as OxcResolveOptions;
+use oxc_resolver::Resolver as OxcResolver;
 use rquickjs::Ctx;
 use rquickjs::Error as JsError;
 use rquickjs::Module;
 use rquickjs::Result as JsResult;
 use rquickjs::loader::ImportAttributes;
 use rquickjs::loader::Loader;
-use rquickjs::loader::Resolver as JsResolver;
+use rquickjs::loader::Resolver;
 use rquickjs::module::Declared;
 
 /// Checks if path is a JSON file.
@@ -67,15 +66,8 @@ mod sync_load {
   }
 }
 
-#[allow(dead_code)]
-#[derive(Default)]
-/// Fs (filesystem) module loader.
-pub struct FsModuleLoader {
-  resolver: Resolver,
-}
-
-fn create_resolve_opts() -> ResolveOptions {
-  ResolveOptions {
+fn create_resolve_opts() -> OxcResolveOptions {
+  OxcResolveOptions {
     extensions: vec![".js".into()],
     extension_alias: vec![(".js".into(), vec![".js".into()])],
     modules: vec![
@@ -88,28 +80,65 @@ fn create_resolve_opts() -> ResolveOptions {
       "node_modules".to_string(),
     ],
     // builtin_modules: false,
-    ..ResolveOptions::default()
+    ..OxcResolveOptions::default()
   }
 }
 
-impl FsModuleLoader {
+/// Resolves module specifiers against the local filesystem.
+///
+/// It tries to resolve npm packages, thus we can directly use npm registry to
+/// maintain plugins. But node/npm have quite a history, it requires quite an
+/// effort to be fully compatible with, we only choose to maintain a small
+/// subset (at least for now):
+///
+/// 1. The "common js" standard is not supported.
+/// 2. The `cjs` file extension is not supported.
+/// 3. The `require` keyword is not supported.
+///
+/// For more details about node/npm package, please see: <https://nodejs.org/api/packages.html>.
+pub struct FsResolver {
+  resolver: OxcResolver,
+}
+
+impl Default for FsResolver {
+  fn default() -> Self {
+    Self::new()
+  }
+}
+
+impl FsResolver {
   pub fn new() -> Self {
     Self {
-      resolver: Resolver::new(create_resolve_opts()),
+      resolver: OxcResolver::new(create_resolve_opts()),
     }
   }
-}
 
-impl FsModuleLoader {
+  /// Resolve module path by specifier in local filesystem.
+  #[cfg(not(test))]
+  pub fn resolve(&self, base: &str, specifier: &str) -> TheResult<ModulePath> {
+    self.resolve_impl(&self.resolver, base, specifier)
+  }
+
+  /// Resolve module path by specifier in local filesystem.
+  ///
+  /// Unlike the production variant, the resolver is rebuilt on every call:
+  /// tests point `$RSVIM_CONFIG` elsewhere from case to case, and a cached
+  /// resolver would keep answering against the previous home directory.
+  #[cfg(test)]
+  pub fn resolve(&self, base: &str, specifier: &str) -> TheResult<ModulePath> {
+    let resolver = OxcResolver::new(create_resolve_opts());
+    self.resolve_impl(&resolver, base, specifier)
+  }
+
   fn resolve_impl(
     &self,
-    resolver: &Resolver,
+    resolver: &OxcResolver,
     base: &str,
     specifier: &str,
   ) -> TheResult<ModulePath> {
     let base = Path::new(base).to_path_buf();
     trace!(
-      "|FsModuleLoader::resolve| base:{:?}, specifier:{:?}",
+      "|FsResolver::resolve| base:{:?}, specifier:{:?}",
       base, specifier
     );
 
@@ -120,50 +149,18 @@ impl FsModuleLoader {
   }
 }
 
-impl ModuleLoader for FsModuleLoader {
-  #[cfg(not(test))]
-  /// Resolve module path by specifier in local filesystem.
-  ///
-  /// It tries to resolve npm packages, thus we can directly use npm registry to maintain plugins.
-  /// But node/npm have quite a history, it requires quite an effort to be fully compatible with,
-  /// we only choose to maintain a small subset (at least for now):
-  ///
-  /// 1. The "common js" standard is not supported.
-  /// 2. The `cjs` file extension is not supported.
-  /// 3. The `require` keyword is not supported.
-  ///
-  /// For more details about node/npm package, please see: <https://nodejs.org/api/packages.html>.
-  fn resolve(&self, base: &str, specifier: &str) -> TheResult<ModulePath> {
-    self.resolve_impl(&self.resolver, base, specifier)
-  }
-
-  #[cfg(test)]
-  fn resolve(&self, base: &str, specifier: &str) -> TheResult<ModulePath> {
-    let resolver = Resolver::new(create_resolve_opts());
-    self.resolve_impl(&resolver, base, specifier)
-  }
-
-  /// Load module source by its module path, it can be either a file path, or a directory path.
-  fn load(&self, specifier: &str) -> TheResult<ModuleSource> {
-    // Load source.
-    let path = Path::new(specifier);
-    let maybe_source = sync_load::load_as_file(path)?;
-    Ok(maybe_source.1)
-  }
-}
-
-// The two traits below are the same resolution and loading as
-// [`ModuleLoader`], expressed in rquickjs' vocabulary. QuickJS walks the
-// dependency graph itself and calls back through them, so this is where the
-// filesystem loader actually gets used from: the engine resolves `import
-// "./x.js"` by asking the resolver, then asks the loader for the source.
+// The two traits below are the resolution and loading half of the filesystem
+// loader, in rquickjs' vocabulary. QuickJS walks the dependency graph itself and
+// calls back through them, so this is where the filesystem loader actually gets
+// used from: the engine resolves `import "./x.js"` by asking `FsResolver`,
+// then asks `FsLoader` for the source.
 //
 // Errors are reported as resolving/loading failures rather than thrown
 // exceptions, because that is what tells QuickJS' tuple dispatch to try the
 // next loader (see `rquickjs::loader`'s impl for tuples). A plain thrown
 // exception would end the search instead.
 
-impl JsResolver for FsModuleLoader {
+impl Resolver for FsResolver {
   fn resolve<'js>(
     &mut self,
     _ctx: &Ctx<'js>,
@@ -177,7 +174,30 @@ impl JsResolver for FsModuleLoader {
   }
 }
 
-impl Loader for FsModuleLoader {
+/// Loads module sources from the local filesystem.
+pub struct FsLoader;
+
+impl Default for FsLoader {
+  fn default() -> Self {
+    Self
+  }
+}
+
+impl FsLoader {
+  pub fn new() -> Self {
+    Self
+  }
+
+  /// Load module source by its module path, it can be either a file path, or a directory path.
+  pub fn load(&self, specifier: &str) -> TheResult<ModuleSource> {
+    // Load source.
+    let path = Path::new(specifier);
+    let maybe_source = sync_load::load_as_file(path)?;
+    Ok(maybe_source.1)
+  }
+}
+
+impl Loader for FsLoader {
   fn load<'js>(
     &mut self,
     ctx: &Ctx<'js>,

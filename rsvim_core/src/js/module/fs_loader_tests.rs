@@ -1,7 +1,6 @@
 use super::fs_loader::*;
 use crate::cfg::path_cfg::PATH_CONFIG;
 use crate::cli::CliOptions;
-use crate::js::module::ModuleLoader;
 use crate::prelude::*;
 use crate::tests::evloop::*;
 use crate::tests::log::init as test_log_init;
@@ -31,10 +30,11 @@ export function sayHello() {
   let specifier = specifier.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
   let actual =
-    loader.resolve(&PATH_CONFIG.config_home().to_string_lossy(), &specifier);
+    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), &specifier);
   info!(
     "base:{:?},specifier:{:?},actual:{:?}",
     base, specifier, actual,
@@ -81,9 +81,10 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
-  let actual = loader.resolve(&base, specifier);
+  let actual = resolver.resolve(&base, specifier);
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -126,9 +127,10 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
-  let actual = loader.resolve(&base, specifier);
+  let actual = resolver.resolve(&base, specifier);
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -171,9 +173,10 @@ export function sayHello() {
   let specifier = specifier.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
-  let actual = loader.resolve(&base, &specifier);
+  let actual = resolver.resolve(&base, &specifier);
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -210,9 +213,9 @@ fn file_path_failed4() {
   let specifier = specifier.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
 
-  let actual = loader.resolve(&base, &specifier);
+  let actual = resolver.resolve(&base, &specifier);
   assert!(actual.is_err());
   info!("resolve error: {:?}", actual);
 }
@@ -241,10 +244,11 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
   let actual =
-    loader.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -285,10 +289,10 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
 
   let actual =
-    loader.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
   info!(
     "base:{:?},specifier:{:?},actual:{:?},expect:{:?}",
     PATH_CONFIG.config_home(),
@@ -342,9 +346,10 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
-  let actual = loader.resolve(&base, specifier);
+  let actual = resolver.resolve(&base, specifier);
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -389,9 +394,10 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
-  let actual = loader.resolve(&base, specifier);
+  let actual = resolver.resolve(&base, specifier);
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -435,10 +441,11 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
   let actual =
-    loader.resolve(&PATH_CONFIG.config_home().to_string_lossy(), &specifier);
+    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), &specifier);
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -486,9 +493,10 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
-  let actual = loader.resolve(&base, &specifier);
+  let actual = resolver.resolve(&base, &specifier);
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -528,9 +536,9 @@ export function sayHello() {
   let specifier = "./006_more_imports";
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
 
-  let actual = loader.resolve(&base, specifier);
+  let actual = resolver.resolve(&base, specifier);
   assert!(actual.is_err());
 }
 
@@ -560,9 +568,9 @@ export function sayHello() {
   let specifier = specifier.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
 
-  let actual = loader.resolve(&base, &specifier);
+  let actual = resolver.resolve(&base, &specifier);
   assert!(actual.is_err());
 }
 
@@ -589,10 +597,10 @@ export function sayHello() {
   let specifier = specifier.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
 
   let actual =
-    loader.resolve(&PATH_CONFIG.config_home().to_string_lossy(), &specifier);
+    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), &specifier);
   assert!(actual.is_err());
 }
 
@@ -635,9 +643,10 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
-  let actual = loader.resolve(&base, specifier);
+  let actual = resolver.resolve(&base, specifier);
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -682,9 +691,9 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
 
-  let actual = loader.resolve(&base, specifier);
+  let actual = resolver.resolve(&base, specifier);
   info!(
     "base:{:?},specifier:{:?},actual:{:?},expect:{:?}",
     base, specifier, actual, expect
@@ -729,9 +738,9 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
 
-  let actual = loader.resolve(&base, specifier);
+  let actual = resolver.resolve(&base, specifier);
   info!(
     "base:{:?},specifier:{:?},actual:{:?},expect:{:?}",
     base, specifier, actual, expect
@@ -774,10 +783,11 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
   let actual =
-    loader.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -828,10 +838,11 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
   let actual =
-    loader.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -887,9 +898,10 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
-  let actual = loader.resolve(&base, specifier);
+  let actual = resolver.resolve(&base, specifier);
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -945,9 +957,10 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
+  let loader = FsLoader::new();
 
-  let actual = loader.resolve(&base, specifier);
+  let actual = resolver.resolve(&base, specifier);
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -994,10 +1007,10 @@ export function sayHello() {
   let specifier = "006_more_imports";
 
   // Run tests.
-  let loader = FsModuleLoader::new();
+  let resolver = FsResolver::new();
 
   let actual =
-    loader.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
   assert!(actual.is_err());
 }
 
@@ -1041,10 +1054,11 @@ export function sayHello() {
     let expect = expect.to_string_lossy().to_string();
 
     // Run tests.
-    let loader = FsModuleLoader::new();
+    let resolver = FsResolver::new();
+    let loader = FsLoader::new();
 
     let actual =
-      loader.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+      resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
     assert!(actual.is_ok());
     let actual = actual.unwrap();
     info!(
@@ -1068,10 +1082,11 @@ export function sayHello() {
     let expect = expect.to_string_lossy().to_string();
 
     // Run tests.
-    let loader = FsModuleLoader::new();
+    let resolver = FsResolver::new();
+    let loader = FsLoader::new();
 
     let actual =
-      loader.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+      resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
     assert!(actual.is_ok());
     let actual = actual.unwrap();
     info!(
@@ -1095,10 +1110,11 @@ export function sayHello() {
     let expect = expect.to_string_lossy().to_string();
 
     // Run tests.
-    let loader = FsModuleLoader::new();
+    let resolver = FsResolver::new();
+    let loader = FsLoader::new();
 
     let actual =
-      loader.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+      resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
     assert!(actual.is_ok());
     let actual = actual.unwrap();
     info!(
@@ -1122,10 +1138,11 @@ export function sayHello() {
     let expect = expect.to_string_lossy().to_string();
 
     // Run tests.
-    let loader = FsModuleLoader::new();
+    let resolver = FsResolver::new();
+    let loader = FsLoader::new();
 
     let actual =
-      loader.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+      resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
     assert!(actual.is_ok());
     let actual = actual.unwrap();
     info!(
