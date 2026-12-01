@@ -1,4 +1,4 @@
-//! Messages between [`Rsvim`](crate::evloop::Rsvim) and the
+//! Messages between [`Evloop`](crate::evloop::Evloop) and the
 //! javascript runtime.
 
 pub mod jsrt;

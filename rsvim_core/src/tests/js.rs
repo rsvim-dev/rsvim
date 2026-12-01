@@ -61,7 +61,7 @@ pub fn make_editor() -> Editor {
 ///
 /// [`TestJs::run_until`] is the whole event loop in miniature: it waits for the
 /// two things that can make javascript run later -- a finished operation and a
-/// due timer -- and hands each to the runtime, exactly as `Rsvim` does.
+/// due timer -- and hands each to the runtime, exactly as `Evloop` does.
 pub struct TestJs {
   pub runtime: JsRuntime,
   /// The module loader reads the (temporary) config directories, so they have

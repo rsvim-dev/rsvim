@@ -34,8 +34,8 @@
 //!
 //! [`JsState`] is the state only javascript callbacks can reach. Same rule as
 //! any engine embedding: only state that a binding can, and only can, reach
-//! belongs here. `Rsvim`-level fields are forbidden, because a binding never
-//! sees `Rsvim`. Asynchronous work is not there: it goes through the operation
+//! belongs here. `Evloop`-level fields are forbidden, because a binding never
+//! sees `Evloop`. Asynchronous work is not there: it goes through the operation
 //! table ([`ops::op_table`]), which also owns the task trackers.
 //!
 //! References:
@@ -116,8 +116,8 @@ pub struct JsRuntimeOptions {
 /// The state only javascript callbacks can reach.
 ///
 /// Same rule as any engine embedding: only state that a binding can and only
-/// can reach belongs here. `Rsvim`-level fields are forbidden, because a
-/// binding never sees `Rsvim`.
+/// can reach belongs here. `Evloop`-level fields are forbidden, because a
+/// binding never sees `Evloop`.
 ///
 /// Asynchronous work is not here: it goes through the operation table
 /// ([`crate::js::ops::op_table`]), which also owns the task trackers.
@@ -127,7 +127,7 @@ pub struct JsState {
   pub options: JsRuntimeOptions,
   /// Data access for rsvim.
   pub master_tx: UnboundedSender<MasterMessage>,
-  /// Editor's shared data (the same `Arc`s as `Rsvim::editor`).
+  /// Editor's shared data (the same `Arc`s as `Evloop::editor`).
   pub editor: Editor,
 }
 

@@ -1,6 +1,6 @@
 // use crate::cfg::path_cfg::PathConfig;
 use crate::cli::CliOptions;
-use crate::evloop::Rsvim;
+use crate::evloop::Evloop;
 use crate::prelude::*;
 use crate::state::ops::Operation;
 use assert_fs::prelude::*;
@@ -83,8 +83,8 @@ pub fn make_event_loop(
   terminal_cols: u16,
   terminal_rows: u16,
   cli_opts: CliOptions,
-) -> Rsvim {
-  Rsvim::mock_new(terminal_cols, terminal_rows, cli_opts).unwrap()
+) -> Evloop {
+  Evloop::mock_new(terminal_cols, terminal_rows, cli_opts).unwrap()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
