@@ -402,10 +402,10 @@ impl Evloop {
 
   #[cfg(test)]
   /// Make new event loop for testing.
-  pub fn mock_new(
+  pub fn new_mock(
+    cli_opts: CliOptions,
     terminal_columns: u16,
     terminal_rows: u16,
-    cli_opts: CliOptions,
   ) -> IoResult<Self> {
     Self::_internal_new(
       terminal_columns,
