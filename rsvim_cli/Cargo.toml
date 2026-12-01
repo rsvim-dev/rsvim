@@ -13,11 +13,6 @@ repository.workspace = true
 rust-version.workspace = true
 version.workspace = true
 
-[features]
-default = []
-jemalloc = ["dep:tikv-jemallocator"]
-mimalloc = ["dep:mimalloc"]
-
 [dependencies]
 rsvim_core = { workspace = true }
 
@@ -31,7 +26,6 @@ log = { workspace = true, features = [
   "max_level_trace",
   "release_max_level_error",
 ] }
-mimalloc = { workspace = true, optional = true }
 tokio = { workspace = true, features = [
   "fs",
   "io-std",
@@ -45,9 +39,6 @@ tokio = { workspace = true, features = [
   "sync",
   "time",
 ] }
-
-[target.'cfg(not(target_env = "msvc"))'.dependencies]
-tikv-jemallocator = { workspace = true, optional = true }
 
 [build-dependencies]
 rsvim_core = { workspace = true }
