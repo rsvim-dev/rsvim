@@ -964,11 +964,6 @@ impl Rsvim {
     // ---- 3. wait for one event ----
     let mut flow = ControlFlow::Continue(());
 
-    // NOTE: deliberately **not** `biased;`. `biased` polls the branches in
-    // source order and lets the first ready one win, which is the opposite of
-    // fairness: a steady stream of javascript completions would starve terminal
-    // input -- the user could press keys and see nothing. Tokio's default random
-    // choice is what provides fairness here.
     tokio::select! {
 
       // [A] An ex command or a finished operation.
