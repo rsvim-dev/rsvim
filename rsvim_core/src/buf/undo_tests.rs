@@ -1106,7 +1106,7 @@ mod tests_buffer_editing {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1181,7 +1181,7 @@ mod tests_buffer_editing {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;

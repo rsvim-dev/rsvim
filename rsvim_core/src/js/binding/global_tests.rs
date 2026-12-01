@@ -125,7 +125,7 @@ async fn test_queue_microtask1() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -169,7 +169,7 @@ async fn test_queue_microtask2() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -210,7 +210,7 @@ async fn test_queue_microtask_failed3() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -253,7 +253,7 @@ async fn test_queue_microtask_failed4() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -292,7 +292,7 @@ async fn test_report_error1() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -333,7 +333,7 @@ async fn test_report_error2() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;

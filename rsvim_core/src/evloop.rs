@@ -532,7 +532,7 @@ impl Rsvim {
   }
 
   /// Initialize the editor
-  pub fn initialize(&mut self) -> IoResult<()> {
+  pub fn init(&mut self) -> IoResult<()> {
     // Initialize user js configs
     self._init_config()?;
 

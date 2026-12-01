@@ -1201,7 +1201,7 @@ mod test_static_import {
       assert!(contents.message_history().is_empty());
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1249,7 +1249,7 @@ mod test_static_import {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1331,7 +1331,7 @@ mod test_static_import {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1417,7 +1417,7 @@ export function echoD(value) {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1502,7 +1502,7 @@ export function echoD(value) {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1571,7 +1571,7 @@ export function echoD(value) {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1645,7 +1645,7 @@ export function echoD(value) {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1704,7 +1704,7 @@ export function echoD(value) {
       assert!(contents.message_history().is_empty());
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1753,7 +1753,7 @@ export function echoD(value) {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1819,7 +1819,7 @@ export function echoD(value) {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1918,7 +1918,7 @@ export function echoD(value) {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1977,7 +1977,7 @@ export function echoA(value) {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -2072,7 +2072,7 @@ export function echoA(value) {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -2146,7 +2146,7 @@ export function echoA(value) {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -2236,7 +2236,7 @@ export function echoA(value) {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -2329,7 +2329,7 @@ export function echoMain(value) {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -2480,7 +2480,7 @@ setTimeout(() => {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -2549,7 +2549,7 @@ mod test_require {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
