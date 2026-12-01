@@ -70,7 +70,7 @@ fn main() -> IoResult<()> {
       EventLoop::new(startup_moment, startup_unix_epoch, cli_opts)?;
 
     // Initialize.
-    event_loop.initialize()?;
+    event_loop.init()?;
 
     // Run loop.
     let exit_code = event_loop.run().await?;

@@ -122,7 +122,7 @@ mod tests_wrap {
       assert_eq!(global_local_options.wrap(), WRAP);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -172,7 +172,7 @@ mod tests_tab_stop {
       assert_eq!(global_local_options.tab_stop(), TAB_STOP);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -219,7 +219,7 @@ mod tests_tab_stop {
       assert_eq!(global_local_options.tab_stop(), TAB_STOP);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -266,7 +266,7 @@ mod tests_tab_stop {
       assert_eq!(global_local_options.tab_stop(), TAB_STOP);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -328,7 +328,7 @@ mod tests_file_encoding {
       assert_eq!(global_local_options.file_format(), FILE_FORMAT);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -380,7 +380,7 @@ mod tests_file_encoding {
       assert_eq!(global_local_options.file_encoding(), FILE_ENCODING);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -438,7 +438,7 @@ mod tests_file_format {
       assert_eq!(global_local_options.file_format(), FILE_FORMAT);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -487,7 +487,7 @@ mod tests_file_format {
       assert_eq!(global_local_options.file_format(), FILE_FORMAT);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -543,7 +543,7 @@ mod tests_fix_end_of_line {
       assert_eq!(global_local_options.fix_end_of_line(), FIX_END_OF_LINE);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -590,7 +590,7 @@ mod tests_fix_end_of_line {
       assert_eq!(global_local_options.fix_end_of_line(), FIX_END_OF_LINE);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -646,7 +646,7 @@ mod tests_expand_tab {
       assert_eq!(global_local_options.expand_tab(), EXPAND_TAB);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -693,7 +693,7 @@ mod tests_expand_tab {
       assert_eq!(global_local_options.expand_tab(), EXPAND_TAB);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -749,7 +749,7 @@ mod tests_shift_width {
       assert_eq!(global_local_options.shift_width(), SHIFT_WIDTH);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -796,7 +796,7 @@ mod tests_shift_width {
       assert_eq!(global_local_options.shift_width(), SHIFT_WIDTH);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -843,7 +843,7 @@ mod tests_shift_width {
       assert_eq!(global_local_options.shift_width(), SHIFT_WIDTH);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -910,7 +910,7 @@ mod tests_syntax_parser_lib_path {
       assert!(lib_path.to_string_lossy().ends_with(TREE_SITTER_LIB));
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -955,7 +955,7 @@ mod tests_syntax_parser_lib_path {
       assert!(lib_path.to_string_lossy().ends_with(TREE_SITTER_LIB));
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;

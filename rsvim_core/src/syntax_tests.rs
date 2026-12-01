@@ -137,7 +137,7 @@ mod tests_buffer_editing {
       CliOptions::new(false, vec![Path::new("err1.rs").to_path_buf()]),
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -226,7 +226,7 @@ mod tests_buffer_editing {
       CliOptions::new(false, vec![Path::new("err2.rs").to_path_buf()]),
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -307,7 +307,7 @@ mod tests_buffer_editing {
       CliOptions::new(false, vec![Path::new("ok1.rs").to_path_buf()]),
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -447,7 +447,7 @@ mod tests_buffer_editing {
       CliOptions::new(false, vec![Path::new("ok2.rs").to_path_buf()]),
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -539,7 +539,7 @@ mod tests_buffer_editing {
       CliOptions::new(false, vec![Path::new("ok3.rs").to_path_buf()]),
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -631,7 +631,7 @@ mod tests_buffer_editing {
       CliOptions::new(false, vec![Path::new("err3.rs").to_path_buf()]),
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -819,7 +819,7 @@ fn main() {
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -964,7 +964,7 @@ Licensed under [Vim License](https://github.com/rsvim/rsvim/blob/main/LICENSE.tx
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1058,7 +1058,7 @@ Licensed under [Vim License](https://github.com/rsvim/rsvim/blob/main/LICENSE.tx
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1110,7 +1110,7 @@ fn main() {
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -1163,7 +1163,7 @@ int main() {
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;

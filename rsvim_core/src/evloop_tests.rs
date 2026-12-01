@@ -41,7 +41,7 @@ async fn rejection_does_not_spin() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   // Evaluating the config entered javascript, which drained the job queue and
   // reported the rejection, so it has been reported by now.
@@ -85,7 +85,7 @@ async fn all_rejections_are_reported() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   let messages = cmdline_messages(&event_loop);
   for expected in ["first", "second", "third"] {
@@ -113,7 +113,7 @@ async fn clean_config_tick_is_idle() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   assert!(
     !event_loop.tick_event_loop(),
@@ -154,7 +154,7 @@ async fn a_due_timer_runs_without_anyone_sending_a_message() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   assert!(
     !cmdline_messages(&event_loop)
@@ -198,7 +198,7 @@ async fn render_only_when_dirty() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   let before = write_count(&event_loop);
 
@@ -259,7 +259,7 @@ async fn shutdown_waits_for_write() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   let temp_dir = assert_fs::TempDir::new().unwrap();
   let path = temp_dir.child("written.txt").path().to_path_buf();
@@ -297,7 +297,7 @@ async fn exit_with_pending_timer() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   let started = std::time::Instant::now();
   let exit_code = tokio::time::timeout(
@@ -340,7 +340,7 @@ async fn multi_thread_runtime_smoke() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(vec![MockEvent::SleepFor(
       Duration::from_millis(20),
@@ -391,7 +391,7 @@ async fn write_survives_immediate_exit() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   // `MockEventReader::new(vec![])` still appends a `CTRL_D`, i.e. "quit right
   // now". Anything the write needed must therefore happen on the way out.
@@ -431,7 +431,7 @@ async fn exit_does_not_wait_for_a_pending_top_level_await() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   let started = std::time::Instant::now();
   let exit_code = tokio::time::timeout(
@@ -485,7 +485,7 @@ async fn bounded_chain_runs_to_completion_in_one_tick() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   // The module's `enter` drained the job queue, so the chain is finished by
   // now. What matters is that it finished at its natural end instead of being
@@ -552,7 +552,7 @@ async fn master_request_is_served_in_the_same_tick() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   // The module ran during `initialize`, so the request is already queued and
   // nothing has consumed it yet.
@@ -607,7 +607,7 @@ async fn timer_fires_while_the_loop_waits() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   let started = std::time::Instant::now();
   event_loop
@@ -669,7 +669,7 @@ async fn timer_callback_marks_the_editor_dirty() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop.dirty = false;
 
   let mut io = scripted(vec![]);
@@ -718,7 +718,7 @@ async fn finished_operation_marks_the_editor_dirty() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop.dirty = false;
 
   let mut io = scripted(vec![]);
@@ -761,7 +761,7 @@ async fn an_ex_command_costs_one_frame() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop.dirty = false;
   let before = write_count(&event_loop);
 
@@ -831,7 +831,7 @@ async fn a_burst_of_keys_is_one_iteration() -> IoResult<()> {
 
   let _tp = make_configs(vec![(Path::new("rsvim.js"), "const a = 1;")]);
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop.dirty = false;
   let before = write_count(&event_loop);
 
@@ -872,7 +872,7 @@ async fn mouse_movement_does_not_mark_the_editor_dirty() -> IoResult<()> {
 
   let _tp = make_configs(vec![(Path::new("rsvim.js"), "const a = 1;")]);
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop.dirty = false;
 
   let mut io = scripted(vec![Ok(Event::Mouse(MouseEvent {
@@ -914,7 +914,7 @@ async fn a_flood_of_due_timers_is_taken_in_bounded_steps() -> IoResult<()> {
 "#;
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   tokio::time::sleep(Duration::from_millis(20)).await;
 
@@ -964,7 +964,7 @@ async fn dropping_the_loop_with_a_registered_command_does_not_abort()
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
   assert_eq!(lock!(event_loop.editor.command_manager).len(), 1);
 
   // No `run`, no `shutdown`: just drop.
@@ -1044,7 +1044,7 @@ async fn a_key_after_a_burst_still_wakes_the_loop() -> IoResult<()> {
 
   let _tp = make_configs(vec![(Path::new("rsvim.js"), "const a = 1;")]);
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty());
-  event_loop.initialize()?;
+  event_loop.init()?;
 
   let mut io = OneWakerStream::new();
   let feeder = io.clone();

@@ -58,7 +58,7 @@ async fn test_new_command1() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
@@ -98,7 +98,7 @@ async fn test_spawn1() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
@@ -149,7 +149,7 @@ async fn test_spawn2() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
@@ -212,7 +212,7 @@ async fn test_spawn3() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
@@ -281,7 +281,7 @@ async fn test_spawn4() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
@@ -345,7 +345,7 @@ async fn test_spawn5() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
@@ -400,7 +400,7 @@ async fn test_exit1() -> IoResult<()> {
   // Before running
   {}
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   let exit_code = event_loop
     .run_with_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
@@ -439,7 +439,7 @@ async fn test_exit2() -> IoResult<()> {
   // Before running
   {}
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   let exit_code = event_loop
     .run_with_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;

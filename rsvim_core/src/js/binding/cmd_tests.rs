@@ -35,7 +35,7 @@ async fn test_echo1_should_panic_with_missing_param() -> IoResult<()> {
     assert!(contents.message().rope().to_string().is_empty());
   }
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -81,7 +81,7 @@ async fn test_echo2_should_panic_with_null_param() -> IoResult<()> {
     assert!(contents.message().rope().to_string().is_empty());
   }
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -127,7 +127,7 @@ async fn test_echo3() -> IoResult<()> {
     assert_eq!(contents.message().rope().to_string(), "");
   }
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -181,7 +181,7 @@ async fn test_echo4() -> IoResult<()> {
     assert!(actual.is_empty());
   }
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -230,7 +230,7 @@ cmd.echo(`Previous command:${prev}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -289,7 +289,7 @@ setTimeout(() => {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -361,7 +361,7 @@ setTimeout(() => {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -430,7 +430,7 @@ setTimeout(() => {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -500,7 +500,7 @@ setTimeout(() => {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -564,7 +564,7 @@ cmd.list().forEach((name) => {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -626,7 +626,7 @@ cmd.echo(`name:${def.name}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -688,7 +688,7 @@ cmd.echo(`name:${def}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -750,7 +750,7 @@ cmd.echo(prev.name);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -799,7 +799,7 @@ cmd.echo(`${prev}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -856,7 +856,7 @@ cmd.echo(`Previous command:${prev}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -903,7 +903,7 @@ cmd.echo(`Previous command:${prev}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -950,7 +950,7 @@ cmd.echo(`Previous command:${prev}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -997,7 +997,7 @@ cmd.echo(`Previous command:${prev}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -1046,7 +1046,7 @@ cmd.echo(`Previous command:${prev}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -1096,7 +1096,7 @@ cmd.echo(`Previous command:${prev}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -1145,7 +1145,7 @@ cmd.echo(`Previous command:${prev}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -1194,7 +1194,7 @@ cmd.echo(`Previous command:${prev}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -1243,7 +1243,7 @@ cmd.echo(`Previous command:${prev}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -1293,7 +1293,7 @@ cmd.echo(`Previous command:${prev}`);
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;

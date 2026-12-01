@@ -33,7 +33,7 @@ async fn test_js_echo1() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
@@ -74,7 +74,7 @@ async fn test_js_throw1() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -114,7 +114,7 @@ async fn test_js_invalid1() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -175,7 +175,7 @@ cmd.create("write", write, {}, {alias: "w"});
 
   let mut event_loop = make_event_loop(terminal_cols, terminal_rows, cli_opts);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
@@ -237,7 +237,7 @@ cmd.create("write", write, {}, {alias: "w"});
 
   let mut event_loop = make_event_loop(terminal_cols, terminal_rows, cli_opts);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
@@ -296,7 +296,7 @@ cmd.create("write", write, {}, {alias: "w"});
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
@@ -365,7 +365,7 @@ cmd.create("msg", msg);
   let cli_opts = CliOptions::empty();
   let mut event_loop = make_event_loop(terminal_cols, terminal_rows, cli_opts);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;

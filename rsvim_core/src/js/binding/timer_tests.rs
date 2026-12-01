@@ -37,7 +37,7 @@ async fn test_timeout1() -> IoResult<()> {
     assert_eq!(global_local_options.line_break(), LINE_BREAK);
   }
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -89,7 +89,7 @@ async fn test_timeout2() -> IoResult<()> {
     assert_eq!(global_local_options.line_break(), LINE_BREAK);
   }
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -142,7 +142,7 @@ async fn test_timeout3() -> IoResult<()> {
     assert_eq!(global_local_options.line_break(), LINE_BREAK);
   }
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -215,7 +215,7 @@ async fn test_timeout4() -> IoResult<()> {
     assert_eq!(global_local_options.line_break(), LINE_BREAK);
   }
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -267,7 +267,7 @@ async fn test_timeout5() -> IoResult<()> {
     assert_eq!(global_local_options.line_break(), LINE_BREAK);
   }
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -312,7 +312,7 @@ async fn test_interval1() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -362,7 +362,7 @@ async fn test_interval2() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -419,7 +419,7 @@ async fn test_interval3() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -481,7 +481,7 @@ async fn test_timeout6() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_with_mock_events(MockEventReader::new(mocked_events))
     .await?;

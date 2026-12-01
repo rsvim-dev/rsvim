@@ -44,7 +44,7 @@ mod tests_current1 {
     let mut event_loop =
       make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -113,7 +113,7 @@ mod tests_current1 {
       CliOptions::new(false, vec![Path::new("README.md").to_path_buf()]),
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
       .run_with_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
@@ -181,7 +181,7 @@ mod tests_current1 {
         CliOptions::new(false, vec![f1.to_path_buf()]),
       );
 
-      event_loop.initialize()?;
+      event_loop.init()?;
       event_loop
         .run_with_mock_operations(MockOperationReader::new(mocked_ops.clone()))
         .await?;
@@ -211,7 +211,7 @@ mod tests_current1 {
         CliOptions::new(false, vec![f1.to_path_buf()]),
       );
 
-      event_loop.initialize()?;
+      event_loop.init()?;
       event_loop
         .run_with_mock_operations(MockOperationReader::new(mocked_ops))
         .await?;
