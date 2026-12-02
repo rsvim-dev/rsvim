@@ -935,6 +935,177 @@ Use `just clippy` and the relevant `just test` filters for each change. Run the 
 
 ---
 
+## 10. Tree-sitter syntax and highlight lazy loading
+
+Reviewed at `8d48fe0` on `arch2`, using Tree-sitter and `tree-sitter-loader`
+0.27.1 and rquickjs 0.14.0. Rsvim removed support for JavaScript dynamic
+`import()` during the V8-to-QuickJS migration. The proposed configuration uses a
+static import of `rsvim:syn`. Rust loads the grammar and queries when a buffer
+first needs them. [Pinned dependencies](Cargo.lock#L3260) · [Tree-sitter version](Cargo.lock#L3907) · [QuickJS module setup](rsvim_core/src/js.rs#L255)
+
+### 10.1 Current path and findings
+
+Startup evaluates `rsvim.js`, creates the CLI buffers and opens a window on the
+first buffer. Each named buffer looks up its extension in `SyntaxManager` during
+creation. If a grammar is already loaded, the buffer creates a `Syntax`, and
+`Evloop` queues an initial `SyntaxEdit::New`. A blocking worker parses and queries
+the buffer. The viewport consumes the resulting captures and resolves them through
+the color scheme. [Startup order](rsvim_core/src/evloop.rs#L418) · [File buffer construction](rsvim_core/src/buf.rs#L284) · [Initial syntax edit](rsvim_core/src/evloop.rs#L454) · [Viewport drawing](rsvim_core/src/ui/viewport/draw.rs#L153)
+
+1. **P1 · Late parser registration leaves existing buffers without syntax.**
+   The startup module can suspend at `await syn.loadParser()`, and buffer creation
+   can run before the grammar enters the registry. The load completion inserts
+   the grammar and returns its names. It leaves buffers created before insertion
+   with `syntax == None`, and subsequent edits enqueue parsing only for buffers
+   with a `Syntax`. The existing async binding test asserts the returned name
+   with an empty CLI file list. The test registry also starts with fixture
+   grammars, so a regression test needs a grammar absent from that registry.
+   [Module evaluation](rsvim_core/src/js.rs#L360) · [Async registry insertion](rsvim_core/src/syntax.rs#L583) · [Edit scheduling](rsvim_core/src/state/fsm/insert.rs#L271) · [Binding test](rsvim_core/src/js/binding/syn_tests.rs#L8) · [Test registry](rsvim_core/src/syntax.rs#L778)
+2. **P1 · A repository with multiple grammars can bind a file to the wrong parser.**
+   Metadata preserves the path of each grammar, but both loading methods pass
+   the repository's root `src` to the loader. Registration clones the one returned
+   `Language` into every grammar entry. A repository with all parser sources in
+   subdirectories fails to load. If a root parser is available, a different file
+   type can receive that root parser and a query written for a different grammar.
+   [Per-grammar path](rsvim_core/src/syntax.rs#L369) · [Repository source path](rsvim_core/src/syntax.rs#L437) · [Loading](rsvim_core/src/syntax.rs#L532) · [Registration](rsvim_core/src/syntax.rs#L810)
+3. **P2 · Loading reads unused queries and recompiles the highlight query for each buffer.**
+   Both loading methods read all configured highlights, tags, and injections
+   query files. The current highlighter consumes only the highlights query, and
+   `Syntax::new` compiles it on the buffer creation path. Opening several files
+   of one language repeats compilation while the manager is locked. Query read
+   and compile errors both become `None`, so a broken query can appear as a plain
+   buffer without a diagnostic. The JavaScript metadata object exposes optional
+   query text, which the explicit load APIs need to account for.
+   [Query reads](rsvim_core/src/syntax.rs#L457) · [Query compilation](rsvim_core/src/syntax.rs#L166) · [Manager lookup](rsvim_core/src/buf.rs#L378) · [JS metadata](rsvim_core/src/js/binding/syn.rs#L43)
+4. **P2 · Native parser loading blocks an async worker and serializes unrelated loads.**
+   `async_load_grammar` awaits filesystem reads and then calls the synchronous
+   native loader while holding one loader mutex. A cold load can run the C
+   compiler under that lock. Other grammar loads and `syntaxParserLibPath` reads
+   and writes also need it. The binding currently runs this future directly as a
+   detached Tokio operation. [Async grammar loading](rsvim_core/src/syntax.rs#L552) · [Async binding](rsvim_core/src/js/binding/syn.rs#L146) · [Parser path](rsvim_core/src/js/binding/opt.rs#L234)
+
+### 10.2 Reproduction and verification
+
+Built and ran the Linux x86-64 debug CLI at `8d48fe0` in an 80-column by 8-row PTY.
+Each run used a temporary working directory, a separate parser cache, and a
+temporary `XDG_CONFIG_HOME` with `rsvim/rsvim.js`. With `RSVIM_LOG=trace`, the
+checks used the buffer creation, registry lookup, capture, and parse completion
+events from the editor log.
+
+For the startup case, open `sample.c` containing `int main(void) { return 0; }`.
+Point `grammarPath` at the absolute path of the checked-in `tree-sitter-c`
+fixture and `syntaxParserLibPath` at a fresh directory for each run. Run
+`target/debug/rsvim sample.c` from the temporary working directory. For the
+synchronous control, replace the `await syn.loadParser(options)` expression
+with `syn.loadParserSync(options)`. Both runs exit successfully. [C fixture](tests_and_benchmarks/tree-sitter-c/tree-sitter.json)
+
+```javascript
+import cmd from "rsvim:cmd";
+import opt from "rsvim:opt";
+import process from "rsvim:process";
+import syn from "rsvim:syn";
+
+opt.syntaxParserLibPath = "/absolute/path/to/empty-parser-cache";
+const options = {
+  grammarPath: "/absolute/path/to/tests_and_benchmarks/tree-sitter-c",
+};
+const names = await syn.loadParser(options);
+cmd.echo(JSON.stringify([names, syn.listParsers()]));
+setTimeout(() => process.exit(0), 750);
+```
+
+| Startup config | Observed order | Capture count |
+| --- | --- | ---: |
+| `syn.loadParserSync(...)` | Registry contains `c`, then `sample.c` is created and `SyntaxEditResp` arrives. | 7 |
+| `await syn.loadParser(...)` | `sample.c` is created, then the registry contains `c`. No `SyntaxEditResp` arrives for that buffer. | 0 |
+
+For the multi-grammar case, combine the C and Python fixture entries into one
+`tree-sitter.json`. Put the fixtures in `c/` and `python/`, set each entry's `path`
+to its subdirectory, and prefix the query paths accordingly. Use
+`syn.loadParserSync` and open `sample.py` containing `def answer():` followed by
+an indented `return 42`. With only the two subdirectories, the load rejects.
+With the root `src` pointing to `c/src`, the API returns both names and the trace
+records `file type:Some("py") grammar:Some("c")`. The Python buffer produces zero
+captures. [Python fixture](tests_and_benchmarks/tree-sitter-python/tree-sitter.json)
+
+`just build --locked --offline -p rsvim` succeeded. The 25 cases selected by
+`RSVIM_LOG=error just test --locked --offline -p rsvim_core syntax_tests js::binding::syn_tests`
+all passed. The PTY runs establish the attachment and grammar selection behavior.
+Startup latency, time to first highlight, and memory use were outside this
+verification.
+
+### 10.3 Recommended loading model
+
+**Register metadata during configuration.** Add a registration API such as
+`syn.registerParser({ grammarPath })`. It reads `tree-sitter.json` and indexes the
+grammar entries by file type and grammar name. Each entry resolves its own
+`path/src` for native code and the manifest's paths for queries. Keep the explicit
+`loadParser` and `loadParserSync` operations available for preloading. Preserve
+the meaning of `listParsers()` as the set of loaded parsers and the optional query
+text fields in `getParserMetadata()`. For an automatically loaded parser, query
+texts outside the highlighting path can be filled on explicit metadata access.
+[Public API](src/syn.ts#L33) · [Grammar metadata fields](src/syn.ts#L162)
+
+**Trigger a load when a buffer first becomes visible.** Resolve the grammar on
+the editor thread, paint the buffer with base colors while it loads, and submit
+one blocking job per selected grammar and configuration revision. Other matching
+buffers can use the same in-flight result. For CLI startup, use the buffer
+selected by `_init_windows`. Additional CLI files can start their load when
+displayed. The worker loads the `Language`, checks its ABI, and reads and compiles
+the highlight query. Give it the configuration it needs before spawning and
+release editor locks before compilation. Report a failed grammar load once and
+leave the buffer editable. A missing highlight query is a valid grammar-only result.
+A broken query should report its grammar, file and diagnostic location while the
+grammar can still provide a syntax tree. [Initial window](rsvim_core/src/evloop.rs#L520) · [Blocking operation helper](rsvim_core/src/js/ops.rs#L249) · [Tree-sitter ABI validation](https://docs.rs/tree-sitter/0.27.1/tree_sitter/struct.Parser.html#method.set_language)
+
+**Share the language and compiled query.** Store `Language` and `Option<Arc<Query>>`
+per grammar configuration. Each buffer keeps its own mutable `Parser`, `Tree`,
+edit queue, and captures. The worker uses its own `QueryCursor`. The upstream
+loader already pairs `find_language_configurations_at_path` with
+`language_for_configuration` and a per-language `OnceCell`. The current direct
+`load_language_at_path` call bypasses that in-memory cache. Reusing the upstream
+configuration APIs or keeping an equivalent per-entry cache in `SyntaxManager`
+can avoid repeated native loads. If multiple source revisions can provide the
+same grammar name, account for the loader's name-based disk library path as well
+as the in-memory cache key. [Parser state](rsvim_core/src/syntax.rs#L128) · [Upstream configuration and cache](https://docs.rs/tree-sitter-loader/0.27.1/src/tree_sitter_loader/loader.rs.html#1043) · [Upstream library naming](https://docs.rs/tree-sitter-loader/0.27.1/src/tree_sitter_loader/loader.rs.html#1082) · [Query thread-safety](https://docs.rs/tree-sitter/0.27.1/tree_sitter/struct.Query.html#trait-implementations)
+
+**Attach the result on the editor thread.** After the worker returns, register
+the result and revisit eligible existing buffers. Check `BufferId` and the
+current grammar selection or configuration revision before attaching. Build the
+initial `SyntaxEdit::New` from the buffer's current Rope and edit version at
+attachment time. Edits made while loading are already in that snapshot. For an
+explicit async load, publish the registry entry and queue any eligible attachments
+before resolving the JavaScript Promise. Use the existing syntax-edit request and
+parse completion to drive repainting. This extends the ownership model in
+[section 9](#92-editor-thread-ownership-and-background-results).
+[JS completion](rsvim_core/src/js.rs#L391) · [Syntax scheduling](rsvim_core/src/evloop.rs#L649) · [Dirty flag](rsvim_core/src/evloop.rs#L252)
+
+### 10.4 Implementation order and regression coverage
+
+1. Run native loading for `loadParser()` on the blocking pool and give both
+   explicit load APIs a common attachment path. Control completion order in a
+   test so a buffer opens and changes before its grammar finishes loading.
+   Assert that the first tree and captures describe the edited contents and
+   that the registry is available immediately after the Promise resolves.
+   Exercise removal or a grammar selection change before completion.
+2. Load each manifest entry by its own path and share the compiled highlight
+   query. Exercise a multi-grammar fixture with distinct parser sources, a failed
+   native load, and a valid grammar with a missing or invalid highlights query.
+3. Add metadata-only registration and the first-visible-buffer trigger. Verify
+   that startup skips unused registrations and hidden buffers, same-language
+   buffers share one load and query compilation, and a hidden buffer receives
+   syntax when displayed.
+
+Keep the existing query-on-incremental-tree path for this change. The standard
+`tree-sitter-highlight` API includes injection handling and parses the supplied
+source itself. Switching to it would change parser ownership and how the current
+incremental tree is used. Benchmark cold and warm native caches separately, and
+record time to the first editable frame and time to the first highlighted frame.
+Use those results to evaluate precompiled parser artifacts or viewport-limited
+queries as follow-up improvements. [Current capture generation](rsvim_core/src/syntax.rs#L1170) · [Upstream highlighter](https://docs.rs/tree-sitter-highlight/0.27.1/src/tree_sitter_highlight/highlight.rs.html#294)
+
+---
+
 ## 附录 A：probe 测试与输出
 
 **第二轮（`0634d45`）**另有三组 probe，同样在临时 worktree 里运行，主仓库未改动：`/tmp/rsvim-review2-probes/zz_review2_probe_tests.rs`（binding / TS：p1、p1b、p2、p3，对应 J1–J8）、`/tmp/rsvim-review2-probes/review_probe_tests.rs` 与 `release_semantics_output.txt`（ui：U8、U15、U16、U17、U18，debug 与"release 语义"各跑一遍）。还有两次真实二进制 pty 运行（`rsvim /etc/shadow`、`import.meta` 探测），见 §1.2 表格。下面第一轮的 probe 说明保持原样。
