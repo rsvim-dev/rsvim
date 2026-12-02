@@ -875,6 +875,66 @@ A standalone probe used the repository's pinned `rquickjs 0.14.0` and feature se
 
 ---
 
+## 9. Editor ownership proposal
+
+Source review at `f19a8ed` on `arch2`. The stages below describe proposed changes and how to validate them.
+
+### 9.1 Current ownership
+
+`Evloop`, `JsRuntime`, and `JsState` each hold a clone of `Editor`. A clone copies `CliOptions` and shares seven fields through `Arc<Mutex<_>>`. Terminal input, rendering, and synchronous JavaScript bindings access editor state on the event-loop thread. The background paths that reach into these seven fields are syntax parsing, asynchronous grammar registration, and file and process resource operations. [Editor fields](rsvim_core/src/evloop.rs#L63) · [Loop construction](rsvim_core/src/evloop.rs#L351) · [JS runtime construction](rsvim_core/src/js.rs#L272)
+
+| Field | Current access | Proposed ownership |
+| --- | --- | --- |
+| `cli_opts` | Startup reads the input paths. | Store the options as a value in the shared editor. |
+| `tree` | The FSM, rendering, and JS bindings access it on the editor thread. | Keep the existing handle for the first stage. Move to event-scoped and frame-scoped borrows in the UI stage. |
+| `buffer_manager` | The editor opens and edits buffers. A parse worker looks up a buffer and writes its syntax result. | Store it in `Editor` as `RefCell<BufferManager>`. Apply parser results on the editor thread. |
+| `cmdline_text` | The FSM and JS write command-line text and messages. Widgets render it through weak references. | Keep the existing handle for the first stage. Pass text through the input and render contexts in the UI stage. |
+| `syntax_manager` | The editor and JS read the registry. Asynchronous loading inserts grammars from a Tokio task. | Store the registry in `Editor` as `RefCell<SyntaxManager>`. Share only the loader with the loading task. |
+| `colorscheme_manager` | Buffer creation and widget drawing read the active scheme. | Store it directly in `Editor` and borrow it for buffer creation and drawing. |
+| `command_manager` | JS registers commands and the event loop resolves Ex requests on the same thread. | Let `JsState` own a plain `CommandManager`. |
+| `resource_table` | JS and background file and process operations look up or create resources. | Move the shared table to `JsState` and retain its synchronization until resource lookup and close semantics can be changed together. |
+
+### 9.2 Editor-thread ownership and background results
+
+Share a single `Rc<Editor>` between `Evloop` and `JsState`. Let `JsRuntime` access the editor through its state. Use separate `RefCell` fields for the two registries so a buffer lookup and a syntax lookup can borrow independently. Keep those borrows within one synchronous operation. Release them before yielding or calling JavaScript that can re-enter a binding. [JS context state](rsvim_core/src/js.rs#L125) · [JavaScript entry](rsvim_core/src/js.rs#L338)
+
+After the first stage, two of the original seven `Arc<Mutex<_>>` fields remain in `Editor`, for the tree and command-line text. Four wrappers disappear on the buffer, syntax, color scheme, and command managers. The resource table's wrapper moves to `JsState`. The parser and loader may keep their narrower synchronization while workers still use them. [Parser state](rsvim_core/src/syntax.rs#L128) · [Syntax loader](rsvim_core/src/syntax.rs#L276)
+
+**Command registration and execution**
+
+Move `CommandManager` into the existing `JsState` borrow boundary. Parse an Ex request into an owned command while borrowing the registry, then release that borrow before entering QuickJS. Apply the same rule when returning a command definition to JS. Retrieve or update the definition first, then build the JS object after releasing the registry borrow. Preserve explicit cleanup of registered `Persistent` callbacks in `JsRuntime::drop`, while the QuickJS runtime is alive. [Ex request handling](rsvim_core/src/evloop.rs#L272) · [Command bindings](rsvim_core/src/js/binding/cmd.rs#L99) · [Runtime cleanup](rsvim_core/src/js.rs#L501)
+
+**Incremental syntax parsing**
+
+1. The event loop takes the pending edits and the current parser inputs for a buffer, then marks that syntax instance as parsing. Keep at most one parse in flight per syntax instance. The worker receives the parser inputs and a sender. [Parse request](rsvim_core/src/evloop.rs#L653)
+2. Send the tree, parsed editing version, and highlight captures back in `SyntaxEditResp` together with `BufferId` and `SyntaxId`. The event loop performs the lookup and applies the result. Discard results for a removed buffer or a replaced syntax instance. [Response message](rsvim_core/src/chan/master.rs#L36) · [Master message handling](rsvim_core/src/evloop.rs#L633)
+3. For the same syntax instance, install the parsed version even if more edits have arrived. The returned tree serves as the base for the next incremental batch. Clear the parsing flag, schedule any accumulated edits, and let the existing dirty flag drive repainting. [Pending syntax edits](rsvim_core/src/syntax.rs#L239) · [Event application](rsvim_core/src/evloop.rs#L252)
+
+The worker no longer needs a reference to the live buffer or its manager once it has the inputs. Moving the parser itself into the worker and returning it with the result could remove another lock later. That change would also need to define how parser ownership is recovered on failure. [Worker capture](rsvim_core/src/evloop.rs#L696)
+
+**Grammar loading and buffer creation**
+
+- Have asynchronous `loadParser` send the loading request and a `SyntaxLoader` handle to the worker. Return the grammar and metadata through the existing operation completion. Register them in the completion callback, release the registry borrow, then resolve the Promise with the names. When `await loadParser()` returns, the registry must already answer lookups for the new grammar. A failed load rejects through the existing operation path. [Asynchronous binding](rsvim_core/src/js/binding/syn.rs#L146) · [Loader result](rsvim_core/src/syntax.rs#L552) · [Promise settlement](rsvim_core/src/js.rs#L391)
+- Keep the synchronous API available for configuration that needs to register a grammar before the initial buffers open. Asynchronous results become visible when the event loop handles the completion. [Synchronous binding](rsvim_core/src/js/binding/syn.rs#L132) · [Startup order](rsvim_core/src/evloop.rs#L418)
+- Pass borrowed `SyntaxManager` and `ColorSchemeManager` to buffer creation where needed, removing the manager-level weak references. Give the draw context a borrowed color scheme manager and drop its unused syntax manager field. Buffers can continue sharing immutable color scheme values independently of the registry. [Buffer manager](rsvim_core/src/buf.rs#L209) · [Buffer color scheme](rsvim_core/src/buf.rs#L64) · [Widget context](rsvim_core/src/ui/widget.rs#L15)
+
+### 9.3 UI borrows and resource lifetimes
+
+For UI state, change `StateContext` to borrow the data it needs for one input event and pass mutable references only to handlers that write. Drop the unused buffer-manager handle from the current FSM context. Supply command-line text through `WidgetContext` during drawing so its widgets no longer store a weak pointer to it. Window widgets also hold a weak buffer handle. If individual buffer locks are worth removing afterward, use `BufferId` for window-to-buffer links and resolve it through the buffer manager when editing or drawing. That change needs to account for a window whose buffer is removed. [Input dispatch](rsvim_core/src/evloop.rs#L579) · [FSM context](rsvim_core/src/state.rs#L36) · [Command-line widget](rsvim_core/src/ui/widget/cmdline/input.rs#L13) · [Window buffer link](rsvim_core/src/ui/widget/window.rs#L21)
+
+Move `ResourceTable` ownership beside the JS bindings, with its current shared handle. To remove the table-level lock in a later change, resolve a resource ID on the editor thread at submission time and give the worker only the handle for that file, iterator, or process. Return newly opened resources in the completion and register them before resolving their Promises. Define how `close()` interacts with a submitted operation before changing that ordering. A per-resource lock can still serialize access to a shared file cursor or iterator. See [section 8](#8-javascript-native-resource-lifetime-review) for the corresponding native handle and disposal proposal. [Async filesystem bindings](rsvim_core/src/js/binding/fs_async.rs#L64) · [Process wait](rsvim_core/src/js/binding/process_async.rs#L23) · [Resource container](rsvim_core/src/js/resource.rs#L15)
+
+### 9.4 Implementation order and verification
+
+1. Move the command registry into `JsState`. Exercise registration, replacement, removal, and execution, including a callback that changes the registry. Verify runtime shutdown with registered commands.
+2. Transfer parse results through `SyntaxEditResp`, move grammar insertion to the JS completion callback, and then narrow the ownership of the two registries. Exercise edits arriving during a parse, a stale result after buffer removal or syntax replacement, successful and failed grammar loading, and a registry lookup immediately after `await loadParser()`.
+3. Replace the color scheme manager's shared handle with borrows and move the resource table into `JsState`. Check startup buffer creation, command-line drawing and early `cmd.echo()`, file operations, and shutdown with an in-flight write. Preserve the existing tracker behavior during this move. [Tracker shutdown](rsvim_core/src/evloop.rs#L742)
+4. Convert the FSM and render contexts in a separate UI change. Exercise mode switches, command-line input and messages, and rendering after edits. Treat any resource close-ordering change as a separate change with explicit cases for operations submitted before and after close.
+
+Use `just clippy` and the relevant `just test` filters for each change. Run the full suite after the first stage and after the UI changes. For the parse-result handoff, control the ordering of request, edit or replacement, and completion in the regression tests so their outcome does not depend on worker speed. [Development commands](DEVELOPMENT.md#commands)
+
+---
+
 ## 附录 A：probe 测试与输出
 
 **第二轮（`0634d45`）**另有三组 probe，同样在临时 worktree 里运行，主仓库未改动：`/tmp/rsvim-review2-probes/zz_review2_probe_tests.rs`（binding / TS：p1、p1b、p2、p3，对应 J1–J8）、`/tmp/rsvim-review2-probes/review_probe_tests.rs` 与 `release_semantics_output.txt`（ui：U8、U15、U16、U17、U18，debug 与"release 语义"各跑一遍）。还有两次真实二进制 pty 运行（`rsvim /etc/shadow`、`import.meta` 探测），见 §1.2 表格。下面第一轮的 probe 说明保持原样。
