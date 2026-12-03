@@ -1,4 +1,3 @@
-use super::path_cfg::*;
 use crate::tests::evloop::TempConfigDir;
 use crate::tests::log::init as test_log_init;
 use std::io::Write;
@@ -19,30 +18,33 @@ fn test1() {
     config_entry.flush().unwrap();
   }
 
-  assert_eq!(*PATH_CONFIG.config_home(), tp.xdg_config_home.join("rsvim"));
-
-  assert!(PATH_CONFIG.config_entry().is_some());
   assert_eq!(
-    PATH_CONFIG.config_entry().map(|e| e.to_path_buf()).unwrap(),
+    *tp.path_config().config_home(),
+    tp.xdg_config_home.join("rsvim")
+  );
+
+  assert!(tp.path_config().config_entry().is_some());
+  assert_eq!(
+    tp.path_config().config_entry().clone().unwrap(),
     tp.xdg_config_home.join("rsvim").join("rsvim.js")
   );
 
   if cfg!(target_family = "windows") {
     assert_eq!(
-      PATH_CONFIG.cache_home().to_path_buf(),
+      tp.path_config().cache_home().to_path_buf(),
       tp.xdg_cache_home.join("rsvim-cache")
     );
     assert_eq!(
-      PATH_CONFIG.data_home().to_path_buf(),
+      tp.path_config().data_home().to_path_buf(),
       tp.xdg_data_home.join("rsvim-data")
     );
   } else {
     assert_eq!(
-      PATH_CONFIG.cache_home().to_path_buf(),
+      tp.path_config().cache_home().to_path_buf(),
       tp.xdg_cache_home.join("rsvim")
     );
     assert_eq!(
-      PATH_CONFIG.data_home().to_path_buf(),
+      tp.path_config().data_home().to_path_buf(),
       tp.xdg_data_home.join("rsvim")
     );
   }
@@ -64,30 +66,30 @@ fn test2() {
     config_entry.flush().unwrap();
   }
 
-  assert_eq!(*PATH_CONFIG.config_home(), tp.home_dir.join(".rsvim"));
+  assert_eq!(*tp.path_config().config_home(), tp.home_dir.join(".rsvim"));
 
-  assert!(PATH_CONFIG.config_entry().is_some());
+  assert!(tp.path_config().config_entry().is_some());
   assert_eq!(
-    PATH_CONFIG.config_entry().map(|e| e.to_path_buf()).unwrap(),
+    tp.path_config().config_entry().clone().unwrap(),
     tp.home_dir.join(".rsvim").join("rsvim.js")
   );
 
   if cfg!(target_family = "windows") {
     assert_eq!(
-      PATH_CONFIG.cache_home().to_path_buf(),
+      tp.path_config().cache_home().to_path_buf(),
       tp.xdg_cache_home.join("rsvim-cache")
     );
     assert_eq!(
-      PATH_CONFIG.data_home().to_path_buf(),
+      tp.path_config().data_home().to_path_buf(),
       tp.xdg_data_home.join("rsvim-data")
     );
   } else {
     assert_eq!(
-      PATH_CONFIG.cache_home().to_path_buf(),
+      tp.path_config().cache_home().to_path_buf(),
       tp.xdg_cache_home.join("rsvim")
     );
     assert_eq!(
-      PATH_CONFIG.data_home().to_path_buf(),
+      tp.path_config().data_home().to_path_buf(),
       tp.xdg_data_home.join("rsvim")
     );
   }
@@ -108,30 +110,30 @@ fn test3() {
     config_entry.flush().unwrap();
   }
 
-  assert_eq!(*PATH_CONFIG.config_home(), tp.home_dir.join(".rsvim"));
+  assert_eq!(*tp.path_config().config_home(), tp.home_dir.join(".rsvim"));
 
-  assert!(PATH_CONFIG.config_entry().is_some());
+  assert!(tp.path_config().config_entry().is_some());
   assert_eq!(
-    PATH_CONFIG.config_entry().map(|e| e.to_path_buf()).unwrap(),
+    tp.path_config().config_entry().clone().unwrap(),
     tp.home_dir.join(".rsvim.js")
   );
 
   if cfg!(target_family = "windows") {
     assert_eq!(
-      PATH_CONFIG.cache_home().to_path_buf(),
+      tp.path_config().cache_home().to_path_buf(),
       tp.xdg_cache_home.join("rsvim-cache")
     );
     assert_eq!(
-      PATH_CONFIG.data_home().to_path_buf(),
+      tp.path_config().data_home().to_path_buf(),
       tp.xdg_data_home.join("rsvim-data")
     );
   } else {
     assert_eq!(
-      PATH_CONFIG.cache_home().to_path_buf(),
+      tp.path_config().cache_home().to_path_buf(),
       tp.xdg_cache_home.join("rsvim")
     );
     assert_eq!(
-      PATH_CONFIG.data_home().to_path_buf(),
+      tp.path_config().data_home().to_path_buf(),
       tp.xdg_data_home.join("rsvim")
     );
   }

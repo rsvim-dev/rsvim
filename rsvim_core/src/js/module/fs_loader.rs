@@ -1,6 +1,6 @@
 //! Fs (filesystem) module loader.
 
-use crate::cfg::path_cfg::PATH_CONFIG;
+use crate::evloop::path_cfg::PathConfig;
 use crate::js::module::ModulePath;
 use crate::js::module::ModuleSource;
 use crate::prelude::*;
@@ -60,13 +60,13 @@ fn load_as_file(path: &Path) -> TheResult<(PathBuf, ModuleSource)> {
   Err(TheErr::ModuleNotFound(path.to_string_lossy().to_string()))
 }
 
-fn create_resolve_opts() -> OxcResolveOptions {
+fn create_resolve_opts(path_config: &PathConfig) -> OxcResolveOptions {
   OxcResolveOptions {
     extensions: vec![".js".into()],
     extension_alias: vec![(".js".into(), vec![".js".into()])],
     modules: vec![
-      PATH_CONFIG.config_home().to_string_lossy().to_string(),
-      PATH_CONFIG
+      path_config.config_home().to_string_lossy().to_string(),
+      path_config
         .config_home()
         .join("node_modules")
         .to_string_lossy()
@@ -94,34 +94,16 @@ pub struct FsResolver {
   resolver: OxcResolver,
 }
 
-impl Default for FsResolver {
-  fn default() -> Self {
-    Self::new()
-  }
-}
-
 impl FsResolver {
-  pub fn new() -> Self {
+  pub fn new(path_config: &PathConfig) -> Self {
     Self {
-      resolver: OxcResolver::new(create_resolve_opts()),
+      resolver: OxcResolver::new(create_resolve_opts(path_config)),
     }
   }
 
   /// Resolve module path by specifier in local filesystem.
-  #[cfg(not(test))]
   pub fn resolve(&self, base: &str, specifier: &str) -> TheResult<ModulePath> {
     self.resolve_impl(&self.resolver, base, specifier)
-  }
-
-  /// Resolve module path by specifier in local filesystem.
-  ///
-  /// Unlike the production variant, the resolver is rebuilt on every call:
-  /// tests point `$RSVIM_CONFIG` elsewhere from case to case, and a cached
-  /// resolver would keep answering against the previous home directory.
-  #[cfg(test)]
-  pub fn resolve(&self, base: &str, specifier: &str) -> TheResult<ModulePath> {
-    let resolver = OxcResolver::new(create_resolve_opts());
-    self.resolve_impl(&resolver, base, specifier)
   }
 
   fn resolve_impl(

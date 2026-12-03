@@ -4,6 +4,7 @@ use crate::chan::MasterMessage;
 use crate::cli::CliOptions;
 use crate::cmdltext::CmdlineText;
 use crate::evloop::Editor;
+use crate::evloop::path_cfg::PathConfig;
 use crate::hl::ColorSchemeManager;
 use crate::js::JsRuntime;
 use crate::js::JsRuntimeOptions;
@@ -33,7 +34,8 @@ pub fn make_editor() -> Editor {
     ..Default::default()
   };
   let tree = Tree::to_arc(Tree::new(style).unwrap());
-  let syntax_manager = SyntaxManager::to_arc(SyntaxManager::new());
+  let syntax_manager =
+    SyntaxManager::to_arc(SyntaxManager::new(&PathConfig::new()));
   let colorscheme_manager =
     ColorSchemeManager::to_arc(ColorSchemeManager::new());
   let buffer_manager = BufferManager::to_arc(BufferManager::new(
@@ -169,6 +171,7 @@ pub fn make_js_runtime() -> TestJs {
     master_tx,
     jsrt_tx,
     editor.clone(),
+    &config.path_config(),
     TaskTracker::new(),
     TaskTracker::new(),
   )

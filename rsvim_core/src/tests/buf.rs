@@ -6,6 +6,7 @@ use crate::buf::BufferManager;
 use crate::buf::BufferManagerArc;
 use crate::buf::opt::BufferOptions;
 use crate::buf::opt::EndOfLineOption;
+use crate::evloop::path_cfg::PathConfig;
 use crate::hl::ColorSchemeArc;
 use crate::hl::ColorSchemeManager;
 use crate::prelude::*;
@@ -109,7 +110,8 @@ pub fn make_buffers_manager(
   opts: BufferOptions,
   bufs: Vec<BufferArc>,
 ) -> BufferManagerArc {
-  let syntax_mgr = SyntaxManager::to_arc(SyntaxManager::new());
+  let syntax_mgr =
+    SyntaxManager::to_arc(SyntaxManager::new(&PathConfig::new()));
   let cs_mgr = ColorSchemeManager::to_arc(ColorSchemeManager::new());
   let mut bm =
     BufferManager::new(Arc::downgrade(&syntax_mgr), Arc::downgrade(&cs_mgr));
@@ -123,7 +125,8 @@ pub fn make_buffers_manager(
 pub fn make_syntax_and_colorscheme(
   tmpfile: &NamedTempFile,
 ) -> (Syntax, ColorSchemeArc) {
-  let syntax_mgr = SyntaxManager::to_arc(SyntaxManager::new());
+  let syntax_mgr =
+    SyntaxManager::to_arc(SyntaxManager::new(&PathConfig::new()));
   let cs_mgr = ColorSchemeManager::to_arc(ColorSchemeManager::new());
   let buffer_manager =
     BufferManager::new(Arc::downgrade(&syntax_mgr), Arc::downgrade(&cs_mgr));

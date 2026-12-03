@@ -1,18 +1,23 @@
 //! Event loop.
 
+pub mod path_cfg;
 pub mod ui;
 pub mod writer;
+
+#[cfg(test)]
+mod path_cfg_tests;
+
 use crate::buf::BufferArc;
 use crate::buf::BufferId;
 use crate::buf::BufferManager;
 use crate::buf::BufferManagerArc;
-use crate::cfg::path_cfg::PATH_CONFIG;
 use crate::chan;
 use crate::chan::JsMessage;
 use crate::chan::MasterMessage;
 use crate::cli::CliOptions;
 use crate::cmdltext::CmdlineText;
 use crate::cmdltext::CmdlineTextArc;
+use crate::evloop::path_cfg::PathConfig;
 use crate::hl::ColorSchemeManager;
 use crate::hl::ColorSchemeManagerArc;
 use crate::js::JsRuntime;
@@ -103,6 +108,11 @@ pub struct Evloop {
   pub startup_moment: Instant,
   /// Event loop construction time in milliseconds since the Unix epoch.
   pub startup_unix_epoch: u128,
+  /// Filesystem paths: config home/entry, cache home, data home.
+  ///
+  /// Owned here rather than in a process-wide static so each event loop -- and
+  /// each test -- can point it somewhere else.
+  pub path_config: PathConfig,
 
   /// Stdout writer for editor mode TUI.
   pub writer: StdoutWriterValue,
@@ -307,6 +317,7 @@ impl Evloop {
     terminal_rows: u16,
     cli_opts: CliOptions,
     writer: StdoutWriterValue,
+    path_config: PathConfig,
   ) -> IoResult<Self> {
     let startup_moment = Instant::now();
     let startup_unix_epoch = SystemTime::now()
@@ -336,7 +347,8 @@ impl Evloop {
     let tree = Tree::to_arc(Tree::new(style).unwrap());
 
     // Buffers
-    let syntax_manager = SyntaxManager::to_arc(SyntaxManager::new());
+    let syntax_manager =
+      SyntaxManager::to_arc(SyntaxManager::new(&path_config));
     let colorscheme_manager =
       ColorSchemeManager::to_arc(ColorSchemeManager::new());
     let buffer_manager = BufferManager::new(
@@ -370,6 +382,7 @@ impl Evloop {
       master_tx.clone(),
       jsrt_tx.clone(),
       editor.clone(),
+      &path_config,
       blocked_tracker.clone(),
       detached_tracker.clone(),
     )?;
@@ -377,6 +390,7 @@ impl Evloop {
     Ok(Self {
       startup_moment,
       startup_unix_epoch,
+      path_config,
       writer,
       canvas,
       state,
@@ -397,7 +411,13 @@ impl Evloop {
   /// Make new event loop.
   pub fn new(cli_opts: CliOptions) -> IoResult<Self> {
     let (cols, rows) = crossterm::terminal::size()?;
-    Self::_internal_new(cols, rows, cli_opts, StdoutWriterValue::editor())
+    Self::_internal_new(
+      cols,
+      rows,
+      cli_opts,
+      StdoutWriterValue::editor(),
+      PathConfig::new(),
+    )
   }
 
   #[cfg(test)]
@@ -406,12 +426,14 @@ impl Evloop {
     cli_opts: CliOptions,
     terminal_columns: u16,
     terminal_rows: u16,
+    path_config: PathConfig,
   ) -> IoResult<Self> {
     Self::_internal_new(
       terminal_columns,
       terminal_rows,
       cli_opts,
       StdoutWriterValue::dev_null(),
+      path_config,
     )
   }
 
@@ -440,7 +462,8 @@ impl Evloop {
 
   /// Initialize user config file.
   fn _init_config(&mut self) -> IoResult<()> {
-    if let Some(config_entry) = PATH_CONFIG.config_entry() {
+    let config_entry = self.path_config.config_entry().clone();
+    if let Some(config_entry) = config_entry {
       // QuickJS resolves the whole import graph inside `Module::evaluate`, and
       // `JsRuntime::enter` drains the microtask queue, so there is nothing left to
       // "tick" here. What the config queued (an ex command, a request to quit,
