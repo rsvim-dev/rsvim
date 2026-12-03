@@ -1,6 +1,7 @@
 use super::syntax::*;
 use crate::buf::opt::EndOfLineOption;
 use crate::cli::CliOptions;
+use crate::evloop::path_cfg::PathConfig;
 use crate::evloop::writer::StdoutWriterValue;
 use crate::prelude::*;
 use crate::state::ops as state_ops;
@@ -23,7 +24,7 @@ mod tests_syntax_manager {
   #[cfg_attr(miri, ignore)]
   fn getter1() {
     test_log_init();
-    let syntax_manager = SyntaxManager::new();
+    let syntax_manager = SyntaxManager::new(&PathConfig::new());
 
     let inputs = [
       (
@@ -1189,7 +1190,11 @@ mod tests_grammar_loader {
 
   fn _run_loader(grammar_path: &str, hint: &str) {
     let grammar_path = Path::new(grammar_path);
-    let syntax_manager = SyntaxManager::to_arc(SyntaxManager::new());
+    // Compile into a temporary parser directory: the real config home belongs
+    // to the user.
+    let _tp = TempConfigDir::create();
+    let syntax_manager =
+      SyntaxManager::to_arc(SyntaxManager::new(&_tp.path_config()));
     let req = SyntaxLoadGrammarRequest {
       grammar_path: grammar_path.to_path_buf(),
     };
@@ -1250,7 +1255,8 @@ mod tests_grammar_loader {
 
     let grammar_path = assert_fs::TempDir::new().unwrap();
 
-    let syntax_loader = SyntaxLoader::new();
+    let _tp = TempConfigDir::create();
+    let syntax_loader = SyntaxLoader::new(&_tp.path_config());
     let opts = SyntaxLoadGrammarRequest {
       grammar_path: grammar_path.to_path_buf(),
     };
@@ -1281,7 +1287,8 @@ mod tests_grammar_loader {
   "word": "identifier"
 }"###).unwrap();
 
-    let syntax_loader = SyntaxLoader::new();
+    let _tp = TempConfigDir::create();
+    let syntax_loader = SyntaxLoader::new(&_tp.path_config());
     let opts = SyntaxLoadGrammarRequest {
       grammar_path: grammar_path.to_path_buf(),
     };

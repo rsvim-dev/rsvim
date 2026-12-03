@@ -1,6 +1,6 @@
-// use crate::cfg::path_cfg::PathConfig;
 use crate::cli::CliOptions;
 use crate::evloop::Evloop;
+use crate::evloop::path_cfg::PathConfig;
 use crate::prelude::*;
 use crate::state::ops::Operation;
 use assert_fs::prelude::*;
@@ -21,16 +21,32 @@ pub struct TempConfigDir {
   pub xdg_data_home: assert_fs::TempDir,
 }
 
+/// The base directories of a [`TempConfigDir`], i.e. the inputs of a
+/// [`PathConfig`].
 #[derive(Debug, Clone)]
-pub struct TempPathConfig {
-  pub home_dir: PathBuf,
-  pub xdg_config_home: PathBuf,
-  pub xdg_cache_home: PathBuf,
-  pub xdg_data_home: PathBuf,
+struct TempBaseDirs {
+  home_dir: PathBuf,
+  xdg_config_home: PathBuf,
+  xdg_cache_home: PathBuf,
+  xdg_data_home: PathBuf,
+}
+
+impl TempBaseDirs {
+  fn path_config(&self) -> PathConfig {
+    PathConfig::from_dirs(
+      self.xdg_config_home.clone(),
+      self.home_dir.clone(),
+      self.xdg_cache_home.clone(),
+      self.xdg_data_home.clone(),
+    )
+  }
 }
 
 thread_local! {
-  pub static TEMP_PATH_CONFIG: RefCell<Option<TempPathConfig>> = const { RefCell::new(None) };
+  /// The base directories of the most recently created temp config, so
+  /// [`make_event_loop`] can build the event loop's path config without every
+  /// call site passing it through.
+  static TEMP_BASE_DIRS: RefCell<Option<TempBaseDirs>> = const { RefCell::new(None) };
 }
 
 impl TempConfigDir {
@@ -41,17 +57,26 @@ impl TempConfigDir {
       xdg_cache_home: assert_fs::TempDir::new().unwrap(),
       xdg_data_home: assert_fs::TempDir::new().unwrap(),
     };
-
-    let temp_path = TempPathConfig {
-      home_dir: temp_dirs.home_dir.to_path_buf(),
-      xdg_config_home: temp_dirs.xdg_config_home.to_path_buf(),
-      xdg_cache_home: temp_dirs.xdg_cache_home.to_path_buf(),
-      xdg_data_home: temp_dirs.xdg_data_home.to_path_buf(),
-    };
-
-    TEMP_PATH_CONFIG.with_borrow_mut(|p| *p = Some(temp_path));
-
+    TEMP_BASE_DIRS.with_borrow_mut(|p| *p = Some(temp_dirs.base_dirs()));
     temp_dirs
+  }
+
+  fn base_dirs(&self) -> TempBaseDirs {
+    TempBaseDirs {
+      home_dir: self.home_dir.to_path_buf(),
+      xdg_config_home: self.xdg_config_home.to_path_buf(),
+      xdg_cache_home: self.xdg_cache_home.to_path_buf(),
+      xdg_data_home: self.xdg_data_home.to_path_buf(),
+    }
+  }
+
+  /// The path config these directories describe, *as of now*.
+  ///
+  /// It is recomputed on every call: which config home/entry wins depends on
+  /// which `rsvim.js` files exist, and tests create those after the
+  /// directories.
+  pub fn path_config(&self) -> PathConfig {
+    self.base_dirs().path_config()
   }
 }
 
@@ -84,7 +109,14 @@ pub fn make_event_loop(
   terminal_rows: u16,
   cli_opts: CliOptions,
 ) -> Evloop {
-  Evloop::new_mock(cli_opts, terminal_cols, terminal_rows).unwrap()
+  // Resolved here, after the test wrote its config files, not when the
+  // directories were created.
+  let path_config = TEMP_BASE_DIRS.with_borrow(|p| {
+    p.as_ref()
+      .expect("TempConfigDir::create must run before make_event_loop")
+      .path_config()
+  });
+  Evloop::new_mock(cli_opts, terminal_cols, terminal_rows, path_config).unwrap()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

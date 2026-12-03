@@ -1,5 +1,4 @@
 use super::fs_loader::*;
-use crate::cfg::path_cfg::PATH_CONFIG;
 use crate::cli::CliOptions;
 use crate::prelude::*;
 use crate::tests::evloop::*;
@@ -25,15 +24,17 @@ export function sayHello() {
   ]);
 
   let base: Option<&str> = None;
-  let specifier = PATH_CONFIG.config_home().join("005_more_imports.js");
+  let specifier = _tp.path_config().config_home().join("005_more_imports.js");
   let specifier = specifier.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
-  let actual =
-    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), &specifier);
+  let actual = resolver.resolve(
+    &_tp.path_config().config_home().to_string_lossy(),
+    &specifier,
+  );
   info!(
     "base:{:?},specifier:{:?},actual:{:?}",
     base, specifier, actual,
@@ -69,10 +70,11 @@ export function sayHello() {
     (Path::new("core/tests/006_more_imports.js"), src),
   ]);
 
-  let base = PATH_CONFIG.config_home().join("core").join("tests");
+  let base = _tp.path_config().config_home().join("core").join("tests");
   let base = base.to_string_lossy().to_string();
   let specifier = "./006_more_imports.js";
-  let expect = PATH_CONFIG
+  let expect = _tp
+    .path_config()
     .config_home()
     .join("core")
     .join("tests")
@@ -80,7 +82,7 @@ export function sayHello() {
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
   let actual = resolver.resolve(&base, specifier);
@@ -119,14 +121,17 @@ export function sayHello() {
     (Path::new("core/006_more_imports.js"), src),
   ]);
 
-  let base = PATH_CONFIG.config_home().join("core/tests/");
+  let base = _tp.path_config().config_home().join("core/tests/");
   let base = base.to_string_lossy().to_string();
   let specifier = "../006_more_imports.js";
-  let expect = PATH_CONFIG.config_home().join("core/006_more_imports.js");
+  let expect = _tp
+    .path_config()
+    .config_home()
+    .join("core/006_more_imports.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
   let actual = resolver.resolve(&base, specifier);
@@ -165,14 +170,19 @@ export function sayHello() {
     (Path::new("core/tests/006_more_imports.js"), src),
   ]);
 
-  let base = PATH_CONFIG.config_home().to_string_lossy().to_string();
-  let specifier = PATH_CONFIG
+  let base = _tp
+    .path_config()
+    .config_home()
+    .to_string_lossy()
+    .to_string();
+  let specifier = _tp
+    .path_config()
     .config_home()
     .join("core/tests/006_more_imports.js");
   let specifier = specifier.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
   let actual = resolver.resolve(&base, &specifier);
@@ -204,15 +214,16 @@ fn file_path_failed4() {
     (Path::new("core/tests/006_more_imports.js"), ""),
   ]);
 
-  let base = PATH_CONFIG.config_home().join("../core/tests/");
+  let base = _tp.path_config().config_home().join("../core/tests/");
   let base = base.to_string_lossy().to_string();
-  let specifier = PATH_CONFIG
+  let specifier = _tp
+    .path_config()
     .config_home()
     .join("../core/tests/006_more_imports.js");
   let specifier = specifier.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
 
   let actual = resolver.resolve(&base, &specifier);
   assert!(actual.is_err());
@@ -239,15 +250,17 @@ export function sayHello() {
   ]);
 
   let specifier = "./006_more_imports.js";
-  let expect = PATH_CONFIG.config_home().join("006_more_imports.js");
+  let expect = _tp.path_config().config_home().join("006_more_imports.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
-  let actual =
-    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+  let actual = resolver.resolve(
+    &_tp.path_config().config_home().to_string_lossy(),
+    specifier,
+  );
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -284,17 +297,19 @@ export function sayHello() {
   ]);
 
   let specifier = "006_more_imports.js";
-  let expect = PATH_CONFIG.config_home().join("006_more_imports.js");
+  let expect = _tp.path_config().config_home().join("006_more_imports.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
 
-  let actual =
-    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+  let actual = resolver.resolve(
+    &_tp.path_config().config_home().to_string_lossy(),
+    specifier,
+  );
   info!(
     "base:{:?},specifier:{:?},actual:{:?},expect:{:?}",
-    PATH_CONFIG.config_home(),
+    _tp.path_config().config_home(),
     specifier,
     actual,
     expect
@@ -336,16 +351,17 @@ export function sayHello() {
     (Path::new("core/tests/006_more_imports/index.js"), src),
   ]);
 
-  let base = PATH_CONFIG.config_home().join("core/tests/");
+  let base = _tp.path_config().config_home().join("core/tests/");
   let base = base.to_string_lossy().to_string();
   let specifier = "./006_more_imports";
-  let expect = PATH_CONFIG
+  let expect = _tp
+    .path_config()
     .config_home()
     .join("core/tests/006_more_imports/index.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
   let actual = resolver.resolve(&base, specifier);
@@ -384,16 +400,17 @@ export function sayHello() {
     (Path::new("core/006_more_imports/index.js"), src),
   ]);
 
-  let base = PATH_CONFIG.config_home().join("core/tests");
+  let base = _tp.path_config().config_home().join("core/tests");
   let base = base.to_string_lossy().to_string();
   let specifier = "../006_more_imports/";
-  let expect = PATH_CONFIG
+  let expect = _tp
+    .path_config()
     .config_home()
     .join("core/006_more_imports/index.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
   let actual = resolver.resolve(&base, specifier);
@@ -432,19 +449,25 @@ export function sayHello() {
     (Path::new("core/006_more_imports/index.js"), src),
   ]);
 
-  let specifier = PATH_CONFIG.config_home().join("core/006_more_imports/");
+  let specifier = _tp
+    .path_config()
+    .config_home()
+    .join("core/006_more_imports/");
   let specifier = specifier.to_string_lossy().to_string();
-  let expect = PATH_CONFIG
+  let expect = _tp
+    .path_config()
     .config_home()
     .join("core/006_more_imports/index.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
-  let actual =
-    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), &specifier);
+  let actual = resolver.resolve(
+    &_tp.path_config().config_home().to_string_lossy(),
+    &specifier,
+  );
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -480,19 +503,21 @@ export function sayHello() {
     (Path::new("core/tests/006_more_imports/index.js"), src),
   ]);
 
-  let base = PATH_CONFIG.config_home().join("core/tests");
+  let base = _tp.path_config().config_home().join("core/tests");
   let base = base.to_string_lossy().to_string();
-  let specifier = PATH_CONFIG
+  let specifier = _tp
+    .path_config()
     .config_home()
     .join("core/tests/006_more_imports/");
   let specifier = specifier.to_string_lossy().to_string();
-  let expect = PATH_CONFIG
+  let expect = _tp
+    .path_config()
     .config_home()
     .join("core/tests/006_more_imports/index.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
   let actual = resolver.resolve(&base, &specifier);
@@ -530,12 +555,12 @@ export function sayHello() {
     (Path::new("core/006_more_imports/index.js"), src),
   ]);
 
-  let base = PATH_CONFIG.config_home().join("core/tests");
+  let base = _tp.path_config().config_home().join("core/tests");
   let base = base.to_string_lossy().to_string();
   let specifier = "./006_more_imports";
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
 
   let actual = resolver.resolve(&base, specifier);
   assert!(actual.is_err());
@@ -559,15 +584,16 @@ export function sayHello() {
     (Path::new("core/006_more_imports/index.js"), src),
   ]);
 
-  let base = PATH_CONFIG.config_home().join("core/tests");
+  let base = _tp.path_config().config_home().join("core/tests");
   let base = base.to_string_lossy().to_string();
-  let specifier = PATH_CONFIG
+  let specifier = _tp
+    .path_config()
     .config_home()
     .join("core/tests/006_more_imports");
   let specifier = specifier.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
 
   let actual = resolver.resolve(&base, &specifier);
   assert!(actual.is_err());
@@ -592,14 +618,19 @@ export function sayHello() {
     (Path::new("core/006_more_imports/lib.js"), src),
   ]);
 
-  let specifier = PATH_CONFIG.config_home().join("core/006_more_imports/");
+  let specifier = _tp
+    .path_config()
+    .config_home()
+    .join("core/006_more_imports/");
   let specifier = specifier.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
 
-  let actual =
-    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), &specifier);
+  let actual = resolver.resolve(
+    &_tp.path_config().config_home().to_string_lossy(),
+    &specifier,
+  );
   assert!(actual.is_err());
 }
 
@@ -633,16 +664,17 @@ export function sayHello() {
     ),
   ]);
 
-  let base = PATH_CONFIG.config_home().join("core/tests/");
+  let base = _tp.path_config().config_home().join("core/tests/");
   let base = base.to_string_lossy().to_string();
   let specifier = "./006_more_imports";
-  let expect = PATH_CONFIG
+  let expect = _tp
+    .path_config()
     .config_home()
     .join("core/tests/006_more_imports/lib/index.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
   let actual = resolver.resolve(&base, specifier);
@@ -681,16 +713,20 @@ export function sayHello() {
     (Path::new("node_modules/006_more_imports/index.js"), src),
   ]);
 
-  let base = PATH_CONFIG.config_home();
-  let base = base.to_string_lossy().to_string();
+  let base = _tp
+    .path_config()
+    .config_home()
+    .to_string_lossy()
+    .to_string();
   let specifier = "./006_more_imports";
-  let expect = PATH_CONFIG
+  let expect = _tp
+    .path_config()
     .config_home()
     .join("node_modules/006_more_imports/index.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
 
   let actual = resolver.resolve(&base, specifier);
   info!(
@@ -728,16 +764,20 @@ export function sayHello() {
     (Path::new("node_modules/006_more_imports/index.js"), src),
   ]);
 
-  let base = PATH_CONFIG.config_home();
-  let base = base.to_string_lossy().to_string();
+  let base = _tp
+    .path_config()
+    .config_home()
+    .to_string_lossy()
+    .to_string();
   let specifier = "./006_more_imports/";
-  let expect = PATH_CONFIG
+  let expect = _tp
+    .path_config()
     .config_home()
     .join("node_modules/006_more_imports/index.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
 
   let actual = resolver.resolve(&base, specifier);
   info!(
@@ -776,17 +816,20 @@ export function sayHello() {
   ]);
 
   let specifier = "006_more_imports";
-  let expect = PATH_CONFIG
+  let expect = _tp
+    .path_config()
     .config_home()
     .join("node_modules/006_more_imports/index.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
-  let actual =
-    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+  let actual = resolver.resolve(
+    &_tp.path_config().config_home().to_string_lossy(),
+    specifier,
+  );
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -831,17 +874,20 @@ export function sayHello() {
   ]);
 
   let specifier = "006_more_imports";
-  let expect = PATH_CONFIG
+  let expect = _tp
+    .path_config()
     .config_home()
     .join("node_modules/006_more_imports/index.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
-  let actual =
-    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+  let actual = resolver.resolve(
+    &_tp.path_config().config_home().to_string_lossy(),
+    specifier,
+  );
   assert!(actual.is_ok());
   let actual = actual.unwrap();
   info!(
@@ -888,16 +934,20 @@ export function sayHello() {
     (Path::new("node_modules/006_more_imports/package.json"), pkg),
   ]);
 
-  let base = PATH_CONFIG.config_home();
-  let base = base.to_string_lossy().to_string();
+  let base = _tp
+    .path_config()
+    .config_home()
+    .to_string_lossy()
+    .to_string();
   let specifier = "006_more_imports";
-  let expect = PATH_CONFIG
+  let expect = _tp
+    .path_config()
     .config_home()
     .join("node_modules/006_more_imports/dist/index.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
   let actual = resolver.resolve(&base, specifier);
@@ -947,16 +997,17 @@ export function sayHello() {
     (Path::new("node_modules/006_more_imports/package.json"), pkg),
   ]);
 
-  let base = PATH_CONFIG.config_home().join("node_modules");
+  let base = _tp.path_config().config_home().join("node_modules");
   let base = base.to_string_lossy().to_string();
   let specifier = "006_more_imports";
-  let expect = PATH_CONFIG
+  let expect = _tp
+    .path_config()
     .config_home()
     .join("node_modules/006_more_imports/dist/index.js");
   let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
   let loader = FsLoader::new();
 
   let actual = resolver.resolve(&base, specifier);
@@ -1006,10 +1057,12 @@ export function sayHello() {
   let specifier = "006_more_imports";
 
   // Run tests.
-  let resolver = FsResolver::new();
+  let resolver = FsResolver::new(&_tp.path_config());
 
-  let actual =
-    resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+  let actual = resolver.resolve(
+    &_tp.path_config().config_home().to_string_lossy(),
+    specifier,
+  );
   assert!(actual.is_err());
 }
 
@@ -1049,15 +1102,20 @@ export function sayHello() {
   // os
   {
     let specifier = "os";
-    let expect = PATH_CONFIG.config_home().join("node_modules/os/index.js");
+    let expect = _tp
+      .path_config()
+      .config_home()
+      .join("node_modules/os/index.js");
     let expect = expect.to_string_lossy().to_string();
 
     // Run tests.
-    let resolver = FsResolver::new();
+    let resolver = FsResolver::new(&_tp.path_config());
     let loader = FsLoader::new();
 
-    let actual =
-      resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+    let actual = resolver.resolve(
+      &_tp.path_config().config_home().to_string_lossy(),
+      specifier,
+    );
     assert!(actual.is_ok());
     let actual = actual.unwrap();
     info!(
@@ -1077,15 +1135,20 @@ export function sayHello() {
   // fs
   {
     let specifier = "fs";
-    let expect = PATH_CONFIG.config_home().join("node_modules/fs/index.js");
+    let expect = _tp
+      .path_config()
+      .config_home()
+      .join("node_modules/fs/index.js");
     let expect = expect.to_string_lossy().to_string();
 
     // Run tests.
-    let resolver = FsResolver::new();
+    let resolver = FsResolver::new(&_tp.path_config());
     let loader = FsLoader::new();
 
-    let actual =
-      resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+    let actual = resolver.resolve(
+      &_tp.path_config().config_home().to_string_lossy(),
+      specifier,
+    );
     assert!(actual.is_ok());
     let actual = actual.unwrap();
     info!(
@@ -1105,15 +1168,20 @@ export function sayHello() {
   // net
   {
     let specifier = "net";
-    let expect = PATH_CONFIG.config_home().join("node_modules/net/index.js");
+    let expect = _tp
+      .path_config()
+      .config_home()
+      .join("node_modules/net/index.js");
     let expect = expect.to_string_lossy().to_string();
 
     // Run tests.
-    let resolver = FsResolver::new();
+    let resolver = FsResolver::new(&_tp.path_config());
     let loader = FsLoader::new();
 
-    let actual =
-      resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+    let actual = resolver.resolve(
+      &_tp.path_config().config_home().to_string_lossy(),
+      specifier,
+    );
     assert!(actual.is_ok());
     let actual = actual.unwrap();
     info!(
@@ -1133,15 +1201,20 @@ export function sayHello() {
   // path
   {
     let specifier = "path";
-    let expect = PATH_CONFIG.config_home().join("node_modules/path/index.js");
+    let expect = _tp
+      .path_config()
+      .config_home()
+      .join("node_modules/path/index.js");
     let expect = expect.to_string_lossy().to_string();
 
     // Run tests.
-    let resolver = FsResolver::new();
+    let resolver = FsResolver::new(&_tp.path_config());
     let loader = FsLoader::new();
 
-    let actual =
-      resolver.resolve(&PATH_CONFIG.config_home().to_string_lossy(), specifier);
+    let actual = resolver.resolve(
+      &_tp.path_config().config_home().to_string_lossy(),
+      specifier,
+    );
     assert!(actual.is_ok());
     let actual = actual.unwrap();
     info!(
@@ -2345,18 +2418,21 @@ export function echoMain(value) {
       info!("url:{:?}", actual);
       info!(
         "path_cfg config_entry:{:?}, config_home:{:?}",
-        PATH_CONFIG.config_entry(),
-        PATH_CONFIG.config_home()
+        _tp.path_config().config_entry(),
+        _tp.path_config().config_home()
       );
       assert!(
         actual.contains(
-          &PATH_CONFIG
+          &_tp
+            .path_config()
             .config_entry()
+            .as_ref()
             .unwrap()
             .to_string_lossy()
             .to_string(),
         ) && actual.contains(
-          &PATH_CONFIG
+          &_tp
+            .path_config()
             .config_home()
             .join("utils")
             .join("a.js")
@@ -2376,13 +2452,16 @@ export function echoMain(value) {
       info!("filename:{:?}", actual);
       assert!(
         actual.contains(
-          &PATH_CONFIG
+          &_tp
+            .path_config()
             .config_entry()
+            .as_ref()
             .unwrap()
             .to_string_lossy()
             .to_string()
         ) && actual.contains(
-          &PATH_CONFIG
+          &_tp
+            .path_config()
             .config_home()
             .join("utils")
             .join("a.js")
@@ -2396,15 +2475,20 @@ export function echoMain(value) {
       let actual = dirname.unwrap();
       info!("dirname:{:?}", actual);
       assert!(
-        actual
-          .contains(&PATH_CONFIG.config_home().to_string_lossy().to_string())
-          && actual.contains(
-            &PATH_CONFIG
-              .config_home()
-              .join("utils")
-              .to_string_lossy()
-              .to_string()
-          )
+        actual.contains(
+          &_tp
+            .path_config()
+            .config_home()
+            .to_string_lossy()
+            .to_string()
+        ) && actual.contains(
+          &_tp
+            .path_config()
+            .config_home()
+            .join("utils")
+            .to_string_lossy()
+            .to_string()
+        )
       );
 
       let is_main = contents.message_history_mut().pop();
@@ -2419,7 +2503,8 @@ export function echoMain(value) {
       info!("resolve:{:?}", actual);
       assert!(
         actual.contains(
-          &PATH_CONFIG
+          &_tp
+            .path_config()
             .config_home()
             .join("utils")
             .join("a.js")

@@ -1,9 +1,6 @@
 //! File path configs.
 
 use crate::prelude::*;
-#[cfg(test)]
-use crate::tests::evloop::TempPathConfig;
-use std::sync::LazyLock;
 
 pub const XDG_CONFIG_HOME: &str = "XDG_CONFIG_HOME";
 pub const HOME: &str = "HOME";
@@ -100,7 +97,24 @@ pub struct PathConfig {
 }
 
 impl PathConfig {
-  fn _new_internal(
+  /// Make new path config from the user's real base directories.
+  pub fn new() -> Self {
+    let config_dir = _dirs_config_dir().unwrap();
+    let home_dir = _dirs_home_dir().unwrap();
+    let cache_dir = _dirs_cache_dir().unwrap();
+    let data_dir = _dirs_data_dir().unwrap();
+    Self::from_dirs(config_dir, home_dir, cache_dir, data_dir)
+  }
+
+  /// Make new path config from explicit base directories.
+  ///
+  /// The config home/entry is detected from the files present *now*, so build
+  /// it after the config files exist.
+  ///
+  /// This is the injection point: [`Evloop`](crate::evloop::Evloop) owns a
+  /// `PathConfig`, and tests build one pointing at temporary directories
+  /// instead of the user's real ones.
+  pub fn from_dirs(
     config_dir: PathBuf,
     home_dir: PathBuf,
     cache_dir: PathBuf,
@@ -116,26 +130,6 @@ impl PathConfig {
     }
   }
 
-  /// Make new path config.
-  pub fn new() -> Self {
-    let config_dir = _dirs_config_dir().unwrap();
-    let home_dir = _dirs_home_dir().unwrap();
-    let cache_dir = _dirs_cache_dir().unwrap();
-    let data_dir = _dirs_data_dir().unwrap();
-    Self::_new_internal(config_dir, home_dir, cache_dir, data_dir)
-  }
-
-  #[cfg(test)]
-  pub fn _new_with_temp_path(tp: &TempPathConfig) -> Self {
-    Self::_new_internal(
-      tp.xdg_config_home.clone(),
-      tp.home_dir.clone(),
-      tp.xdg_cache_home.clone(),
-      tp.xdg_data_home.clone(),
-    )
-  }
-
-  #[cfg(not(test))]
   /// User config entry path, it can be either one of following files:
   ///
   /// 1. `$XDG_CONFIG_HOME/rsvim/rsvim.js`
@@ -150,17 +144,6 @@ impl PathConfig {
     &self.config_entry
   }
 
-  #[cfg(test)]
-  pub fn config_entry(&self) -> Option<PathBuf> {
-    use crate::tests::evloop::TEMP_PATH_CONFIG;
-    TEMP_PATH_CONFIG.with_borrow(|tp| {
-      Self::_new_with_temp_path(tp.as_ref().unwrap())
-        .config_entry
-        .clone()
-    })
-  }
-
-  #[cfg(not(test))]
   /// User config home directory, it can be either one of following directories:
   ///
   /// 1. `$XDG_CONFIG_HOME/rsvim/`
@@ -169,47 +152,13 @@ impl PathConfig {
     &self.config_home
   }
 
-  #[cfg(test)]
-  pub fn config_home(&self) -> PathBuf {
-    use crate::tests::evloop::TEMP_PATH_CONFIG;
-    TEMP_PATH_CONFIG.with_borrow(|tp| {
-      Self::_new_with_temp_path(tp.as_ref().unwrap())
-        .config_home
-        .clone()
-    })
-  }
-
-  #[cfg(not(test))]
   /// Cache home directory, i.e. `$XDG_CACHE_HOME/rsvim`.
   pub fn cache_home(&self) -> &PathBuf {
     &self.cache_home
   }
 
-  #[cfg(test)]
-  pub fn cache_home(&self) -> PathBuf {
-    use crate::tests::evloop::TEMP_PATH_CONFIG;
-    TEMP_PATH_CONFIG.with_borrow(|tp| {
-      Self::_new_with_temp_path(tp.as_ref().unwrap())
-        .cache_home
-        .clone()
-    })
-  }
-
-  #[cfg(not(test))]
   /// Data home directory, i.e. `$XDG_DATA_HOME/rsvim`.
   pub fn data_home(&self) -> &PathBuf {
     &self.data_home
   }
-
-  #[cfg(test)]
-  pub fn data_home(&self) -> PathBuf {
-    use crate::tests::evloop::TEMP_PATH_CONFIG;
-    TEMP_PATH_CONFIG.with_borrow(|tp| {
-      Self::_new_with_temp_path(tp.as_ref().unwrap())
-        .data_home
-        .clone()
-    })
-  }
 }
-
-pub static PATH_CONFIG: LazyLock<PathConfig> = LazyLock::new(PathConfig::new);

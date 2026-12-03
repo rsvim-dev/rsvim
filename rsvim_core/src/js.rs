@@ -57,6 +57,7 @@ pub mod timers;
 use crate::chan::JsMessage;
 use crate::chan::MasterMessage;
 use crate::evloop::Editor;
+use crate::evloop::path_cfg::PathConfig;
 use crate::js::err::JsError;
 use crate::js::err::report_js_error;
 use crate::js::ops::Completion;
@@ -246,6 +247,7 @@ impl JsRuntime {
     master_tx: UnboundedSender<MasterMessage>,
     jsrt_tx: UnboundedSender<JsMessage>,
     editor: Editor,
+    path_config: &PathConfig,
     blocked: TaskTracker,
     detached: TaskTracker,
   ) -> IoResult<Self> {
@@ -260,7 +262,7 @@ impl JsRuntime {
     quickjs_runtime.set_loader(
       (
         crate::js::module::CoreResolver,
-        crate::js::module::FsResolver::new(),
+        crate::js::module::FsResolver::new(path_config),
       ),
       (
         crate::js::module::CoreLoader,

@@ -874,11 +874,10 @@ mod tests_shift_width {
 mod tests_syntax_parser_lib_path {
   use super::*;
 
-  #[cfg(not(target_family = "windows"))]
-  const TREE_SITTER_LIB: &str = "tree-sitter/lib";
-
-  #[cfg(target_family = "windows")]
-  const TREE_SITTER_LIB: &str = "tree-sitter\\lib";
+  /// Where the event loop looks for compiled parsers, by default.
+  fn expected_parser_lib_path(tp: &TempConfigDir) -> PathBuf {
+    tp.path_config().config_home().join(".tree-sitter-parsers")
+  }
 
   #[tokio::test]
   #[cfg_attr(miri, ignore)]
@@ -906,7 +905,7 @@ mod tests_syntax_parser_lib_path {
       let syntax_manager = lock!(event_loop.editor.syntax_manager);
       let lib_path = syntax_manager.treesitter_parser_lib_path();
       info!("parser_lib_path:{:?}", lib_path);
-      assert!(lib_path.to_string_lossy().ends_with(TREE_SITTER_LIB));
+      assert_eq!(lib_path, expected_parser_lib_path(&_tp));
     }
 
     event_loop.init()?;
@@ -951,7 +950,7 @@ mod tests_syntax_parser_lib_path {
       let syntax_manager = lock!(event_loop.editor.syntax_manager);
       let lib_path = syntax_manager.treesitter_parser_lib_path();
       info!("parser_lib_path:{:?}", lib_path);
-      assert!(lib_path.to_string_lossy().ends_with(TREE_SITTER_LIB));
+      assert_eq!(lib_path, expected_parser_lib_path(&_tp));
     }
 
     event_loop.init()?;
