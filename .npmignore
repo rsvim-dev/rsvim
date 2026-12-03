@@ -16,7 +16,6 @@ CHANGELOG.md
 Cargo.lock
 DEVELOPMENT.md
 codecov.yml
-dev.cmd
 *.py
 *.toml
 *.log

@@ -4,16 +4,6 @@ pub mod opt;
 pub mod text;
 pub mod undo;
 pub mod unicode;
-
-#[cfg(test)]
-mod opt_tests;
-#[cfg(test)]
-mod text_tests;
-#[cfg(test)]
-mod undo_tests;
-#[cfg(test)]
-mod unicode_tests;
-
 use crate::hl::ColorSchemeArc;
 use crate::hl::ColorSchemeManagerWk;
 use crate::prelude::*;
@@ -26,8 +16,16 @@ use ropey::Rope;
 use ropey::RopeBuilder;
 use std::fs::Metadata;
 use text::Text;
-use tokio::time::Instant;
 use undo::Undo;
+
+#[cfg(test)]
+mod opt_tests;
+#[cfg(test)]
+mod text_tests;
+#[cfg(test)]
+mod undo_tests;
+#[cfg(test)]
+mod unicode_tests;
 
 // BufferId starts from 1.
 #[derive(

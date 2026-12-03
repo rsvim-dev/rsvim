@@ -2,7 +2,6 @@ use crate::cli::CliOptions;
 use crate::prelude::*;
 use crate::tests::evloop::*;
 use crate::tests::log::init as test_log_init;
-use std::time::Duration;
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
@@ -36,17 +35,17 @@ async fn test_encode1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
   // After
   {
-    let mut contents = lock!(event_loop.cmdline_text);
+    let mut contents = lock!(event_loop.editor.cmdline_text);
     let n = contents.message_history().len();
     assert_eq!(n, 1);
     let actual = contents.message_history_mut().pop().unwrap();
@@ -88,17 +87,17 @@ async fn test_encode2() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
   // After
   {
-    let contents = lock!(event_loop.cmdline_text);
+    let contents = lock!(event_loop.editor.cmdline_text);
     let actual = contents.message_history().is_empty();
     assert!(actual);
   }
@@ -138,17 +137,17 @@ async fn test_encode3() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
   // After
   {
-    let contents = lock!(event_loop.cmdline_text);
+    let contents = lock!(event_loop.editor.cmdline_text);
     let actual = contents.message_history().is_empty();
     assert!(actual);
   }
@@ -198,17 +197,17 @@ async fn test_decode1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
   // After
   {
-    let mut contents = lock!(event_loop.cmdline_text);
+    let mut contents = lock!(event_loop.editor.cmdline_text);
     let n = contents.message_history().len();
     assert_eq!(n, 3);
     let actual = contents.message_history_mut().pop().unwrap();
@@ -264,17 +263,17 @@ async fn test_decode2() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
   // After
   {
-    let mut contents = lock!(event_loop.cmdline_text);
+    let mut contents = lock!(event_loop.editor.cmdline_text);
     let n = contents.message_history().len();
     assert_eq!(n, 3);
     let actual = contents.message_history_mut().pop().unwrap();
@@ -315,17 +314,17 @@ async fn test_decode3() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
   // After
   {
-    let contents = lock!(event_loop.cmdline_text);
+    let contents = lock!(event_loop.editor.cmdline_text);
     let actual = contents.message_history().is_empty();
     assert!(actual);
   }
@@ -368,17 +367,17 @@ async fn test_decode4() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
   // After
   {
-    let contents = lock!(event_loop.cmdline_text);
+    let contents = lock!(event_loop.editor.cmdline_text);
     let actual = contents.message_history().is_empty();
     assert!(actual);
   }
@@ -408,17 +407,17 @@ async fn test_decode5() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
   // After
   {
-    let contents = lock!(event_loop.cmdline_text);
+    let contents = lock!(event_loop.editor.cmdline_text);
     let actual = contents.message_history().is_empty();
     assert!(actual);
   }
@@ -443,17 +442,17 @@ async fn test_decode_failed1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
   // After
   {
-    let mut contents = lock!(event_loop.cmdline_text);
+    let mut contents = lock!(event_loop.editor.cmdline_text);
     let n = contents.message_history().len();
     assert_eq!(n, 1);
     let actual = contents.message_history_mut().pop().unwrap();

@@ -1,103 +1,79 @@
-// use crate::cfg::path_cfg::PathConfig;
 use crate::cli::CliOptions;
-use crate::evloop::EventLoop;
+use crate::evloop::Evloop;
+use crate::evloop::path_cfg::PathConfig;
 use crate::prelude::*;
 use crate::state::ops::Operation;
+use assert_fs::TempDir;
 use assert_fs::prelude::*;
 use crossterm::event::Event;
-use crossterm::event::KeyCode;
-use crossterm::event::KeyEvent;
-use crossterm::event::KeyEventKind;
-use crossterm::event::KeyModifiers;
-use std::cell::RefCell;
-use std::sync::Arc;
-use std::sync::Mutex;
-use std::sync::mpsc::Receiver;
-use std::sync::mpsc::channel;
+use futures::Stream;
+use futures::StreamExt;
+use std::pin::Pin;
+use std::task::Context;
 use std::task::Poll;
-use std::task::Waker;
-use std::thread_local;
-use std::time::Duration;
 
-#[derive(Debug)]
-pub struct TempConfigDir {
-  pub home_dir: assert_fs::TempDir,
-  pub xdg_config_home: assert_fs::TempDir,
-  pub xdg_cache_home: assert_fs::TempDir,
-  pub xdg_data_home: assert_fs::TempDir,
-}
+// A test's filesystem is one temporary root; each base directory a
+// [`PathConfig`] is built from is a sub-directory of it.
+const HOME_DIR: &str = "home";
+const XDG_CONFIG_HOME: &str = "xdg_config_home";
+const XDG_CACHE_HOME: &str = "xdg_cache_home";
+const XDG_DATA_HOME: &str = "xdg_data_home";
 
-#[derive(Debug, Clone)]
-pub struct TempPathConfig {
-  pub home_dir: PathBuf,
-  pub xdg_config_home: PathBuf,
-  pub xdg_cache_home: PathBuf,
-  pub xdg_data_home: PathBuf,
-}
-
-thread_local! {
-  pub static TEMP_PATH_CONFIG: RefCell<Option<TempPathConfig>> = const { RefCell::new(None) };
-}
-
-impl TempConfigDir {
-  pub fn create() -> Self {
-    let temp_dirs = TempConfigDir {
-      home_dir: assert_fs::TempDir::new().unwrap(),
-      xdg_config_home: assert_fs::TempDir::new().unwrap(),
-      xdg_cache_home: assert_fs::TempDir::new().unwrap(),
-      xdg_data_home: assert_fs::TempDir::new().unwrap(),
-    };
-
-    let temp_path = TempPathConfig {
-      home_dir: temp_dirs.home_dir.to_path_buf(),
-      xdg_config_home: temp_dirs.xdg_config_home.to_path_buf(),
-      xdg_cache_home: temp_dirs.xdg_cache_home.to_path_buf(),
-      xdg_data_home: temp_dirs.xdg_data_home.to_path_buf(),
-    };
-
-    TEMP_PATH_CONFIG.with_borrow_mut(|p| *p = Some(temp_path));
-
-    temp_dirs
-  }
-}
-
-pub fn make_configs(sources: Vec<(&Path, &str)>) -> TempConfigDir {
-  let tp = TempConfigDir::create();
+/// Writes `sources` into `$XDG_CONFIG_HOME/rsvim/` of a new temporary root,
+/// and returns the root.
+///
+/// The root is deleted when dropped, so keep it alive for the whole test.
+pub fn make_configs(sources: Vec<(&Path, &str)>) -> TempDir {
+  let root = TempDir::new().unwrap();
 
   for (path, src) in sources.iter() {
-    let path = tp.xdg_config_home.child("rsvim").child(path);
+    let path = root.child(XDG_CONFIG_HOME).child("rsvim").child(path);
     path.touch().unwrap();
     std::fs::write(path, src).unwrap();
   }
 
-  tp
+  root
 }
 
-pub fn make_home_configs(sources: Vec<(&Path, &str)>) -> TempConfigDir {
-  let tp = TempConfigDir::create();
+/// Writes `sources` into `$HOME/` of a new temporary root, and returns the
+/// root.
+///
+/// The root is deleted when dropped, so keep it alive for the whole test.
+pub fn make_home_configs(sources: Vec<(&Path, &str)>) -> TempDir {
+  let root = TempDir::new().unwrap();
 
   for (path, src) in sources.iter() {
-    let path = tp.home_dir.child(path);
+    let path = root.child(HOME_DIR).child(path);
     path.touch().unwrap();
     std::fs::write(path, src).unwrap();
   }
 
-  tp
+  root
 }
 
+/// Builds the mock path config of a temporary root.
+///
+/// Which config home/entry wins depends on which `rsvim.js` files exist, so
+/// build it after the config files are written.
+pub fn make_path_config(root: &Path) -> PathConfig {
+  PathConfig::from_dirs(
+    root.join(XDG_CONFIG_HOME),
+    root.join(HOME_DIR),
+    root.join(XDG_CACHE_HOME),
+    root.join(XDG_DATA_HOME),
+  )
+}
+
+/// Makes an event loop whose path config is mocked by the temporary `root`,
+/// see [`make_configs`] and [`make_home_configs`].
 pub fn make_event_loop(
   terminal_cols: u16,
   terminal_rows: u16,
   cli_opts: CliOptions,
-) -> EventLoop {
-  EventLoop::mock_new(terminal_cols, terminal_rows, cli_opts).unwrap()
-}
-
-// const INTERVAL: Duration = Duration::from_micros(1);
-
-#[derive(Debug)]
-struct SharedWaker {
-  pub waker: Option<Waker>,
+  root: &Path,
+) -> Evloop {
+  let path_config = make_path_config(root);
+  Evloop::new_mock(cli_opts, terminal_cols, terminal_rows, path_config).unwrap()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -107,75 +83,20 @@ pub enum MockEvent {
 
   /// Sleep for a specific amount of time.
   SleepFor(Duration),
+
+  /// End the input stream and discard the remaining steps.
+  Exit,
 }
 
-const CTRL_D: Event = Event::Key(KeyEvent::new_with_kind(
-  KeyCode::Char('d'),
-  KeyModifiers::CONTROL,
-  KeyEventKind::Press,
-));
-
-#[derive(Debug)]
-pub struct MockEventReader {
-  rx: Receiver<IoResult<Event>>,
-  shared_waker: Arc<Mutex<SharedWaker>>,
-}
+pub type MockEventReader = MockReader<IoResult<Event>>;
 
 impl MockEventReader {
   pub fn new(events: Vec<MockEvent>) -> Self {
-    let (tx, rx) = channel();
-    let shared_waker = Arc::new(Mutex::new(SharedWaker { waker: None }));
-    let cloned_shared_waker = shared_waker.clone();
-
-    std::thread::spawn(move || {
-      for (i, event) in events.iter().enumerate() {
-        trace!("Send mock event[{i}]: {event:?}");
-
-        match event {
-          MockEvent::Event(e) => {
-            // std::thread::sleep(INTERVAL);
-            tx.send(Ok(e.clone())).unwrap();
-          }
-          MockEvent::SleepFor(d) => {
-            std::thread::sleep(*d);
-          }
-        }
-
-        let mut thread_shared_waker = lock!(cloned_shared_waker);
-        if let Some(waker) = thread_shared_waker.waker.take() {
-          waker.wake();
-        }
-      }
-
-      trace!("Send final mock event[{}]: CTRL+D {CTRL_D:?}", events.len());
-      // std::thread::sleep(INTERVAL);
-      tx.send(Ok(CTRL_D.clone())).unwrap();
-
-      let mut thread_shared_waker = lock!(cloned_shared_waker);
-      if let Some(waker) = thread_shared_waker.waker.take() {
-        waker.wake();
-      }
-    });
-
-    Self { rx, shared_waker }
-  }
-}
-
-impl futures::Stream for MockEventReader {
-  type Item = IoResult<Event>;
-
-  fn poll_next(
-    self: std::pin::Pin<&mut Self>,
-    cx: &mut std::task::Context<'_>,
-  ) -> Poll<Option<Self::Item>> {
-    {
-      let mut shared_waker = lock!(self.shared_waker);
-      shared_waker.waker = Some(cx.waker().clone());
-    }
-    match self.rx.try_recv() {
-      Ok(event) => Poll::Ready(Some(event)),
-      _ => Poll::Pending,
-    }
+    Self::from_steps(events.into_iter().map(|event| match event {
+      MockEvent::Event(event) => MockStep::Input(Ok(event)),
+      MockEvent::SleepFor(duration) => MockStep::SleepFor(duration),
+      MockEvent::Exit => MockStep::Exit,
+    }))
   }
 }
 
@@ -187,79 +108,60 @@ pub enum MockOperation {
   /// Sleep for a specific amount of time.
   SleepFor(Duration),
 
+  /// End the input stream and discard the remaining steps.
   Exit,
 }
 
-const EXIT: MockOperation = MockOperation::Exit;
-
-#[derive(Debug)]
-pub struct MockOperationReader {
-  rx: Receiver<IoResult<MockOperation>>,
-  shared_waker: Arc<Mutex<SharedWaker>>,
-}
+pub type MockOperationReader = MockReader<Operation>;
 
 impl MockOperationReader {
   pub fn new(operations: Vec<MockOperation>) -> Self {
-    let (tx, rx) = channel();
-    let shared_waker = Arc::new(Mutex::new(SharedWaker { waker: None }));
-    let cloned_shared_waker = shared_waker.clone();
-
-    std::thread::spawn(move || {
-      for (i, op) in operations.iter().enumerate() {
-        trace!("Send mock operation[{i}]: {op:?}");
-
-        match op {
-          MockOperation::Operation(op) => {
-            // std::thread::sleep(INTERVAL);
-            tx.send(Ok(MockOperation::Operation(op.clone()))).unwrap();
-          }
-          MockOperation::SleepFor(d) => {
-            std::thread::sleep(*d);
-          }
-          MockOperation::Exit => {
-            // std::thread::sleep(INTERVAL);
-            tx.send(Ok(MockOperation::Exit)).unwrap();
-          }
-        }
-
-        let mut thread_shared_waker = lock!(cloned_shared_waker);
-        if let Some(waker) = thread_shared_waker.waker.take() {
-          waker.wake();
-        }
-      }
-
-      trace!(
-        "Send final mock operation[{}]: Exit {:?}",
-        operations.len(),
-        EXIT
-      );
-      // std::thread::sleep(INTERVAL);
-      tx.send(Ok(EXIT.clone())).unwrap();
-
-      let mut thread_shared_waker = lock!(cloned_shared_waker);
-      if let Some(waker) = thread_shared_waker.waker.take() {
-        waker.wake();
-      }
-    });
-
-    Self { rx, shared_waker }
+    Self::from_steps(operations.into_iter().map(|operation| match operation {
+      MockOperation::Operation(operation) => MockStep::Input(operation),
+      MockOperation::SleepFor(duration) => MockStep::SleepFor(duration),
+      MockOperation::Exit => MockStep::Exit,
+    }))
   }
 }
 
-impl futures::Stream for MockOperationReader {
-  type Item = IoResult<MockOperation>;
+enum MockStep<T> {
+  Input(T),
+  SleepFor(Duration),
+  Exit,
+}
+
+pub struct MockReader<T> {
+  stream: Pin<Box<dyn Stream<Item = T> + Send>>,
+}
+
+impl<T: Send + 'static> MockReader<T> {
+  fn from_steps(
+    steps: impl Iterator<Item = MockStep<T>> + Send + 'static,
+  ) -> Self {
+    let stream = futures::stream::unfold(steps, |mut steps| async move {
+      for step in steps.by_ref() {
+        match step {
+          MockStep::Input(input) => return Some((input, steps)),
+          MockStep::SleepFor(duration) => tokio::time::sleep(duration).await,
+          MockStep::Exit => return None,
+        }
+      }
+      None
+    })
+    .fuse();
+    Self {
+      stream: Box::pin(stream),
+    }
+  }
+}
+
+impl<T> Stream for MockReader<T> {
+  type Item = T;
 
   fn poll_next(
-    self: std::pin::Pin<&mut Self>,
-    cx: &mut std::task::Context<'_>,
+    mut self: Pin<&mut Self>,
+    cx: &mut Context<'_>,
   ) -> Poll<Option<Self::Item>> {
-    {
-      let mut shared_waker = lock!(self.shared_waker);
-      shared_waker.waker = Some(cx.waker().clone());
-    }
-    match self.rx.try_recv() {
-      Ok(op) => Poll::Ready(Some(op)),
-      _ => Poll::Pending,
-    }
+    self.stream.as_mut().poll_next(cx)
   }
 }

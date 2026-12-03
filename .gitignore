@@ -28,10 +28,6 @@ generated-typedocs
 # Mac
 .DS_Store
 
-# Snapshot
-RSVIM_SNAPSHOT.BIN
-RSVIM_VERSION.TXT
-
 # Build binaries
 *.dylib
 *.dll

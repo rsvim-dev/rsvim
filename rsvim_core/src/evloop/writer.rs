@@ -16,7 +16,6 @@ pub mod dev_null_writer;
 pub mod editor_writer;
 pub mod headless_writer;
 mod tui;
-
 use crate::prelude::*;
 use crate::ui::canvas::Canvas;
 use dev_null_writer::DevNullWriter;

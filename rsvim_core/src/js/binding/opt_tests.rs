@@ -2,9 +2,92 @@ use crate::buf::opt::*;
 use crate::cli::CliOptions;
 use crate::prelude::*;
 use crate::tests::evloop::*;
+use crate::tests::js::with_state;
 use crate::tests::log::init as test_log_init;
 use crate::ui::widget::window::opt::*;
-use std::time::Duration;
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn wrap_round_trips_through_the_binding() {
+  test_log_init();
+  with_state(|ctx, state| {
+    let before: bool = ctx
+      .eval("__InternalRsvimGlobalObject.opt_get_wrap()")
+      .unwrap();
+    assert_eq!(
+      before,
+      lock!(state.borrow().editor.tree.clone())
+        .global_local_options()
+        .wrap()
+    );
+
+    ctx
+      .eval::<(), _>("__InternalRsvimGlobalObject.opt_set_wrap(true)")
+      .unwrap();
+    assert!(
+      lock!(state.borrow().editor.tree.clone())
+        .global_local_options()
+        .wrap()
+    );
+    let after: bool = ctx
+      .eval("__InternalRsvimGlobalObject.opt_get_wrap()")
+      .unwrap();
+    assert!(after);
+  });
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn tab_stop_coerces_a_number() {
+  test_log_init();
+  with_state(|ctx, state| {
+    ctx
+      .eval::<(), _>("__InternalRsvimGlobalObject.opt_set_tab_stop(6)")
+      .unwrap();
+    let value = lock!(state.borrow().editor.buffer_manager.clone())
+      .global_local_options()
+      .tab_stop();
+    assert_eq!(value, 6);
+
+    let back: i32 = ctx
+      .eval("__InternalRsvimGlobalObject.opt_get_tab_stop()")
+      .unwrap();
+    assert_eq!(back, 6);
+  });
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn file_encoding_rejects_an_unknown_name() {
+  test_log_init();
+  with_state(|ctx, _state| {
+    let result = ctx.eval::<(), _>(
+      "__InternalRsvimGlobalObject.opt_set_file_encoding('not-an-encoding')",
+    );
+    // This panicked (`try_from(...).unwrap()`) before the QuickJS migration;
+    // it now reports a range error instead, which is strictly better than
+    // aborting the whole editor on a typo in a config file.
+    assert!(result.is_err());
+  });
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn file_format_round_trips() {
+  test_log_init();
+  with_state(|ctx, state| {
+    let format: String = ctx
+      .eval("__InternalRsvimGlobalObject.opt_get_file_format()")
+      .unwrap();
+    assert_eq!(
+      format,
+      lock!(state.borrow().editor.buffer_manager.clone())
+        .global_local_options()
+        .file_format()
+        .to_string()
+    );
+  });
+}
 
 #[cfg(test)]
 mod tests_wrap {
@@ -29,24 +112,24 @@ mod tests_wrap {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let tree = lock!(event_loop.tree);
+      let tree = lock!(event_loop.editor.tree);
       let global_local_options = tree.global_local_options();
       assert_eq!(global_local_options.wrap(), WRAP);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let tree = lock!(event_loop.tree);
+      let tree = lock!(event_loop.editor.tree);
       let global_local_options = tree.global_local_options();
       assert!(!global_local_options.wrap());
     }
@@ -79,28 +162,28 @@ mod tests_tab_stop {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.tab_stop(), TAB_STOP);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.tab_stop(), 4);
 
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let actual = contents.message().rope().to_string();
       assert!(actual.trim().is_empty());
     }
@@ -126,28 +209,28 @@ mod tests_tab_stop {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.tab_stop(), TAB_STOP);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.tab_stop(), 1);
 
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let n = contents.message_history().len();
       assert_eq!(n, 0);
     }
@@ -173,28 +256,28 @@ mod tests_tab_stop {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.tab_stop(), TAB_STOP);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.tab_stop(), TAB_STOP);
 
-      let mut contents = lock!(event_loop.cmdline_text);
+      let mut contents = lock!(event_loop.editor.cmdline_text);
       let n = contents.message_history().len();
       assert_eq!(n, 1);
       let actual = contents.message_history_mut().pop();
@@ -233,20 +316,20 @@ mod tests_file_encoding {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.tab_stop(), TAB_STOP);
       assert_eq!(global_local_options.file_encoding(), FILE_ENCODING);
       assert_eq!(global_local_options.file_format(), FILE_FORMAT);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -254,14 +337,14 @@ mod tests_file_encoding {
     {
       use crate::buf::opt::FileEncodingOption;
 
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(
         global_local_options.file_encoding(),
         FileEncodingOption::Utf8,
       );
 
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let actual = contents.message().rope().to_string();
       assert!(actual.trim().is_empty());
     }
@@ -287,28 +370,28 @@ mod tests_file_encoding {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.file_encoding(), FILE_ENCODING);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.file_encoding(), FILE_ENCODING);
 
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let actual = contents.message().rope().to_string();
       let actual = actual.trim();
       info!("actual:{actual}");
@@ -343,20 +426,20 @@ mod tests_file_format {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.tab_stop(), TAB_STOP);
       assert_eq!(global_local_options.file_encoding(), FILE_ENCODING);
       assert_eq!(global_local_options.file_format(), FILE_FORMAT);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -364,11 +447,11 @@ mod tests_file_format {
     {
       use crate::buf::opt::FileFormatOption;
 
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.file_format(), FileFormatOption::Mac);
 
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let actual = contents.message().rope().to_string();
       assert!(actual.trim().is_empty());
     }
@@ -394,28 +477,28 @@ mod tests_file_format {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.file_format(), FILE_FORMAT);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.file_format(), FILE_FORMAT);
 
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let actual = contents.message().rope().to_string();
       let actual = actual.trim();
       info!("actual:{actual}");
@@ -450,28 +533,28 @@ mod tests_fix_end_of_line {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.fix_end_of_line(), FIX_END_OF_LINE);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert!(!global_local_options.fix_end_of_line());
 
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let actual = contents.message().rope().to_string();
       assert!(actual.trim().is_empty());
     }
@@ -497,28 +580,28 @@ mod tests_fix_end_of_line {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.fix_end_of_line(), FIX_END_OF_LINE);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert!(global_local_options.fix_end_of_line());
 
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let actual = contents.message().rope().to_string();
       let actual = actual.trim();
       info!("actual:{actual}");
@@ -553,28 +636,28 @@ mod tests_expand_tab {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.expand_tab(), EXPAND_TAB);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert!(global_local_options.expand_tab());
 
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let actual = contents.message().rope().to_string();
       assert!(actual.trim().is_empty());
     }
@@ -600,28 +683,28 @@ mod tests_expand_tab {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.expand_tab(), EXPAND_TAB);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.expand_tab(), EXPAND_TAB);
 
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let actual = contents.message().rope().to_string();
       let actual = actual.trim();
       info!("actual:{actual}");
@@ -656,28 +739,28 @@ mod tests_shift_width {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.shift_width(), SHIFT_WIDTH);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.shift_width(), 4);
 
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let actual = contents.message().rope().to_string();
       assert!(actual.trim().is_empty());
     }
@@ -703,28 +786,28 @@ mod tests_shift_width {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.shift_width(), SHIFT_WIDTH);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.shift_width(), 255);
 
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let n = contents.message_history().len();
       assert_eq!(n, 0);
     }
@@ -750,28 +833,28 @@ mod tests_shift_width {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.shift_width(), SHIFT_WIDTH);
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.shift_width(), SHIFT_WIDTH);
 
-      let mut contents = lock!(event_loop.cmdline_text);
+      let mut contents = lock!(event_loop.editor.cmdline_text);
       let n = contents.message_history().len();
       assert_eq!(n, 1);
       let actual = contents.message_history_mut().pop();
@@ -790,12 +873,6 @@ mod tests_shift_width {
 #[cfg(test)]
 mod tests_syntax_parser_lib_path {
   use super::*;
-
-  #[cfg(not(target_family = "windows"))]
-  const TREE_SITTER_LIB: &str = "tree-sitter/lib";
-
-  #[cfg(target_family = "windows")]
-  const TREE_SITTER_LIB: &str = "tree-sitter\\lib";
 
   #[tokio::test]
   #[cfg_attr(miri, ignore)]
@@ -816,25 +893,32 @@ mod tests_syntax_parser_lib_path {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let syntax_manager = lock!(event_loop.syntax_manager);
+      let syntax_manager = lock!(event_loop.editor.syntax_manager);
       let lib_path = syntax_manager.treesitter_parser_lib_path();
       info!("parser_lib_path:{:?}", lib_path);
-      assert!(lib_path.to_string_lossy().ends_with(TREE_SITTER_LIB));
+      // By default the parsers live in the event loop's config home.
+      assert_eq!(
+        lib_path,
+        event_loop
+          .path_config
+          .config_home()
+          .join(".tree-sitter-parsers")
+      );
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let syntax_manager = lock!(event_loop.syntax_manager);
+      let syntax_manager = lock!(event_loop.editor.syntax_manager);
       let lib_path = syntax_manager.treesitter_parser_lib_path();
       info!("parser_lib_path:{:?}", lib_path);
       assert_eq!(lib_path.to_string_lossy(), ".");
@@ -861,29 +945,36 @@ mod tests_syntax_parser_lib_path {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
-      let syntax_manager = lock!(event_loop.syntax_manager);
+      let syntax_manager = lock!(event_loop.editor.syntax_manager);
       let lib_path = syntax_manager.treesitter_parser_lib_path();
       info!("parser_lib_path:{:?}", lib_path);
-      assert!(lib_path.to_string_lossy().ends_with(TREE_SITTER_LIB));
+      // By default the parsers live in the event loop's config home.
+      assert_eq!(
+        lib_path,
+        event_loop
+          .path_config
+          .config_home()
+          .join(".tree-sitter-parsers")
+      );
     }
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buffers = lock!(event_loop.buffer_manager);
+      let buffers = lock!(event_loop.editor.buffer_manager);
       let global_local_options = buffers.global_local_options();
       assert_eq!(global_local_options.shift_width(), SHIFT_WIDTH);
 
-      let mut contents = lock!(event_loop.cmdline_text);
+      let mut contents = lock!(event_loop.editor.cmdline_text);
       let n = contents.message_history().len();
       assert_eq!(n, 1);
       let actual = contents.message_history_mut().pop();

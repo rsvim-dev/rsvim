@@ -1,6 +1,7 @@
 use super::syntax::*;
 use crate::buf::opt::EndOfLineOption;
 use crate::cli::CliOptions;
+use crate::evloop::path_cfg::PathConfig;
 use crate::evloop::writer::StdoutWriterValue;
 use crate::prelude::*;
 use crate::state::ops as state_ops;
@@ -14,7 +15,6 @@ use assert_fs::prelude::PathChild;
 use compact_str::ToCompactString;
 use crossterm::style::Color;
 use itertools::Itertools;
-use std::time::Duration;
 
 #[cfg(test)]
 mod tests_syntax_manager {
@@ -24,7 +24,7 @@ mod tests_syntax_manager {
   #[cfg_attr(miri, ignore)]
   fn getter1() {
     test_log_init();
-    let syntax_manager = SyntaxManager::new();
+    let syntax_manager = SyntaxManager::new(&PathConfig::new());
 
     let inputs = [
       (
@@ -135,17 +135,18 @@ mod tests_buffer_editing {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("err1.rs").to_path_buf()]),
+      &_tp,
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buf = lock!(event_loop.buffer_manager)
+      let buf = lock!(event_loop.editor.buffer_manager)
         .first_key_value()
         .unwrap()
         .1
@@ -224,17 +225,18 @@ mod tests_buffer_editing {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("err2.rs").to_path_buf()]),
+      &_tp,
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buf = lock!(event_loop.buffer_manager)
+      let buf = lock!(event_loop.editor.buffer_manager)
         .first_key_value()
         .unwrap()
         .1
@@ -305,17 +307,18 @@ mod tests_buffer_editing {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("ok1.rs").to_path_buf()]),
+      &_tp,
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buf = lock!(event_loop.buffer_manager)
+      let buf = lock!(event_loop.editor.buffer_manager)
         .first_key_value()
         .unwrap()
         .1
@@ -445,17 +448,18 @@ mod tests_buffer_editing {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("ok2.rs").to_path_buf()]),
+      &_tp,
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buf = lock!(event_loop.buffer_manager)
+      let buf = lock!(event_loop.editor.buffer_manager)
         .first_key_value()
         .unwrap()
         .1
@@ -537,17 +541,18 @@ mod tests_buffer_editing {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("ok3.rs").to_path_buf()]),
+      &_tp,
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buf = lock!(event_loop.buffer_manager)
+      let buf = lock!(event_loop.editor.buffer_manager)
         .first_key_value()
         .unwrap()
         .1
@@ -629,17 +634,18 @@ mod tests_buffer_editing {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("err3.rs").to_path_buf()]),
+      &_tp,
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buf = lock!(event_loop.buffer_manager)
+      let buf = lock!(event_loop.editor.buffer_manager)
         .first_key_value()
         .unwrap()
         .1
@@ -701,7 +707,7 @@ mod tests_buffer_scrolling {
       .write_str(
     r###"use git2::Repository;
 use rsvim_core::js::JsRuntimeForSnapshot;
-use rsvim_core::js::v8_version;
+use rsvim_core::js::quickjs_version;
 use std::path::Path;
 
 // pub const LOG: &str = "[RSVIM]";
@@ -769,16 +775,16 @@ fn version() {
       None
     }
   };
-  let v8_version = v8_version();
+  let quickjs_version = quickjs_version();
 
   println!(
-    "{LOG} Resolved version:{:?}, profile:{:?}, host:{:?}, git_commit:{:?}, v8:{:?}, swc_core:{:?}",
-    version, profile, host, git_commit, v8_version, swc_core
+    "{LOG} Resolved version:{:?}, profile:{:?}, host:{:?}, git_commit:{:?}, quickjs:{:?}, swc_core:{:?}",
+    version, profile, host, git_commit, quickjs_version, swc_core
   );
 
   let mut resolved = format!(
-    "version={}\nprofile={}\nhost={}\nv8={}\n",
-    version, profile, host, v8_version
+    "version={}\nprofile={}\nhost={}\nquickjs={}\n",
+    version, profile, host, quickjs_version
   );
   if let Some(git_commit) = git_commit {
     resolved = format!("{}git_commit={}\n", resolved, git_commit);
@@ -817,11 +823,12 @@ fn main() {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
+      &_tp,
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -962,11 +969,12 @@ Licensed under [Vim License](https://github.com/rsvim/rsvim/blob/main/LICENSE.tx
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
+      &_tp,
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1056,11 +1064,12 @@ Licensed under [Vim License](https://github.com/rsvim/rsvim/blob/main/LICENSE.tx
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
+      &_tp,
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1108,11 +1117,12 @@ fn main() {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
+      &_tp,
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1161,11 +1171,12 @@ int main() {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
+      &_tp,
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1190,7 +1201,11 @@ mod tests_grammar_loader {
 
   fn _run_loader(grammar_path: &str, hint: &str) {
     let grammar_path = Path::new(grammar_path);
-    let syntax_manager = SyntaxManager::to_arc(SyntaxManager::new());
+    // Compile into a temporary parser directory: the real config home belongs
+    // to the user.
+    let _tp = assert_fs::TempDir::new().unwrap();
+    let syntax_manager =
+      SyntaxManager::to_arc(SyntaxManager::new(&make_path_config(&_tp)));
     let req = SyntaxLoadGrammarRequest {
       grammar_path: grammar_path.to_path_buf(),
     };
@@ -1251,7 +1266,8 @@ mod tests_grammar_loader {
 
     let grammar_path = assert_fs::TempDir::new().unwrap();
 
-    let syntax_loader = SyntaxLoader::new();
+    let _tp = assert_fs::TempDir::new().unwrap();
+    let syntax_loader = SyntaxLoader::new(&make_path_config(&_tp));
     let opts = SyntaxLoadGrammarRequest {
       grammar_path: grammar_path.to_path_buf(),
     };
@@ -1282,7 +1298,8 @@ mod tests_grammar_loader {
   "word": "identifier"
 }"###).unwrap();
 
-    let syntax_loader = SyntaxLoader::new();
+    let _tp = assert_fs::TempDir::new().unwrap();
+    let syntax_loader = SyntaxLoader::new(&make_path_config(&_tp));
     let opts = SyntaxLoadGrammarRequest {
       grammar_path: grammar_path.to_path_buf(),
     };

@@ -6,7 +6,6 @@ use compact_str::CompactString;
 use ropey::Rope;
 use std::collections::VecDeque;
 use std::fmt::Debug;
-use tokio::time::Instant;
 
 pub const INVALID_VERSION: usize = 0;
 pub const START_VERSION: usize = 1;

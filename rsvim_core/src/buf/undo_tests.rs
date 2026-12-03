@@ -10,7 +10,6 @@ use compact_str::ToCompactString;
 use ropey::Rope;
 use ropey::RopeBuilder;
 use std::ops::Range;
-use std::time::Duration;
 
 const MAX_SIZE: usize = 100;
 
@@ -1104,17 +1103,17 @@ mod tests_buffer_editing {
     ];
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buf = lock!(event_loop.buffer_manager)
+      let buf = lock!(event_loop.editor.buffer_manager)
         .first_key_value()
         .unwrap()
         .1
@@ -1179,17 +1178,17 @@ mod tests_buffer_editing {
     ];
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let buf = lock!(event_loop.buffer_manager)
+      let buf = lock!(event_loop.editor.buffer_manager)
         .first_key_value()
         .unwrap()
         .1

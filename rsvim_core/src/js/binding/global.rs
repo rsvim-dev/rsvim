@@ -1,14 +1,51 @@
-//! APIs for `globalThis` namespace.
-//! See WinterCG standard: <https://github.com/wintercg/proposal-common-minimum-api>
-//! See MDN javascript documents: <https://developer.mozilla.org/en-US/>
+//! `queueMicrotask` and `reportError` — the remaining web globals that do not
+//! need the event loop.
+//!
+//! `TextEncoder`/`TextDecoder` live in the `text_encoder` submodule. The
+//! timer half of the web globals (`setTimeout`/`setInterval`) lives in
+//! [`crate::js::binding::timer`]: a timer parks its callback in the runtime's
+//! timer table, which the event loop waits on.
 
-pub mod microtask;
-pub mod text_encoder;
-pub mod timeout;
+mod text_encoder;
+use crate::js::binding::set_function_to;
+use crate::js::err::JsError;
+use crate::js::state;
+use rquickjs::Ctx;
+use rquickjs::Function;
+use rquickjs::Object;
+use rquickjs::Result as JsResult;
+use rquickjs::Value;
 
-#[cfg(test)]
-mod microtask_tests;
 #[cfg(test)]
 mod text_encoder_tests;
-#[cfg(test)]
-mod timeout_tests;
+
+/// `queueMicrotask(callback)`.
+///
+/// `Function::defer` is exactly this: it pushes the call onto QuickJS's job
+/// queue, which is the microtask queue.
+pub fn queue_microtask<'js>(
+  _ctx: Ctx<'js>,
+  callback: Function<'js>,
+) -> JsResult<()> {
+  callback.defer(())
+}
+
+/// `reportError(exception)`.
+///
+/// There is no rejection tracker in play here — this is the explicit path
+/// `00__web.min.js` uses when a callback throws. The error is shown the way
+/// every other uncaught error is, see [`JsError::from_exception`].
+pub fn report_error<'js>(ctx: Ctx<'js>, error: Value<'js>) -> JsResult<()> {
+  let state = state(&ctx)?;
+  let error = JsError::from_js_value(&ctx, error);
+  crate::js::err::report_js_error(&state.borrow().editor, error);
+  Ok(())
+}
+
+/// Installs the web globals that do not need the event loop.
+pub fn install<'js>(ctx: &Ctx<'js>, internal: &Object<'js>) -> JsResult<()> {
+  text_encoder::install(ctx, internal)?;
+  set_function_to(ctx, internal, "global_queue_microtask", queue_microtask)?;
+  set_function_to(ctx, internal, "global_report_error", report_error)?;
+  Ok(())
+}

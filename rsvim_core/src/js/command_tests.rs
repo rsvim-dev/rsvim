@@ -1,4 +1,3 @@
-// use super::command::*;
 use crate::cli::CliOptions;
 use crate::prelude::*;
 use crate::state::ops::CursorInsertPayload;
@@ -8,7 +7,6 @@ use crate::tests::log::init as test_log_init;
 use assert_fs::prelude::FileTouch;
 use assert_fs::prelude::FileWriteStr;
 use compact_str::ToCompactString;
-use std::time::Duration;
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
@@ -32,17 +30,17 @@ async fn test_js_echo1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), "")]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+    .run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
   // After running
   {
-    let mut contents = lock!(event_loop.cmdline_text);
+    let mut contents = lock!(event_loop.editor.cmdline_text);
     let n = contents.message_history().len();
     assert_eq!(n, 1);
 
@@ -73,17 +71,17 @@ async fn test_js_throw1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
   // After running
   {
-    let mut contents = lock!(event_loop.cmdline_text);
+    let mut contents = lock!(event_loop.editor.cmdline_text);
     let n = contents.message_history().len();
     assert_eq!(n, 1);
     let actual = contents.message_history_mut().pop();
@@ -113,17 +111,17 @@ async fn test_js_invalid1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_events(MockEventReader::new(mocked_events))
+    .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
   // After running
   {
-    let mut contents = lock!(event_loop.cmdline_text);
+    let mut contents = lock!(event_loop.editor.cmdline_text);
     let n = contents.message_history().len();
     assert_eq!(n, 1);
     let actual = contents.message_history_mut().pop();
@@ -171,20 +169,21 @@ cmd.create("write", write, {}, {alias: "w"});
   // Prepare $RSVIM_CONFIG/rsvim.js
   let tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
-  let buf_file = tp.xdg_data_home.join("test.txt");
+  let buf_file = tp.join("test.txt");
   let cli_opts = CliOptions::new(false, vec![buf_file]);
 
-  let mut event_loop = make_event_loop(terminal_cols, terminal_rows, cli_opts);
+  let mut event_loop =
+    make_event_loop(terminal_cols, terminal_rows, cli_opts, &tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+    .run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
   // After running
   {
-    let mut contents = lock!(event_loop.cmdline_text);
+    let mut contents = lock!(event_loop.editor.cmdline_text);
     let n = contents.message_history().len();
     assert_eq!(n, 1);
 
@@ -233,20 +232,21 @@ cmd.create("write", write, {}, {alias: "w"});
   // Prepare $RSVIM_CONFIG/rsvim.js
   let tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
-  let buf_file = tp.xdg_data_home.join("test.txt");
+  let buf_file = tp.join("test.txt");
   let cli_opts = CliOptions::new(false, vec![buf_file]);
 
-  let mut event_loop = make_event_loop(terminal_cols, terminal_rows, cli_opts);
+  let mut event_loop =
+    make_event_loop(terminal_cols, terminal_rows, cli_opts, &tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+    .run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
   // After running
   {
-    let mut contents = lock!(event_loop.cmdline_text);
+    let mut contents = lock!(event_loop.editor.cmdline_text);
     let n = contents.message_history().len();
     assert_eq!(n, 1);
 
@@ -295,17 +295,17 @@ cmd.create("write", write, {}, {alias: "w"});
   // Prepare $RSVIM_CONFIG/rsvim.js
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+    .run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
   // After running
   {
-    let mut contents = lock!(event_loop.cmdline_text);
+    let mut contents = lock!(event_loop.editor.cmdline_text);
     let n = contents.message_history().len();
     assert_eq!(n, 1);
 
@@ -364,17 +364,18 @@ cmd.create("msg", msg);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let cli_opts = CliOptions::empty();
-  let mut event_loop = make_event_loop(terminal_cols, terminal_rows, cli_opts);
+  let mut event_loop =
+    make_event_loop(terminal_cols, terminal_rows, cli_opts, &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
-    .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+    .run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
   // After running
   {
-    let mut contents = lock!(event_loop.cmdline_text);
+    let mut contents = lock!(event_loop.editor.cmdline_text);
     let n = contents.message_history().len();
     assert_eq!(n, 1);
 

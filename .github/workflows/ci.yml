@@ -18,9 +18,6 @@ env:
   RUSTDOCFLAGS: "-Dwarnings"
   RSVIM_LOG: "trace"
   RUST_BACKTRACE: "full"
-  # The justfile enables sccache by default, but CI uses rust-cache instead of
-  # sccache. Cargo treats an empty RUSTC_WRAPPER as unset.
-  RUSTC_WRAPPER: ""
   # RUSTC_LOG: "rustc_codegen_ssa::back::link=info"
 jobs:
   check:
@@ -74,8 +71,7 @@ jobs:
           toolchain: ${{ matrix.toolchain }}
           components: clippy
       - name: Clippy
-        # disable sccache
-        run: just RUSTC_WRAPPER="" clippy
+        run: just clippy
   unit_test:
     name: Unit Test
     strategy:
@@ -144,7 +140,5 @@ jobs:
         with:
           components: clippy
       - uses: actions/checkout@v7
-      - name: Build (--no-default-features)
-        run: cargo build --no-default-features ${{ matrix.profile }}
       - name: Build
         run: cargo build ${{ matrix.profile }}

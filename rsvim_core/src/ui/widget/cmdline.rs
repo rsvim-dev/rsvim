@@ -3,10 +3,6 @@
 pub mod indicator;
 pub mod input;
 pub mod message;
-
-#[cfg(test)]
-pub mod indicator_tests;
-
 use crate::cmdltext::CmdlineTextWk;
 use crate::prelude::*;
 use crate::ui::tree::*;
@@ -17,6 +13,9 @@ use crate::ui::viewport::ViewportArc;
 use crate::ui::widget::Widgetable;
 use crate::ui::widget::window::opt::WindowOptions;
 use crate::ui::widget::window::opt::WindowOptionsBuilder;
+
+#[cfg(test)]
+pub mod indicator_tests;
 
 #[derive(Debug, Clone, rsvim_macro::Inodify)]
 /// The Vim command-line.

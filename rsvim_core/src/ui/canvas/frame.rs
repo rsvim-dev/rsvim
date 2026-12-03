@@ -2,21 +2,19 @@
 
 pub mod cell;
 pub mod cursor;
-
-#[cfg(test)]
-mod cell_tests;
-#[cfg(test)]
-mod cursor_tests;
-
 use crate::prelude::*;
 use crate::ui::canvas::internal::iframe::Iframe;
 use cell::Cell;
+#[cfg(test)]
+use compact_str::CompactString;
 use cursor::Cursor;
 use roaring::RoaringBitmap;
 use std::ops::Range;
 
 #[cfg(test)]
-use compact_str::CompactString;
+mod cell_tests;
+#[cfg(test)]
+mod cursor_tests;
 
 #[derive(Debug, Clone)]
 /// Logical frame for the canvas.

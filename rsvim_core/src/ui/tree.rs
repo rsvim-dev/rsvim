@@ -1,7 +1,6 @@
 //! The widget tree that manages all the widget components.
 
 pub mod internal;
-
 use crate::buf::BufferWk;
 use crate::cmdltext::CmdlineTextWk;
 use crate::prelude::*;

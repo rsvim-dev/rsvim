@@ -1,6 +1,7 @@
 //! Tree-sitter based syntax engine.
 
 use crate::buf::Buffer;
+use crate::evloop::path_cfg::PathConfig;
 use crate::prelude::*;
 use compact_str::CompactString;
 use compact_str::ToCompactString;
@@ -284,22 +285,11 @@ pub struct SyntaxLoadGrammarRequest {
 }
 
 impl SyntaxLoader {
-  #[cfg(test)]
-  pub fn new() -> Self {
-    let loader = Loader::new().unwrap();
-    Self {
-      loader: Mutex::new(loader),
-    }
-  }
-
-  #[cfg(not(test))]
-  pub fn new() -> Self {
-    use crate::cfg::path_cfg::PATH_CONFIG;
-
+  pub fn new(path_config: &PathConfig) -> Self {
     let parser_lib_path =
-      PATH_CONFIG.config_home().join(".tree-sitter-parsers");
+      path_config.config_home().join(".tree-sitter-parsers");
     Self {
-      loader: Mutex::new(Loader::with_parser_lib_path(parser_lib_path.clone())),
+      loader: Mutex::new(Loader::with_parser_lib_path(parser_lib_path)),
     }
   }
 
@@ -766,9 +756,9 @@ static TEST_GRAMMARS: std::sync::LazyLock<
 
 // Language ID and file extensions {
 impl SyntaxManager {
-  fn _new() -> Self {
+  fn _new(path_config: &PathConfig) -> Self {
     Self {
-      loader: SyntaxLoader::to_arc(SyntaxLoader::new()),
+      loader: SyntaxLoader::to_arc(SyntaxLoader::new(path_config)),
       grammars: FoldMap::new(),
       metadatas: FoldMap::new(),
       ftypes2names: FoldMap::new(),
@@ -776,13 +766,13 @@ impl SyntaxManager {
   }
 
   #[cfg(not(test))]
-  pub fn new() -> Self {
-    Self::_new()
+  pub fn new(path_config: &PathConfig) -> Self {
+    Self::_new(path_config)
   }
 
   #[cfg(test)]
-  pub fn new() -> Self {
-    let mut it = Self::_new();
+  pub fn new(path_config: &PathConfig) -> Self {
+    let mut it = Self::_new(path_config);
 
     for grammar in TEST_GRAMMARS.iter() {
       it.insert_grammar(grammar.0.clone(), grammar.1.clone());
