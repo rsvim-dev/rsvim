@@ -122,7 +122,7 @@ async fn test_queue_microtask1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -166,7 +166,7 @@ async fn test_queue_microtask2() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -207,7 +207,7 @@ async fn test_queue_microtask_failed3() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -250,7 +250,7 @@ async fn test_queue_microtask_failed4() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -289,7 +289,7 @@ async fn test_report_error1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -330,7 +330,7 @@ async fn test_report_error2() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop

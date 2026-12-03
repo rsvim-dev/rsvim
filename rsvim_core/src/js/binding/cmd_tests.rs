@@ -26,7 +26,7 @@ async fn test_echo1_should_panic_with_missing_param() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   // Before running
   {
@@ -72,7 +72,7 @@ async fn test_echo2_should_panic_with_null_param() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   // Before running
   {
@@ -118,7 +118,7 @@ async fn test_echo3() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   // Before running
   {
@@ -171,7 +171,7 @@ async fn test_echo4() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   // Before running
   {
@@ -227,7 +227,7 @@ cmd.echo(`Previous command:${prev}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -286,7 +286,7 @@ setTimeout(() => {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -358,7 +358,7 @@ setTimeout(() => {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -427,7 +427,7 @@ setTimeout(() => {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -497,7 +497,7 @@ setTimeout(() => {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -561,7 +561,7 @@ cmd.list().forEach((name) => {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -623,7 +623,7 @@ cmd.echo(`name:${def.name}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -685,7 +685,7 @@ cmd.echo(`name:${def}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -747,7 +747,7 @@ cmd.echo(prev.name);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -796,7 +796,7 @@ cmd.echo(`${prev}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -853,7 +853,7 @@ cmd.echo(`Previous command:${prev}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -900,7 +900,7 @@ cmd.echo(`Previous command:${prev}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -947,7 +947,7 @@ cmd.echo(`Previous command:${prev}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -994,7 +994,7 @@ cmd.echo(`Previous command:${prev}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -1043,7 +1043,7 @@ cmd.echo(`Previous command:${prev}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -1093,7 +1093,7 @@ cmd.echo(`Previous command:${prev}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -1142,7 +1142,7 @@ cmd.echo(`Previous command:${prev}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -1191,7 +1191,7 @@ cmd.echo(`Previous command:${prev}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -1240,7 +1240,7 @@ cmd.echo(`Previous command:${prev}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -1290,7 +1290,7 @@ cmd.echo(`Previous command:${prev}`);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop

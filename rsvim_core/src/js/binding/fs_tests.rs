@@ -44,7 +44,7 @@ async fn test_open_close1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -92,7 +92,7 @@ async fn test_open_close2() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -141,7 +141,7 @@ async fn test_open_close3() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -191,7 +191,7 @@ async fn test_open_close4() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -239,7 +239,7 @@ try {{
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -292,7 +292,7 @@ try {{
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -350,7 +350,7 @@ async fn test_read_write1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -405,7 +405,7 @@ async fn test_read_write2() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -458,7 +458,7 @@ async fn test_read_write3() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -515,7 +515,7 @@ async fn test_read_write4() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -570,7 +570,7 @@ async fn test_read_file1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -623,7 +623,7 @@ async fn test_read_file2() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -675,7 +675,7 @@ async fn test_read_text_file1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -723,7 +723,7 @@ async fn test_read_text_file2() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -773,7 +773,7 @@ async fn test_fs_stat1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -827,7 +827,7 @@ async fn test_fs_stat2() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.initialize()?;
   event_loop
@@ -884,7 +884,7 @@ async fn test_fs_stat3() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -952,7 +952,7 @@ async fn test_fs_symlink1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -1019,7 +1019,7 @@ async fn test_fs_symlink2() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -1078,7 +1078,7 @@ async fn test_fs_symlink3() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.initialize()?;
   event_loop
@@ -1144,7 +1144,7 @@ async fn test_fs_link1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -1197,7 +1197,7 @@ async fn test_fs_mkdir1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -1244,7 +1244,7 @@ async fn test_fs_mkdir2() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -1358,7 +1358,7 @@ async fn test_read_dir1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -1415,7 +1415,7 @@ async fn test_read_dir2() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop

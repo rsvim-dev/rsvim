@@ -41,7 +41,7 @@ mod tests_current1 {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     event_loop.init()?;
     event_loop
@@ -110,6 +110,7 @@ mod tests_current1 {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("README.md").to_path_buf()]),
+      &_tp,
     );
 
     event_loop.init()?;
@@ -178,6 +179,7 @@ mod tests_current1 {
         terminal_cols,
         terminal_rows,
         CliOptions::new(false, vec![f1.to_path_buf()]),
+        &_tp,
       );
 
       event_loop.init()?;
@@ -208,6 +210,7 @@ mod tests_current1 {
         terminal_cols,
         terminal_rows,
         CliOptions::new(false, vec![f1.to_path_buf()]),
+        &_tp,
       );
 
       event_loop.init()?;

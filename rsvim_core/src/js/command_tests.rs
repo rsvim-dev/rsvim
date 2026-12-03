@@ -30,7 +30,7 @@ async fn test_js_echo1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), "")]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -71,7 +71,7 @@ async fn test_js_throw1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -111,7 +111,7 @@ async fn test_js_invalid1() -> IoResult<()> {
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -169,10 +169,11 @@ cmd.create("write", write, {}, {alias: "w"});
   // Prepare $RSVIM_CONFIG/rsvim.js
   let tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
-  let buf_file = tp.xdg_data_home.join("test.txt");
+  let buf_file = tp.join("test.txt");
   let cli_opts = CliOptions::new(false, vec![buf_file]);
 
-  let mut event_loop = make_event_loop(terminal_cols, terminal_rows, cli_opts);
+  let mut event_loop =
+    make_event_loop(terminal_cols, terminal_rows, cli_opts, &tp);
 
   event_loop.init()?;
   event_loop
@@ -231,10 +232,11 @@ cmd.create("write", write, {}, {alias: "w"});
   // Prepare $RSVIM_CONFIG/rsvim.js
   let tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
-  let buf_file = tp.xdg_data_home.join("test.txt");
+  let buf_file = tp.join("test.txt");
   let cli_opts = CliOptions::new(false, vec![buf_file]);
 
-  let mut event_loop = make_event_loop(terminal_cols, terminal_rows, cli_opts);
+  let mut event_loop =
+    make_event_loop(terminal_cols, terminal_rows, cli_opts, &tp);
 
   event_loop.init()?;
   event_loop
@@ -293,7 +295,7 @@ cmd.create("write", write, {}, {alias: "w"});
   // Prepare $RSVIM_CONFIG/rsvim.js
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
   let mut event_loop =
-    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
   event_loop.init()?;
   event_loop
@@ -362,7 +364,8 @@ cmd.create("msg", msg);
   let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
 
   let cli_opts = CliOptions::empty();
-  let mut event_loop = make_event_loop(terminal_cols, terminal_rows, cli_opts);
+  let mut event_loop =
+    make_event_loop(terminal_cols, terminal_rows, cli_opts, &_tp);
 
   event_loop.init()?;
   event_loop

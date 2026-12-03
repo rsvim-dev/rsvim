@@ -135,6 +135,7 @@ mod tests_buffer_editing {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("err1.rs").to_path_buf()]),
+      &_tp,
     );
 
     event_loop.init()?;
@@ -224,6 +225,7 @@ mod tests_buffer_editing {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("err2.rs").to_path_buf()]),
+      &_tp,
     );
 
     event_loop.init()?;
@@ -305,6 +307,7 @@ mod tests_buffer_editing {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("ok1.rs").to_path_buf()]),
+      &_tp,
     );
 
     event_loop.init()?;
@@ -445,6 +448,7 @@ mod tests_buffer_editing {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("ok2.rs").to_path_buf()]),
+      &_tp,
     );
 
     event_loop.init()?;
@@ -537,6 +541,7 @@ mod tests_buffer_editing {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("ok3.rs").to_path_buf()]),
+      &_tp,
     );
 
     event_loop.init()?;
@@ -629,6 +634,7 @@ mod tests_buffer_editing {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("err3.rs").to_path_buf()]),
+      &_tp,
     );
 
     event_loop.init()?;
@@ -817,6 +823,7 @@ fn main() {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
+      &_tp,
     );
 
     event_loop.init()?;
@@ -962,6 +969,7 @@ Licensed under [Vim License](https://github.com/rsvim/rsvim/blob/main/LICENSE.tx
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
+      &_tp,
     );
 
     event_loop.init()?;
@@ -1056,6 +1064,7 @@ Licensed under [Vim License](https://github.com/rsvim/rsvim/blob/main/LICENSE.tx
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
+      &_tp,
     );
 
     event_loop.init()?;
@@ -1108,6 +1117,7 @@ fn main() {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
+      &_tp,
     );
 
     event_loop.init()?;
@@ -1161,6 +1171,7 @@ int main() {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![tmpfile.path().to_path_buf()]),
+      &_tp,
     );
 
     event_loop.init()?;
@@ -1192,9 +1203,9 @@ mod tests_grammar_loader {
     let grammar_path = Path::new(grammar_path);
     // Compile into a temporary parser directory: the real config home belongs
     // to the user.
-    let _tp = TempConfigDir::create();
+    let _tp = assert_fs::TempDir::new().unwrap();
     let syntax_manager =
-      SyntaxManager::to_arc(SyntaxManager::new(&_tp.path_config()));
+      SyntaxManager::to_arc(SyntaxManager::new(&make_path_config(&_tp)));
     let req = SyntaxLoadGrammarRequest {
       grammar_path: grammar_path.to_path_buf(),
     };
@@ -1255,8 +1266,8 @@ mod tests_grammar_loader {
 
     let grammar_path = assert_fs::TempDir::new().unwrap();
 
-    let _tp = TempConfigDir::create();
-    let syntax_loader = SyntaxLoader::new(&_tp.path_config());
+    let _tp = assert_fs::TempDir::new().unwrap();
+    let syntax_loader = SyntaxLoader::new(&make_path_config(&_tp));
     let opts = SyntaxLoadGrammarRequest {
       grammar_path: grammar_path.to_path_buf(),
     };
@@ -1287,8 +1298,8 @@ mod tests_grammar_loader {
   "word": "identifier"
 }"###).unwrap();
 
-    let _tp = TempConfigDir::create();
-    let syntax_loader = SyntaxLoader::new(&_tp.path_config());
+    let _tp = assert_fs::TempDir::new().unwrap();
+    let syntax_loader = SyntaxLoader::new(&make_path_config(&_tp));
     let opts = SyntaxLoadGrammarRequest {
       grammar_path: grammar_path.to_path_buf(),
     };
