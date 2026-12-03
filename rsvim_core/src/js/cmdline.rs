@@ -21,7 +21,7 @@ pub fn send_cmdline_message(editor: &Editor, payload: String) {
   } else {
     // If `command_line` widget does not exist, it means the TUI is not
     // initialized yet. All we can do is store the message in the history; the
-    // event loop flushes the history into the TUI once the widgets exist.
+    // event loop shows the last one once the widgets exist.
     cmdline_text.message_history_mut().push_overwrite(payload);
   }
 }

@@ -1,13 +1,12 @@
 //! Conversions between Rust and javascript values.
 //!
-//! Most of the v8 `converter.rs` (510 lines) has no counterpart here: `rquickjs`
-//! already implements `IntoJs` / `FromJs` for `String`, the numeric types,
-//! `bool`, `Option<T>`, `Vec<T>` and the object/array/`ArrayBuffer` handles. What
-//! is left is the handful of rsvim types that need a decision about how they
-//! cross the boundary.
+//! `rquickjs` already implements `IntoJs` / `FromJs` for `String`, the numeric
+//! types, `bool`, `Option<T>`, `Vec<T>` and the object/array/`ArrayBuffer`
+//! handles. What is left is the handful of rsvim types that need a decision
+//! about how they cross the boundary.
 //!
 //! rsvim's own string type is `CompactString`, which is a foreign type, so the
-//! orpan rule forbids `impl IntoJs for CompactString` here. Plain functions do
+//! orphan rule forbids `impl IntoJs for CompactString` here. Plain functions do
 //! the job instead, and the bindings are expected to declare `String` /
 //! `Coerced<String>` parameters and convert at the call site.
 
@@ -18,11 +17,11 @@ use rquickjs::FromJs;
 use rquickjs::Result as JsResult;
 use rquickjs::Value;
 
-/// Borrows the bytes of an `ArrayBuffer` as a `Vec<u8>`.
+/// Copies the bytes of an `ArrayBuffer` into a `Vec<u8>`.
 ///
-/// This copies. `ArrayBuffer::as_bytes` hands out a borrowed slice, but the
-/// bytes are about to be handed to a background task that will outlive the
-/// scope, so the copy is mandatory rather than wasteful.
+/// `ArrayBuffer::as_bytes` hands out a borrowed slice, but `fs.write` hands
+/// the bytes to a background task that outlives the scope, so it needs an
+/// owned copy.
 pub fn array_buffer_to_vec<'js>(
   ctx: &Ctx<'js>,
   value: Value<'js>,

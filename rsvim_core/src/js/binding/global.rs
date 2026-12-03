@@ -2,9 +2,9 @@
 //! need the event loop.
 //!
 //! `TextEncoder`/`TextDecoder` live in the `text_encoder` submodule. The
-//! timer half of the web globals (`setTimeout`/`setInterval`) belongs to the
-//! async step: a timer has to park a callback and come back to it later, which
-//! needs the completion channel that step introduces.
+//! timer half of the web globals (`setTimeout`/`setInterval`) lives in
+//! [`crate::js::binding::timer`]: a timer parks its callback in the runtime's
+//! timer table, which the event loop waits on.
 
 mod text_encoder;
 use crate::js::binding::set_function_to;
@@ -22,8 +22,7 @@ mod text_encoder_tests;
 /// `queueMicrotask(callback)`.
 ///
 /// `Function::defer` is exactly this: it pushes the call onto QuickJS's job
-/// queue, which is the microtask queue. v8 needed the context's
-/// `MicrotaskQueue` handle instead.
+/// queue, which is the microtask queue.
 pub fn queue_microtask<'js>(
   _ctx: Ctx<'js>,
   callback: Function<'js>,

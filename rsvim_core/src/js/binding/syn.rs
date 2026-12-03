@@ -21,10 +21,9 @@ use rquickjs::function::Opt;
 
 /// Builds the javascript object `getParserMetadata` hands back.
 ///
-/// The v8 backend gets this for free from `#[derive(ToV8)]`, which turns every
-/// field into a lowerCamelCase property. `rquickjs` has no such derive for an
-/// arbitrary struct, and the field set is small enough that spelling it out is
-/// cheaper than a macro.
+/// Every field becomes a lowerCamelCase property (`fileTypes`, ...), the shape
+/// `syn.ParserMetadata` in `types/syn.d.ts` declares. The field set is small
+/// enough that spelling it out is cheaper than a macro.
 fn metadata_to_object<'js>(
   ctx: &Ctx<'js>,
   metadata: &crate::syntax::SyntaxTreeSitterGrammarMetadata,
@@ -80,7 +79,8 @@ pub fn list_parsers<'js>(ctx: Ctx<'js>) -> JsResult<Vec<String>> {
 
 /// `syn.getParserMetadata(parserName)`.
 ///
-/// Returns `undefined` when the parser is unknown, matching the v8 backend.
+/// Returns `undefined` when the parser is unknown, as `types/syn.d.ts`
+/// declares (`syn.ParserMetadata | undefined`).
 pub fn get_parser_metadata<'js>(
   ctx: Ctx<'js>,
   parser_name: String,
@@ -96,9 +96,10 @@ pub fn get_parser_metadata<'js>(
 
 /// Reads `{grammarPath}` and absolutizes it.
 ///
-/// `syn.min.js` defaults the whole object, so a missing argument only happens
-/// for a caller that skips the wrapper; an empty path then fails to absolutize
-/// and surfaces as `TreeSitterParserNotFound`, which is the right error.
+/// `syn.min.js` asserts the object and its `grammarPath` string, so a missing
+/// argument only happens for a caller that skips the wrapper. The empty path
+/// then absolutizes to the current directory, where loading normally fails
+/// with `TreeSitterParserNotFound` (no `tree-sitter.json`).
 fn grammar_request<'js>(
   ctx: &Ctx<'js>,
   options: Option<Value<'js>>,
@@ -145,9 +146,10 @@ pub fn load_parser_sync<'js>(
 
 /// `syn.loadParser(options)` -> `Promise<string[]>`.
 ///
-/// The grammar load is already a coroutine (`syntax::async_load_syntax_grammar`),
-/// so unlike `fs.read` there is nothing to hand off to a blocking pool: the
-/// future runs straight inside the operation.
+/// The grammar load is a coroutine (`syntax::async_load_syntax_grammar`), so
+/// unlike `fs.read` it is not wrapped in `blocking`: the future runs straight
+/// inside the operation, though its `load_language_at_path` step still blocks a
+/// tokio worker.
 pub fn load_parser<'js>(
   ctx: Ctx<'js>,
   options: Opt<Value<'js>>,

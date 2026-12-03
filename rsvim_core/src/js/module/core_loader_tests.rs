@@ -36,9 +36,9 @@ fn every_core_module_parses() {
       let declared = CoreLoader
         .load(&ctx, name, None)
         .unwrap_or_else(|e| panic!("{name} failed to load: {e:?}"));
-      // `eval` returns before the module body runs, so a syntax error would
-      // have surfaced in `declare` already; driving the promise is what runs
-      // the top-level statements.
+      // A syntax error would have surfaced in `declare` already. A throw from
+      // the top-level statements does not fail `eval`, it rejects the returned
+      // promise, so finishing the promise is what reports it.
       let (_, promise) = declared.eval().unwrap();
       promise
         .finish::<()>()

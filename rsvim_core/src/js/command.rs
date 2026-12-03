@@ -28,9 +28,7 @@ const JS_COMMAND_NAME: &str = "js";
 
 /// A parsed `:Ex` command that is ready to run.
 ///
-/// This used to implement the v8 backend's `JsFuture` trait, because v8 needed
-/// a queue of pending callbacks that the tick drained. There is no queue now:
-/// the event loop calls [`CommandFuture::run`] directly, which enters the
+/// The event loop calls [`CommandFuture::run`] directly, which enters the
 /// javascript runtime.
 #[derive(Debug, Clone)]
 pub struct CommandFuture {
@@ -49,7 +47,7 @@ impl CommandFuture {
   ///
   /// The caller reports the error: a [`CommandFuture`] does not know the
   /// editor's message history, and threading it in would put an `Arc` chain
-  /// through a value that is built while parsing a keystroke.
+  /// through a value that [`CommandManager::parse`] builds for every request.
   ///
   /// An `async` callback that rejects does not surface here: its rejection is
   /// reported by the runtime once the job queue is drained, like any other
@@ -99,9 +97,9 @@ impl CommandFuture {
 impl CommandContext {
   /// Converts the context into the object a command callback receives.
   ///
-  /// The field names are lowerCamelCase for the same reason the v8 backend's
-  /// `ToV8` derive produced them: the javascript side reads
-  /// `ctx.currentBufferId` (see `rsvim_core/src/js/command/tests.rs`).
+  /// The field names are lowerCamelCase because that is how the javascript
+  /// side reads them, e.g. `ctx.currentBufferId` (see `CommandContext` in
+  /// `types/cmd.d.ts`).
   pub fn to_object<'js>(&self, ctx: &Ctx<'js>) -> Result<Object<'js>, JsError> {
     let build = || -> rquickjs::Result<Object<'js>> {
       let object = Object::new(ctx.clone())?;
@@ -180,11 +178,10 @@ impl CommandManager {
   /// Adds a new command to this [`CommandManager`].
   ///
   /// - Ok(None): the command does not exist yet.
-  /// - Ok(Some(def)): the command exists but will be replaced by the new
-  ///   definition, `def` is the old one. Note this could be dangerous to
-  ///   replace a command with a same name, unless the new definition has the
-  ///   `force` option.
-  /// - Err(_): the command conflicts with an existing one.
+  /// - Ok(Some(def)): the command exists and the new definition has the
+  ///   `force` option, so it replaces the old one, `def`.
+  /// - Err(_): the command name or alias conflicts with an existing one, and
+  ///   the new definition does not have the `force` option.
   pub fn insert(
     &mut self,
     name: CompactString,
@@ -225,7 +222,7 @@ impl CommandManager {
     self.commands.contains_key(&name.to_compact_string())
   }
 
-  /// Iterates all the commands.
+  /// Iterates all the command names.
   pub fn keys(&self) -> CommandManagerKeys<'_> {
     self.commands.keys()
   }
@@ -240,14 +237,14 @@ impl CommandManager {
     self.commands.iter()
   }
 
-  /// Iterates all the commands, but by key-value.
+  /// Gets the first command, by name order.
   pub fn first_key_value(
     &self,
   ) -> Option<(&CompactString, &CommandDefinitionRc)> {
     self.commands.first_key_value()
   }
 
-  /// Iterates all the commands.
+  /// Gets the last command, by name order.
   pub fn last_key_value(
     &self,
   ) -> Option<(&CompactString, &CommandDefinitionRc)> {

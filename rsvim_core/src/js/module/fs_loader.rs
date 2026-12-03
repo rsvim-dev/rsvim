@@ -24,7 +24,7 @@ fn is_json_import(path: &Path) -> bool {
     .unwrap_or(false)
 }
 
-/// Wraps JSON data into an ES module (using v8's built in objects).
+/// Wraps JSON data into an ES module (using the built-in `JSON.parse`).
 fn wrap_json(source: &str) -> String {
   format!("export default JSON.parse(`{source}`);")
 }
@@ -132,7 +132,7 @@ impl FsResolver {
 // then asks `FsLoader` for the source.
 //
 // Errors are reported as resolving/loading failures rather than thrown
-// exceptions, because that is what tells QuickJS' tuple dispatch to try the
+// exceptions, because that is what tells rquickjs' tuple dispatch to try the
 // next loader (see `rquickjs::loader`'s impl for tuples). A plain thrown
 // exception would end the search instead.
 
@@ -146,9 +146,8 @@ impl Resolver for FsResolver {
   ) -> JsResult<String> {
     // QuickJS hands the resolver the importing module's *file path* (the name
     // it knows the module by), while `oxc_resolver` resolves a specifier
-    // against a *directory*. The V8 backend did the same `maybe_parent` hop
-    // before resolving; dropping it made every relative import resolve
-    // against `<importer>.js/` and fail.
+    // against a *directory*. Without the `maybe_parent` hop every relative
+    // import would resolve against `<importer>.js/` and fail.
     let base = paths::maybe_parent(base).to_string_lossy().to_string();
     self
       .resolve_impl(&self.resolver, &base, name)
@@ -170,7 +169,7 @@ impl FsLoader {
     Self
   }
 
-  /// Load module source by its module path, it can be either a file path, or a directory path.
+  /// Load module source by its module path, which must be a file path.
   pub fn load(&self, specifier: &str) -> TheResult<ModuleSource> {
     // Load source.
     let path = Path::new(specifier);

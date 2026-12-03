@@ -1,9 +1,9 @@
 //! APIs for the `fs` module — the synchronous half.
 //!
-//! Every `*Sync` function plus `fs.close` and `fs.readDirClose`. The work itself
-//! is in [`crate::js::binding::fs::internal`]; what happens here is argument parsing, turning a
-//! `Resourcetable` error into a javascript exception, and boxing results into
-//! the shapes `fs.min.js` expects.
+//! Every `*Sync` function plus `fs.close` and `fs.readDirClose`. The work
+//! itself is in [`crate::js::binding::fs::internal`]; what happens here is
+//! argument parsing, turning a `TheErr` into a javascript exception, and boxing
+//! results into the shapes `fs.min.js` expects.
 //!
 //! The promise-returning counterparts are in [`super::fs_async`].
 

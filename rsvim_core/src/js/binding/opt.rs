@@ -1,13 +1,11 @@
 //! APIs for the `opt` module.
 //!
-//! Every function here is a plain getter or setter over `Editor` state, so the
-//! rquickjs shape is much smaller than the v8 one: no `ReturnValue`, no
-//! `FunctionCallbackArguments`, no `debug_assert!` on the argument count
-//! (`rquickjs` checks parameters against the signature before calling). A getter
-//! returns its value, a setter returns `()`.
+//! Every function here is a plain getter or setter over `Editor` state. A
+//! getter returns its value, a setter returns `()`; `rquickjs` checks
+//! parameters against the signature before calling.
 //!
-//! Arguments that v8 coerced with `to_integer` / `to_rust_string_lossy` are taken
-//! as `Coerced<T>`, which performs the same `JS_ToNumber` / `JS_ToString` step.
+//! Numeric and string arguments are taken as `Coerced<T>`, which performs the
+//! `JS_ToInt32` / `JS_ToString` step.
 
 use crate::buf::opt::FileEncodingOption;
 use crate::buf::opt::FileFormatOption;
@@ -21,7 +19,7 @@ use rquickjs::Exception;
 use rquickjs::Object;
 use rquickjs::Result as JsResult;
 
-/// `opt.getWrap()`.
+/// `opt.wrap` getter.
 pub fn get_wrap<'js>(ctx: Ctx<'js>) -> JsResult<bool> {
   let state = state(&ctx)?;
   let tree = state.borrow().editor.tree.clone();
@@ -31,7 +29,7 @@ pub fn get_wrap<'js>(ctx: Ctx<'js>) -> JsResult<bool> {
   Ok(value)
 }
 
-/// `opt.setWrap(value)`.
+/// `opt.wrap` setter.
 pub fn set_wrap<'js>(ctx: Ctx<'js>, value: bool) -> JsResult<()> {
   trace!("set_wrap: {:?}", value);
   let state = state(&ctx)?;
@@ -41,7 +39,7 @@ pub fn set_wrap<'js>(ctx: Ctx<'js>, value: bool) -> JsResult<()> {
   Ok(())
 }
 
-/// `opt.getLineBreak()`.
+/// `opt.lineBreak` getter.
 pub fn get_line_break<'js>(ctx: Ctx<'js>) -> JsResult<bool> {
   let state = state(&ctx)?;
   let tree = state.borrow().editor.tree.clone();
@@ -51,7 +49,7 @@ pub fn get_line_break<'js>(ctx: Ctx<'js>) -> JsResult<bool> {
   Ok(value)
 }
 
-/// `opt.setLineBreak(value)`.
+/// `opt.lineBreak` setter.
 pub fn set_line_break<'js>(ctx: Ctx<'js>, value: bool) -> JsResult<()> {
   trace!("set_line_break: {:?}", value);
   let state = state(&ctx)?;
@@ -61,7 +59,7 @@ pub fn set_line_break<'js>(ctx: Ctx<'js>, value: bool) -> JsResult<()> {
   Ok(())
 }
 
-/// `opt.getTabStop()`.
+/// `opt.tabStop` getter.
 pub fn get_tab_stop<'js>(ctx: Ctx<'js>) -> JsResult<u32> {
   let state = state(&ctx)?;
   let buffer_manager = state.borrow().editor.buffer_manager.clone();
@@ -71,7 +69,7 @@ pub fn get_tab_stop<'js>(ctx: Ctx<'js>) -> JsResult<u32> {
   Ok(value as u32)
 }
 
-/// `opt.setTabStop(value)`.
+/// `opt.tabStop` setter.
 pub fn set_tab_stop<'js>(ctx: Ctx<'js>, value: Coerced<i32>) -> JsResult<()> {
   let value = value.0;
   trace!("set_tab_stop: {:?}", value);
@@ -90,7 +88,7 @@ pub fn set_tab_stop<'js>(ctx: Ctx<'js>, value: Coerced<i32>) -> JsResult<()> {
   Ok(())
 }
 
-/// `opt.getExpandTab()`.
+/// `opt.expandTab` getter.
 pub fn get_expand_tab<'js>(ctx: Ctx<'js>) -> JsResult<bool> {
   let state = state(&ctx)?;
   let buffer_manager = state.borrow().editor.buffer_manager.clone();
@@ -100,7 +98,7 @@ pub fn get_expand_tab<'js>(ctx: Ctx<'js>) -> JsResult<bool> {
   Ok(value)
 }
 
-/// `opt.setExpandTab(value)`.
+/// `opt.expandTab` setter.
 pub fn set_expand_tab<'js>(ctx: Ctx<'js>, value: bool) -> JsResult<()> {
   trace!("set_expand_tab: {:?}", value);
   let state = state(&ctx)?;
@@ -112,7 +110,7 @@ pub fn set_expand_tab<'js>(ctx: Ctx<'js>, value: bool) -> JsResult<()> {
   Ok(())
 }
 
-/// `opt.getShiftWidth()`.
+/// `opt.shiftWidth` getter.
 pub fn get_shift_width<'js>(ctx: Ctx<'js>) -> JsResult<u32> {
   let state = state(&ctx)?;
   let buffer_manager = state.borrow().editor.buffer_manager.clone();
@@ -122,7 +120,7 @@ pub fn get_shift_width<'js>(ctx: Ctx<'js>) -> JsResult<u32> {
   Ok(value as u32)
 }
 
-/// `opt.setShiftWidth(value)`.
+/// `opt.shiftWidth` setter.
 pub fn set_shift_width<'js>(
   ctx: Ctx<'js>,
   value: Coerced<i32>,
@@ -144,7 +142,7 @@ pub fn set_shift_width<'js>(
   Ok(())
 }
 
-/// `opt.getFileEncoding()`.
+/// `opt.fileEncoding` getter.
 pub fn get_file_encoding<'js>(ctx: Ctx<'js>) -> JsResult<String> {
   let state = state(&ctx)?;
   let buffer_manager = state.borrow().editor.buffer_manager.clone();
@@ -154,12 +152,12 @@ pub fn get_file_encoding<'js>(ctx: Ctx<'js>) -> JsResult<String> {
   Ok(value.to_compact_string().to_string())
 }
 
-/// `opt.setFileEncoding(value)`.
+/// `opt.fileEncoding` setter.
 pub fn set_file_encoding<'js>(
   ctx: Ctx<'js>,
   value: Coerced<String>,
 ) -> JsResult<()> {
-  // v8 lowercased before matching, so the js side may pass any casing.
+  // Lowercase before matching, so the js side may pass any casing.
   let value = value.0.to_lowercase();
   trace!("set_file_encoding: {:?}", value);
   let value = FileEncodingOption::try_from(value.as_str()).map_err(|_| {
@@ -177,7 +175,7 @@ pub fn set_file_encoding<'js>(
   Ok(())
 }
 
-/// `opt.getFileFormat()`.
+/// `opt.fileFormat` getter.
 pub fn get_file_format<'js>(ctx: Ctx<'js>) -> JsResult<String> {
   let state = state(&ctx)?;
   let buffer_manager = state.borrow().editor.buffer_manager.clone();
@@ -187,7 +185,7 @@ pub fn get_file_format<'js>(ctx: Ctx<'js>) -> JsResult<String> {
   Ok(value.to_string())
 }
 
-/// `opt.setFileFormat(value)`.
+/// `opt.fileFormat` setter.
 pub fn set_file_format<'js>(
   ctx: Ctx<'js>,
   value: Coerced<String>,
@@ -209,7 +207,7 @@ pub fn set_file_format<'js>(
   Ok(())
 }
 
-/// `opt.getFixEndOfLine()`.
+/// `opt.fixEndOfLine` getter.
 pub fn get_fix_end_of_line<'js>(ctx: Ctx<'js>) -> JsResult<bool> {
   let state = state(&ctx)?;
   let buffer_manager = state.borrow().editor.buffer_manager.clone();
@@ -219,7 +217,7 @@ pub fn get_fix_end_of_line<'js>(ctx: Ctx<'js>) -> JsResult<bool> {
   Ok(value)
 }
 
-/// `opt.setFixEndOfLine(value)`.
+/// `opt.fixEndOfLine` setter.
 pub fn set_fix_end_of_line<'js>(ctx: Ctx<'js>, value: bool) -> JsResult<()> {
   trace!("set_fix_end_of_line: {:?}", value);
   let state = state(&ctx)?;
@@ -231,7 +229,7 @@ pub fn set_fix_end_of_line<'js>(ctx: Ctx<'js>, value: bool) -> JsResult<()> {
   Ok(())
 }
 
-/// `opt.getSyntaxParserLibPath()`.
+/// `opt.syntaxParserLibPath` getter.
 pub fn get_syntax_parser_lib_path<'js>(ctx: Ctx<'js>) -> JsResult<String> {
   let state = state(&ctx)?;
   let syntax_manager = state.borrow().editor.syntax_manager.clone();
@@ -245,7 +243,7 @@ pub fn get_syntax_parser_lib_path<'js>(ctx: Ctx<'js>) -> JsResult<String> {
   Ok(value)
 }
 
-/// `opt.setSyntaxParserLibPath(value)`.
+/// `opt.syntaxParserLibPath` setter.
 pub fn set_syntax_parser_lib_path<'js>(
   ctx: Ctx<'js>,
   value: Coerced<String>,

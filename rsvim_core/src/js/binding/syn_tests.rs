@@ -312,8 +312,8 @@ async fn load_parser_returns_a_thenable() {
 fn load_parser_sync_reports_an_empty_path() {
   test_log_init();
   with_state(|ctx, _state| {
-    // An empty path cannot be absolutized, so the binding has to surface the
-    // same `TreeSitterParserNotFound` the v8 backend throws.
+    // An empty path absolutizes to the current directory, which has no
+    // `tree-sitter.json`, so the binding surfaces `TreeSitterParserNotFound`.
     let message: String = ctx
       .eval(
         r#"
@@ -340,8 +340,8 @@ fn load_parser_sync_reports_an_empty_path() {
 fn load_parser_sync_accepts_a_missing_argument() {
   test_log_init();
   with_state(|ctx, _state| {
-    // `syn.min.js` defaults the options object, so both call shapes reach the
-    // binding; neither may blow up with a parameter-count error.
+    // `syn.min.js` asserts the options object, but a direct call may omit it;
+    // that must not blow up with a parameter-count error.
     let kind: String = ctx
       .eval(
         r#"

@@ -1,8 +1,7 @@
 //! `TextEncoder` and `TextDecoder` — the encoding half of the web globals.
 //!
-//! The timer half of the web globals (`setTimeout`/`setInterval`) belongs to the
-//! async step: a timer has to park a callback and come back to it later, which
-//! needs the completion channel that step introduces.
+//! The timer half of the web globals (`setTimeout`/`setInterval`) lives in
+//! [`crate::js::binding::timer`].
 
 use crate::js::binding::set_function_to;
 use crate::js::converter::array_buffer_to_vec;
@@ -26,7 +25,8 @@ use rquickjs::String as JsString;
 /// `TextEncoder.encode(string)`.
 ///
 /// Returns a `Uint8Array`, which javascript sees as an array of bytes — not an
-/// `ArrayBuffer`. `00__web.min.js` passes the result on to `fs.write` unchanged.
+/// `ArrayBuffer`. `00__web.min.js` returns it from `TextEncoder.encode`
+/// unchanged.
 pub fn encoding_encode<'js>(
   ctx: Ctx<'js>,
   payload: Coerced<String>,
@@ -55,7 +55,7 @@ pub fn encoding_encode_into<'js>(
   Ok(result)
 }
 
-/// `TextEncoder`'s `checkEncodingLabel` helper.
+/// `TextDecoder`'s encoding label check.
 pub fn encoding_check_encoding_label(
   _ctx: Ctx<'_>,
   label: Coerced<String>,
@@ -78,8 +78,8 @@ fn create_decoder(label: &str, ignore_bom: bool) -> JsResult<Decoder> {
   })
 }
 
-/// Shared body of the two decode entry points. Mirrors `decode_impl` in the v8
-/// backend: fatal decoders reject malformed input, lenient ones substitute.
+/// Shared body of the two decode entry points: fatal decoders reject malformed
+/// input, lenient ones substitute.
 fn decode<'js>(
   ctx: &Ctx<'js>,
   decoder: &mut Decoder,

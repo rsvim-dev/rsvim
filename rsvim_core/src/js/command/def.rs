@@ -11,9 +11,9 @@ use compact_str::CompactString;
 ///
 /// NOTE: a `Persistent` that outlives its runtime makes QuickJS abort the
 /// process on drop. The command manager lives in [`crate::evloop::Editor`],
-/// which the runtime does not own, so no field order can decide which drops
-/// first; `impl Drop for` [`crate::js::JsRuntime`] clears the manager before the
-/// runtime goes away.
+/// whose `Arc`s the runtime only shares, so no field order can decide which
+/// drops first; `impl Drop for` [`crate::js::JsRuntime`] clears the manager
+/// before the runtime goes away.
 #[derive(Clone)]
 pub struct CommandCallback(rquickjs::Persistent<rquickjs::Function<'static>>);
 

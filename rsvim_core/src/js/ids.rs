@@ -1,7 +1,7 @@
 //! Handles that name asynchronous work.
 //!
-//! The caller is handed an integer and the work is looked up by it in a table
-//! when it finishes.
+//! The caller is handed an integer: a [`TimerId`] keys the timer table, a
+//! [`TaskId`] names one `:Ex` command invocation.
 
 // Timer id, starts from 1.
 #[derive(

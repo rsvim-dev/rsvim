@@ -22,8 +22,8 @@ use rquickjs::Result as JsResult;
 
 /// `childProcess.wait()` -> `Promise<{success, code?, signal?}>`.
 ///
-/// The object mirrors the v8 backend's: `success` is always present, `code` and
-/// `signal` only when the platform reported them.
+/// `success` is always present, `code` and `signal` only when the platform
+/// reported them.
 pub fn wait_child<'js>(ctx: Ctx<'js>, rid: i32) -> JsResult<Promise<'js>> {
   let state = state(&ctx)?;
   let resource_table = state.borrow().editor.resource_table.clone();
