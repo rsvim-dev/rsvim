@@ -112,7 +112,7 @@ mod tests_wrap {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -162,7 +162,7 @@ mod tests_tab_stop {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -209,7 +209,7 @@ mod tests_tab_stop {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -256,7 +256,7 @@ mod tests_tab_stop {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -316,7 +316,7 @@ mod tests_file_encoding {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -370,7 +370,7 @@ mod tests_file_encoding {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -426,7 +426,7 @@ mod tests_file_format {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -477,7 +477,7 @@ mod tests_file_format {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -533,7 +533,7 @@ mod tests_fix_end_of_line {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -580,7 +580,7 @@ mod tests_fix_end_of_line {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -636,7 +636,7 @@ mod tests_expand_tab {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -683,7 +683,7 @@ mod tests_expand_tab {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -739,7 +739,7 @@ mod tests_shift_width {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -786,7 +786,7 @@ mod tests_shift_width {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -833,7 +833,7 @@ mod tests_shift_width {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
@@ -874,11 +874,6 @@ mod tests_shift_width {
 mod tests_syntax_parser_lib_path {
   use super::*;
 
-  /// Where the event loop looks for compiled parsers, by default.
-  fn expected_parser_lib_path(tp: &TempConfigDir) -> PathBuf {
-    tp.path_config().config_home().join(".tree-sitter-parsers")
-  }
-
   #[tokio::test]
   #[cfg_attr(miri, ignore)]
   async fn success1() -> IoResult<()> {
@@ -898,14 +893,21 @@ mod tests_syntax_parser_lib_path {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
       let syntax_manager = lock!(event_loop.editor.syntax_manager);
       let lib_path = syntax_manager.treesitter_parser_lib_path();
       info!("parser_lib_path:{:?}", lib_path);
-      assert_eq!(lib_path, expected_parser_lib_path(&_tp));
+      // By default the parsers live in the event loop's config home.
+      assert_eq!(
+        lib_path,
+        event_loop
+          .path_config
+          .config_home()
+          .join(".tree-sitter-parsers")
+      );
     }
 
     event_loop.init()?;
@@ -943,14 +945,21 @@ mod tests_syntax_parser_lib_path {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     // Before running
     {
       let syntax_manager = lock!(event_loop.editor.syntax_manager);
       let lib_path = syntax_manager.treesitter_parser_lib_path();
       info!("parser_lib_path:{:?}", lib_path);
-      assert_eq!(lib_path, expected_parser_lib_path(&_tp));
+      // By default the parsers live in the event loop's config home.
+      assert_eq!(
+        lib_path,
+        event_loop
+          .path_config
+          .config_home()
+          .join(".tree-sitter-parsers")
+      );
     }
 
     event_loop.init()?;

@@ -3,119 +3,76 @@ use crate::evloop::Evloop;
 use crate::evloop::path_cfg::PathConfig;
 use crate::prelude::*;
 use crate::state::ops::Operation;
+use assert_fs::TempDir;
 use assert_fs::prelude::*;
 use crossterm::event::Event;
 use futures::Stream;
 use futures::StreamExt;
-use std::cell::RefCell;
 use std::pin::Pin;
 use std::task::Context;
 use std::task::Poll;
-use std::thread_local;
 
-#[derive(Debug)]
-pub struct TempConfigDir {
-  pub home_dir: assert_fs::TempDir,
-  pub xdg_config_home: assert_fs::TempDir,
-  pub xdg_cache_home: assert_fs::TempDir,
-  pub xdg_data_home: assert_fs::TempDir,
-}
+// A test's filesystem is one temporary root; each base directory a
+// [`PathConfig`] is built from is a sub-directory of it.
+const HOME_DIR: &str = "home";
+const XDG_CONFIG_HOME: &str = "xdg_config_home";
+const XDG_CACHE_HOME: &str = "xdg_cache_home";
+const XDG_DATA_HOME: &str = "xdg_data_home";
 
-/// The base directories of a [`TempConfigDir`], i.e. the inputs of a
-/// [`PathConfig`].
-#[derive(Debug, Clone)]
-struct TempBaseDirs {
-  home_dir: PathBuf,
-  xdg_config_home: PathBuf,
-  xdg_cache_home: PathBuf,
-  xdg_data_home: PathBuf,
-}
-
-impl TempBaseDirs {
-  fn path_config(&self) -> PathConfig {
-    PathConfig::from_dirs(
-      self.xdg_config_home.clone(),
-      self.home_dir.clone(),
-      self.xdg_cache_home.clone(),
-      self.xdg_data_home.clone(),
-    )
-  }
-}
-
-thread_local! {
-  /// The base directories of the most recently created temp config, so
-  /// [`make_event_loop`] can build the event loop's path config without every
-  /// call site passing it through.
-  static TEMP_BASE_DIRS: RefCell<Option<TempBaseDirs>> = const { RefCell::new(None) };
-}
-
-impl TempConfigDir {
-  pub fn create() -> Self {
-    let temp_dirs = TempConfigDir {
-      home_dir: assert_fs::TempDir::new().unwrap(),
-      xdg_config_home: assert_fs::TempDir::new().unwrap(),
-      xdg_cache_home: assert_fs::TempDir::new().unwrap(),
-      xdg_data_home: assert_fs::TempDir::new().unwrap(),
-    };
-    TEMP_BASE_DIRS.with_borrow_mut(|p| *p = Some(temp_dirs.base_dirs()));
-    temp_dirs
-  }
-
-  fn base_dirs(&self) -> TempBaseDirs {
-    TempBaseDirs {
-      home_dir: self.home_dir.to_path_buf(),
-      xdg_config_home: self.xdg_config_home.to_path_buf(),
-      xdg_cache_home: self.xdg_cache_home.to_path_buf(),
-      xdg_data_home: self.xdg_data_home.to_path_buf(),
-    }
-  }
-
-  /// The path config these directories describe, *as of now*.
-  ///
-  /// It is recomputed on every call: which config home/entry wins depends on
-  /// which `rsvim.js` files exist, and tests create those after the
-  /// directories.
-  pub fn path_config(&self) -> PathConfig {
-    self.base_dirs().path_config()
-  }
-}
-
-pub fn make_configs(sources: Vec<(&Path, &str)>) -> TempConfigDir {
-  let tp = TempConfigDir::create();
+/// Writes `sources` into `$XDG_CONFIG_HOME/rsvim/` of a new temporary root,
+/// and returns the root.
+///
+/// The root is deleted when dropped, so keep it alive for the whole test.
+pub fn make_configs(sources: Vec<(&Path, &str)>) -> TempDir {
+  let root = TempDir::new().unwrap();
 
   for (path, src) in sources.iter() {
-    let path = tp.xdg_config_home.child("rsvim").child(path);
+    let path = root.child(XDG_CONFIG_HOME).child("rsvim").child(path);
     path.touch().unwrap();
     std::fs::write(path, src).unwrap();
   }
 
-  tp
+  root
 }
 
-pub fn make_home_configs(sources: Vec<(&Path, &str)>) -> TempConfigDir {
-  let tp = TempConfigDir::create();
+/// Writes `sources` into `$HOME/` of a new temporary root, and returns the
+/// root.
+///
+/// The root is deleted when dropped, so keep it alive for the whole test.
+pub fn make_home_configs(sources: Vec<(&Path, &str)>) -> TempDir {
+  let root = TempDir::new().unwrap();
 
   for (path, src) in sources.iter() {
-    let path = tp.home_dir.child(path);
+    let path = root.child(HOME_DIR).child(path);
     path.touch().unwrap();
     std::fs::write(path, src).unwrap();
   }
 
-  tp
+  root
 }
 
+/// Builds the mock path config of a temporary root.
+///
+/// Which config home/entry wins depends on which `rsvim.js` files exist, so
+/// build it after the config files are written.
+pub fn make_path_config(root: &Path) -> PathConfig {
+  PathConfig::from_dirs(
+    root.join(XDG_CONFIG_HOME),
+    root.join(HOME_DIR),
+    root.join(XDG_CACHE_HOME),
+    root.join(XDG_DATA_HOME),
+  )
+}
+
+/// Makes an event loop whose path config is mocked by the temporary `root`,
+/// see [`make_configs`] and [`make_home_configs`].
 pub fn make_event_loop(
   terminal_cols: u16,
   terminal_rows: u16,
   cli_opts: CliOptions,
+  root: &Path,
 ) -> Evloop {
-  // Resolved here, after the test wrote its config files, not when the
-  // directories were created.
-  let path_config = TEMP_BASE_DIRS.with_borrow(|p| {
-    p.as_ref()
-      .expect("TempConfigDir::create must run before make_event_loop")
-      .path_config()
-  });
+  let path_config = make_path_config(root);
   Evloop::new_mock(cli_opts, terminal_cols, terminal_rows, path_config).unwrap()
 }
 

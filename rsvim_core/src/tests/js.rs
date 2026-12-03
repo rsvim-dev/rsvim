@@ -68,7 +68,7 @@ pub struct TestJs {
   pub runtime: JsRuntime,
   /// The module loader reads the (temporary) config directories, so they have
   /// to exist for as long as the runtime does.
-  _config: crate::tests::evloop::TempConfigDir,
+  _config: assert_fs::TempDir,
   pub editor: Editor,
   pub jsrt_rx: UnboundedReceiver<JsMessage>,
   pub master_rx: UnboundedReceiver<MasterMessage>,
@@ -162,7 +162,7 @@ impl TestJs {
 /// Must be called from inside a tokio runtime if the test is going to spawn
 /// asynchronous operations.
 pub fn make_js_runtime() -> TestJs {
-  let config = crate::tests::evloop::TempConfigDir::create();
+  let config = assert_fs::TempDir::new().unwrap();
   let (master_tx, master_rx) = unbounded_channel();
   let (jsrt_tx, jsrt_rx) = unbounded_channel();
   let editor = make_editor();
@@ -171,7 +171,7 @@ pub fn make_js_runtime() -> TestJs {
     master_tx,
     jsrt_tx,
     editor.clone(),
-    &config.path_config(),
+    &crate::tests::evloop::make_path_config(&config),
     TaskTracker::new(),
     TaskTracker::new(),
   )

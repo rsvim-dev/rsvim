@@ -1103,7 +1103,7 @@ mod tests_buffer_editing {
     ];
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     event_loop.init()?;
     event_loop
@@ -1178,7 +1178,7 @@ mod tests_buffer_editing {
     ];
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
     event_loop.init()?;
     event_loop
