@@ -4,6 +4,7 @@ use crate::cfg::path_cfg::PATH_CONFIG;
 use crate::js::module::ModulePath;
 use crate::js::module::ModuleSource;
 use crate::prelude::*;
+use crate::util::paths;
 use oxc_resolver::ResolveOptions as OxcResolveOptions;
 use oxc_resolver::Resolver as OxcResolver;
 use rquickjs::Ctx;
@@ -161,8 +162,14 @@ impl Resolver for FsResolver {
     name: &str,
     _attributes: Option<ImportAttributes<'js>>,
   ) -> JsResult<String> {
+    // QuickJS hands the resolver the importing module's *file path* (the name
+    // it knows the module by), while `oxc_resolver` resolves a specifier
+    // against a *directory*. The V8 backend did the same `maybe_parent` hop
+    // before resolving; dropping it made every relative import resolve
+    // against `<importer>.js/` and fail.
+    let base = paths::maybe_parent(base).to_string_lossy().to_string();
     self
-      .resolve_impl(&self.resolver, base, name)
+      .resolve_impl(&self.resolver, &base, name)
       .map_err(|_| JsError::new_resolving(base, name))
   }
 }
