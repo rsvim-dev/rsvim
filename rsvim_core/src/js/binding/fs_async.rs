@@ -1,9 +1,10 @@
 //! APIs for the `fs` module — the promise-returning half.
 //!
 //! Every function here answers with a promise instead of a value, which is
-//! what `fs.min.js` awaits. The work itself is in [`crate::js::binding::fs::internal`]: either a
-//! `tokio::fs` coroutine (`fs_*_a`) or a blocking call (`fs_read_s`,
-//! `fs_write_s`) that has to run off the event loop thread.
+//! what `fs.min.js` awaits. The work itself is in
+//! [`crate::js::binding::fs::internal`]: either a `tokio::fs` coroutine
+//! (`fs_*_a`) or a blocking call (`fs_read_s`, `fs_write_s`, `fs_read_dir_s`,
+//! `fs_read_dir_next_s`) that has to run off the event loop thread.
 //!
 //! Each binding hands its work to [`spawn_op`]: the future runs as a plain tokio
 //! task and cannot capture a javascript value, and a `reply` closure builds the

@@ -1,14 +1,9 @@
-//! Engine-neutral `fs` primitives.
+//! `fs` primitives, as plain Rust.
 //!
-//! The `fs` binding is the largest of the five synchronous modules, and almost
-//! none of it is engine specific: opening a file, reading a directory entry or
-//! stat-ing a path is the same work whatever runs the javascript. What differs
-//! is only how a result is turned into a value and how a failure becomes an
-//! exception, which stays in each backend.
-//!
-//! Everything here is therefore plain Rust; the QuickJS bindings in
-//! [`crate::js::binding::fs`] and [`crate::js::binding::fs_async`] are the only
-//! callers, and they only translate values and errors.
+//! Opening a file, reading a directory entry or stat-ing a path needs no
+//! javascript value. The bindings in [`crate::js::binding::fs`] and
+//! [`crate::js::binding::fs_async`] are the only callers, and they only
+//! translate values and errors.
 
 use crate::js::resource::Resource;
 use crate::js::resource::ResourceId;
@@ -332,7 +327,7 @@ pub fn fs_read_s(
   }
 }
 
-/// `fs.readDirSync` body.
+/// `fs.readDirSync`/`fs.readDir` body.
 pub fn fs_read_dir_s(
   resource_table: ResourceTableArc,
   path: &Path,
@@ -347,7 +342,7 @@ pub fn fs_read_dir_s(
   }
 }
 
-/// `fs.readDirNextSync` body.
+/// `fs.readDirNextSync`/`fs.readDirNext` body.
 pub fn fs_read_dir_next_s(
   resource_table: ResourceTableArc,
   rid: ResourceId,
@@ -526,7 +521,7 @@ pub fn convert_metadata(meta: Metadata) -> FsMetadata {
   builder.build().unwrap()
 }
 
-/// Creates the directory a symlink points at.
+/// Creates a symlink; on unix `options` is ignored.
 #[cfg(target_family = "unix")]
 pub fn fs_symlink_s(
   oldpath: &Path,
@@ -595,8 +590,8 @@ pub async fn fs_symlink_a(
   }
   #[cfg(target_family = "windows")]
   {
-    // `tokio::fs::symlink*` picks the flavour from the target's metadata, which
-    // is exactly what the option means here.
+    // The flavour comes from `options`. `tokio::fs` has no junction, so
+    // `Junction` creates a directory symlink here.
     let result = match options {
       FsSymlinkOptions::File => tokio::fs::symlink_file(oldpath, newpath).await,
       FsSymlinkOptions::Dir | FsSymlinkOptions::Junction => {

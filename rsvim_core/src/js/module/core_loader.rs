@@ -1,9 +1,9 @@
-//! Module resolution and loading for the QuickJS-ng backend.
+//! Resolution and loading of the built-in `rsvim:*` modules.
 //!
-//! QuickJS walks the dependency graph itself: `Module::eval` calls back into the
-//! loader for every `import` it meets, so the whole `fetch_module_tree` /
-//! `ModuleMap` machinery the v8 backend needs has no counterpart here. All this
-//! needs to do is hand back source for the modules baked into the binary.
+//! QuickJS walks the dependency graph itself and calls back into the
+//! registered resolver and loader for every `import` it meets. All this needs
+//! to do is hand back source for the modules baked into the binary; files on
+//! disk are left to [`fs_loader`](crate::js::module::fs_loader).
 //!
 //! That source is [`CORE_MODULES`] below: the javascript modules are compiled
 //! by `tsc`, bundled by `rollup` (see `rollup.config.js`), minified by `terser`
@@ -56,9 +56,10 @@ pub static CORE_MODULES: LazyLock<FoldMap<&'static str, &'static str>> =
 
 /// Resolves the built-in `rsvim:*` modules.
 ///
-/// Everything else is passed through untouched so a later resolver in the tuple
-/// (a filesystem resolver, the import map) can claim it. Returning an error here
-/// would abort the chain instead of letting the next resolver try.
+/// Everything else is rejected with a resolving error, which makes the tuple
+/// impl fall through to the next resolver
+/// ([`FsResolver`](crate::js::module::FsResolver)). Any other error would abort
+/// the chain instead.
 pub struct CoreResolver;
 
 impl Resolver for CoreResolver {

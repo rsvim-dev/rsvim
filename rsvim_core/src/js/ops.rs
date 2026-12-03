@@ -8,14 +8,13 @@
 //! the promise from the main thread, through [`crate::js::JsRuntime::enter`].
 //!
 //! This is the shape Deno (`PromiseId` + `completed_ops`) and Dune (`JsFuture`)
-//! use, and it is what makes the three things that used to be easy to get wrong
+//! use, and it is what makes three things that are easy to get wrong
 //! impossible to forget:
 //!
 //! - the loop *sees* every completion, so it knows the editor may have changed;
 //! - every completion is its own javascript entry, so the microtask queue is
 //!   drained between two completions;
-//! - an in-flight operation is a table entry, so it can be counted, dropped and
-//!   (for the tokio side) aborted.
+//! - an in-flight operation is a table entry, so it can be counted and dropped.
 //!
 //! Everything javascript-shaped (`Persistent`, `Ctx`) stays on the main thread.
 //! Only the result of the work -- `T: Send` -- crosses.

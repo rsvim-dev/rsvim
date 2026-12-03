@@ -1,16 +1,16 @@
 //! JavaScript runtime.
 //!
-//! The engine is QuickJS-ng, driven through [`rquickjs`]. Everything the rest of
-//! the crate is allowed to touch is re-exported below, so [`crate::js::JsState`]
-//! resolves without naming the engine.
+//! The engine is QuickJS-ng, driven through [`rquickjs`]. The rest of the crate
+//! uses [`JsRuntime`], [`JsState`] and the submodules below without naming the
+//! engine.
 //!
 //! The engine is a *synchronous object*, [`JsRuntime`], and the event loop is the
 //! only scheduler:
 //!
 //! - Nothing runs javascript except [`JsRuntime::enter`]. It runs the call, drains
 //!   the microtask queue, reports unhandled rejections once, and marks the
-//!   editor dirty -- so the rules that used to be repeated at every call site
-//!   live in one function. In order: the call runs; the job queue (microtasks,
+//!   editor dirty -- so these rules live in one function instead of at every
+//!   call site. In order: the call runs; the job queue (microtasks,
 //!   promise reactions) is drained, so a callback's microtasks run before the
 //!   next callback starts -- two timers due at the same instant produce
 //!   `t1, m1, t2`, like Node, Deno and browsers; unhandled promise rejections
@@ -22,9 +22,8 @@
 //!   a message on the channel the editor already listens on, and the loop
 //!   settles the promise. See [`ops`].
 //! - Timers are a table the loop waits on, not futures. See [`timers`].
-//! - QuickJS walks a module graph itself: `Module::eval` calls back into the
-//!   [`module::core_loader`] for every `import`, so there is no `fetch_module_tree` /
-//!   `ModuleMap` machinery to maintain.
+//! - QuickJS walks a module graph itself: [`Module::evaluate`] calls back into
+//!   the resolvers and loaders in [`module`] for every `import`.
 //!
 //! The engine never schedules anything by itself. Asynchronous work is a tokio
 //! task that reports back through [`ops`], and timers live in a table the event
@@ -93,7 +92,7 @@ mod command_tests;
 #[cfg(test)]
 mod converter_tests;
 
-/// Get the bundled QuickJS-ng engine version string (e.g. `2024-01-13`).
+/// Get the bundled QuickJS-ng engine version string (e.g. `0.16.2`).
 pub fn quickjs_version() -> &'static str {
   unsafe {
     let ptr = rquickjs::qjs::JS_GetVersion();
@@ -162,7 +161,7 @@ pub fn set_state<'js>(ctx: &Ctx<'js>, state: JsStateRc) -> JsResult<()> {
   Ok(())
 }
 
-/// Lifts a `rquickjs` error into the crate's error type.
+/// Lifts a `rquickjs` error into an [`IoErr`].
 pub fn to_io_error(error: rquickjs::Error) -> IoErr {
   IoErr::other(error.to_string())
 }

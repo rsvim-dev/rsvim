@@ -2,7 +2,7 @@
 //!
 //! The synchronous half only: `exit`, plus `spawn` (which is synchronous on the
 //! Rust side — it only launches the child and hands back resource ids).
-//! `wait`/`text` are promise-returning and land with the async bindings.
+//! `wait`/`text` are promise-returning and live in [`super::process_async`].
 
 mod command;
 use crate::chan;
@@ -22,12 +22,13 @@ use rquickjs::Object;
 use rquickjs::Result as JsResult;
 use std::str::FromStr;
 
-/// Mirrors the v8 backend's `ProcessCommandOptions::from_v8`, but reads the
-/// object directly: `rquickjs` has no `#[derive(FromJs)]`, and the field set is
+/// Reads `ProcessCommandOptions` from the object by hand: the `rquickjs`
+/// `macro` feature (`#[derive(FromJs)]`) is not enabled, and the field set is
 /// small enough that an explicit reader stays readable.
 ///
-/// Every field is optional in javascript — `process.spawn("ls")` must work — so
-/// a missing property keeps the builder default instead of raising.
+/// Every field is optional in javascript — `new process.Command("ls").spawn()`
+/// must work — so a missing property keeps the builder default instead of
+/// raising.
 fn options_from_object(object: &Object<'_>) -> JsResult<ProcessCommandOptions> {
   let mut builder = ProcessCommandOptionsBuilder::default();
 
@@ -64,14 +65,13 @@ fn options_from_object(object: &Object<'_>) -> JsResult<ProcessCommandOptions> {
   Ok(builder.build().unwrap())
 }
 
-/// Unknown stdio names fall back to the builder default rather than panicking
-/// the way the v8 backend's `Stdio::from_str(..).unwrap()` does. A typo in a
-/// config file should not take the editor down.
+/// Unknown stdio names fall back to `Stdio::Null` rather than panicking. A typo
+/// in a config file should not take the editor down.
 fn parse_stdio(value: &str) -> Stdio {
   Stdio::from_str(value).unwrap_or(Stdio::Null)
 }
 
-/// `process.spawn(execPath, options)`.
+/// `process.Command.spawn()`.
 pub fn spawn_child<'js>(
   ctx: Ctx<'js>,
   exec_path: String,
@@ -111,9 +111,8 @@ pub fn spawn_child<'js>(
 
 /// Serialises `ProcessCommandOptions` back for the javascript side.
 ///
-/// The v8 backend derives `ToV8`, which lowercases the first letter of every
-/// field name; the same names are used here so `process.min.js` sees an
-/// identical shape.
+/// Property names are lowerCamelCase (`clearEnv`), the shape
+/// `process.CommandOptions` in `types/process.d.ts` declares.
 fn options_to_object<'js>(
   ctx: &Ctx<'js>,
   options: &ProcessCommandOptions,

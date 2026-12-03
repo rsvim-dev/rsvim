@@ -64,9 +64,9 @@ fn file_encoding_rejects_an_unknown_name() {
     let result = ctx.eval::<(), _>(
       "__InternalRsvimGlobalObject.opt_set_file_encoding('not-an-encoding')",
     );
-    // The v8 backend paniced here (`try_from(...).unwrap()`); the rqjs port
-    // reports a range error instead, which is strictly better than aborting
-    // the whole editor on a typo in a config file.
+    // This panicked (`try_from(...).unwrap()`) before the QuickJS migration;
+    // it now reports a range error instead, which is strictly better than
+    // aborting the whole editor on a typo in a config file.
     assert!(result.is_err());
   });
 }

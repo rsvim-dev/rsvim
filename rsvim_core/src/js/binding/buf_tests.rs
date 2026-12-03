@@ -245,8 +245,9 @@ mod tests_current1 {
 fn empty_editor_has_no_current_buffer() {
   test_log_init();
   with_state(|ctx, _state| {
-    // `make_editor` builds no window, so both calls report emptiness rather
-    // than raising. The js wrapper turns this into `undefined` / `[]`.
+    // `make_editor` builds no window and no buffer, so both calls report
+    // emptiness rather than raising: `undefined` / `[]`, which the js wrapper
+    // returns as is.
     let current: Option<i32> = ctx
       .eval("__InternalRsvimGlobalObject.buf_current()")
       .unwrap();
@@ -263,7 +264,7 @@ fn empty_editor_has_no_current_buffer() {
 fn write_sync_on_a_missing_buffer_is_a_javascript_error() {
   test_log_init();
   with_state(|ctx, _state| {
-    // Buffer ids start at 1, so 99 cannot exist in a fresh editor.
+    // `make_editor` builds no buffer, so 99 cannot exist in a fresh editor.
     let result =
       ctx.eval::<i32, _>("__InternalRsvimGlobalObject.buf_write_sync(99)");
     assert!(result.is_err());

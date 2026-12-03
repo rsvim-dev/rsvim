@@ -66,7 +66,7 @@ export function sayHello() {
 
   // Prepare $RSVIM_CONFIG:
   // - rsvim.js
-  // - core/tests/005_more_imports.js
+  // - core/tests/006_more_imports.js
   let _tp = make_configs(vec![
     (Path::new("rsvim.js"), ""),
     (Path::new("core/tests/006_more_imports.js"), src),
@@ -445,7 +445,7 @@ export function sayHello() {
 
   // Prepare $RSVIM_CONFIG:
   // - rsvim.js
-  // - core/tests/006_more_imports/index.js
+  // - core/006_more_imports/index.js
   let _tp = make_configs(vec![
     (Path::new("rsvim.js"), ""),
     (Path::new("core/006_more_imports/index.js"), src),
@@ -547,7 +547,7 @@ export function sayHello() {
 
   // Prepare $RSVIM_CONFIG:
   // - rsvim.js
-  // - core/tests/006_more_imports/index.js
+  // - core/006_more_imports/index.js
   let _tp = make_configs(vec![
     (Path::new("rsvim.js"), ""),
     (Path::new("core/006_more_imports/index.js"), src),
@@ -576,7 +576,7 @@ export function sayHello() {
 
   // Prepare $RSVIM_CONFIG:
   // - rsvim.js
-  // - core/tests/006_more_imports/index.js
+  // - core/006_more_imports/index.js
   let _tp = make_configs(vec![
     (Path::new("rsvim.js"), ""),
     (Path::new("core/006_more_imports/index.js"), src),
@@ -609,7 +609,7 @@ export function sayHello() {
 
   // Prepare $RSVIM_CONFIG:
   // - rsvim.js
-  // - core/tests/006_more_imports/index.js
+  // - core/006_more_imports/lib.js
   let _tp = make_configs(vec![
     (Path::new("rsvim.js"), ""),
     (Path::new("core/006_more_imports/lib.js"), src),
@@ -1071,8 +1071,8 @@ export function sayHello() {
 
   // Prepare $RSVIM_CONFIG:
   // - rsvim.js
-  // - node_modules/os/index.js
-  // - node_modules/os/package.json
+  // - node_modules/{os,fs,net,path}/index.js
+  // - node_modules/{os,fs,net,path}/package.json
   let _tp = make_configs(vec![
     (Path::new("rsvim.js"), ""),
     (Path::new("node_modules/os/index.js"), src),
@@ -1688,10 +1688,10 @@ export function echoD(value) {
 
     // Prepare $RSVIM_CONFIG:
     // |- rsvim.js
-    // |- b/index.js
+    // |- utils/index.js
+    // |- a/index.js
     // |- node_modules/
-    //    |- utils/index.js
-    //    |- a/index.js
+    //    |- b/index.js
     //
     let _tp =
       make_configs(vec![(p1, src1), (p2, src2), (p3, src3), (p4, src4)]);
@@ -2109,9 +2109,9 @@ export function echoA(value) {
     // Prepare $HOME:
     // |- .rsvim/
     //    |- rsvim.js
+    //    |- a/index.js
     //    |- util/index.js
     //    |- node_modules/
-    //       |- a/index.js
     //       |- b/index.js
     let _tp = make_home_configs(vec![
       (p1, src1),
@@ -2190,9 +2190,9 @@ export function echoA(value) {
     // Prepare $HOME:
     // |- .rsvim/
     //    |- rsvim.js
+    //    |- b/index.js
     //    |- node_modules/
     //       |- a/index.js
-    //       |- b/index.js
     //       |- util/index.js
     let _tp =
       make_home_configs(vec![(p1, src1), (p2, src2), (p3, src3), (p4, src4)]);
@@ -2269,9 +2269,9 @@ export function echoA(value) {
 }
     "#;
 
-    // Prepare $RSVIM_CONFIG:
-    // |- rsvim.js
-    // |- node_modules/
+    // Prepare $HOME:
+    // |- .rsvim.js
+    // |- .rsvim/
     //    |- utils/
     //       |- package.json
     //       |- lib/

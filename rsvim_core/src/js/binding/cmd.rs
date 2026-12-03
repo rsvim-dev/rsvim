@@ -24,10 +24,10 @@ use std::str::FromStr;
 /// `cmd.echo(message)`.
 ///
 /// The javascript wrapper in `rsvim_core/js/cmd.min.js` only checks that the
-/// argument is not nil, so `cmd.echo(1)` is legal and v8 turned it into `"1"`
-/// through `to_rust_string_lossy`. A plain `String` parameter would instead
-/// reject anything that is not already a string, which broke every caller that
-/// echoes a number, so the coercion is spelled out here.
+/// argument is not nil, so `cmd.echo(1)` is legal and prints `"1"`. A plain
+/// `String` parameter would reject anything that is not already a string and
+/// break every caller that echoes a number, so the coercion is spelled out
+/// here.
 pub fn echo<'js>(ctx: Ctx<'js>, message: Coerced<String>) -> JsResult<()> {
   let state = state(&ctx)?;
   send_cmdline_message(&state.borrow().editor, message.0);
@@ -92,9 +92,9 @@ fn options_from(value: Option<Value<'_>>) -> JsResult<CommandOptions> {
 
 /// `cmd.create(name, callback, attributes, options)`.
 ///
-/// Returns the definition that was replaced, or `undefined` — the same contract
-/// as v8's `cmd_create`, and the reason `cmd.min.js` can print
-/// `Previous command:${prev}`.
+/// Returns the definition that was replaced, or `undefined`, which `cmd.min.js`
+/// passes through as the `cmd.CommandDefinition | undefined` result that
+/// `types/cmd.d.ts` declares.
 pub fn create<'js>(
   ctx: Ctx<'js>,
   name: String,
@@ -157,8 +157,9 @@ pub fn remove<'js>(ctx: Ctx<'js>, name: String) -> JsResult<Value<'js>> {
   }
 }
 
-/// Serialises a definition the way `rsvim_macro::ToV8` does on the v8 side:
-/// one flat object, lowerCamelCase keys, no nesting beyond the two sub-objects.
+/// Serialises a definition into the `cmd.CommandDefinition` shape that
+/// `types/cmd.d.ts` declares: one object, no nesting beyond the two
+/// sub-objects.
 fn definition_to_object<'js>(
   ctx: &Ctx<'js>,
   def: &CommandDefinitionRc,
@@ -167,7 +168,8 @@ fn definition_to_object<'js>(
   obj.set("name", def.name.to_string())?;
 
   // The callback round-trips: `prev.callback()` in a user script has to stay
-  // callable, which is what `CommandDefinition`'s serialisation promises.
+  // callable, which is what `cmd.CommandDefinition` in `types/cmd.d.ts`
+  // promises.
   let func = def.callback.restore(ctx)?;
   obj.set("callback", func)?;
 

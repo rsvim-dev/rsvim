@@ -1,4 +1,4 @@
-//! Js runtime bindings for the QuickJS-ng backend.
+//! Js runtime bindings.
 //!
 //! A context is created, one internal object (`__InternalRsvimGlobalObject`) is
 //! hung off the global, and every built-in function is a plain function on that
@@ -45,9 +45,8 @@ mod timer_tests;
 
 /// The name of the object every js-callable built-in hangs off.
 ///
-/// Kept identical to the v8 backend on purpose: `rsvim_core/js/*.min.js` call
-/// `__InternalRsvimGlobalObject.cmd_echo(...)` and friends, and those sources
-/// are shared.
+/// `rsvim_core/js/*.min.js` call `__InternalRsvimGlobalObject.cmd_echo(...)`
+/// and friends, so the name has to match what those sources expect.
 pub const INTERNAL_OBJECT_NAME: &str = "__InternalRsvimGlobalObject";
 
 /// Registers `f` as a function named `name` on `target`.
@@ -80,9 +79,8 @@ pub fn create_internal_object<'js>(ctx: &Ctx<'js>) -> JsResult<Object<'js>> {
 
 /// Installs every js-callable built-in on a fresh context.
 ///
-/// This is the rqjs counterpart of `crate::js::v8::binding::create_new_context`:
-/// it does not create the context (the caller already has one), it only fills it
-/// in. Callers are expected to run it exactly once per context.
+/// It does not create the context (the caller already has one), it only fills
+/// it in. Callers are expected to run it exactly once per context.
 pub fn install_bindings<'js>(ctx: &Ctx<'js>) -> JsResult<()> {
   let internal = create_internal_object(ctx)?;
   buf::install(ctx, &internal)?;
@@ -101,9 +99,8 @@ pub fn install_bindings<'js>(ctx: &Ctx<'js>) -> JsResult<()> {
 /// Loads the bootstrap module that installs `setTimeout`, `TextEncoder` and the
 /// rest of the web-shaped globals.
 ///
-/// The v8 backend feeds the same file through `fetch_module_tree` + `evaluate`;
-/// QuickJS walks the dependency graph through the loader instead, so this only
-/// has to evaluate the entry module and drive the promise it returns.
+/// QuickJS walks the dependency graph through the loader, so this only has to
+/// evaluate the entry module and drive the promise it returns.
 pub fn install_web_globals<'js>(ctx: &Ctx<'js>) -> JsResult<()> {
   let promise = Module::evaluate(
     ctx.clone(),

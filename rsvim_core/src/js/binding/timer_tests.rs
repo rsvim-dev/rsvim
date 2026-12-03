@@ -457,8 +457,8 @@ async fn test_timeout6() -> IoResult<()> {
   let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
-  // A fractional delay must be truncated into an integer, otherwise the rust
-  // side hits a `debug_assert!(is_v8_int!(...))` and panics in debug builds.
+  // A fractional delay is truncated into an integer before it reaches the
+  // binding.
   setTimeout(() => {
     cmd.echo("fractional");
   }, 1.5);

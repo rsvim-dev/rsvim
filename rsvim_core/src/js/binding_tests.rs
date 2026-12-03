@@ -16,8 +16,8 @@ fn web_globals_install() {
   rt.set_loader(CoreResolver, CoreLoader);
   ctx.with(|ctx| {
     install_web_globals(&ctx).unwrap();
-    // The bootstrap is what makes these globals exist at all; without it the
-    // `rsvim:*` modules would call into thin air.
+    // The bootstrap is what makes these globals exist at all: QuickJS itself
+    // has neither.
     let kind: String = ctx.eval("typeof globalThis.setTimeout").unwrap();
     assert_eq!(kind, "function");
     let kind: String = ctx.eval("typeof globalThis.TextEncoder").unwrap();
