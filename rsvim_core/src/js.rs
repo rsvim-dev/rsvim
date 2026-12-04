@@ -22,7 +22,7 @@
 //!   a message on the channel the editor already listens on, and the loop
 //!   settles the promise. See [`ops`].
 //! - Timers are a table the loop waits on, not futures. See [`timers`].
-//! - QuickJS walks a module graph itself: [`Module::evaluate`] calls back into
+//! - QuickJS walks the module graph itself. [`rquickjs::Module::declare`] calls
 //!   the resolvers and loaders in [`module`] for every `import`.
 //!
 //! The engine never schedules anything by itself. Asynchronous work is a tokio
@@ -59,6 +59,7 @@ use crate::evloop::Editor;
 use crate::evloop::path_cfg::PathConfig;
 use crate::js::err::JsError;
 use crate::js::err::report_js_error;
+use crate::js::module::ModuleLoader;
 use crate::js::ops::Completion;
 use crate::js::ops::OpTable;
 use crate::js::ops::OpTableHandle;
@@ -72,7 +73,6 @@ use rquickjs::Context;
 use rquickjs::Ctx;
 use rquickjs::Exception;
 use rquickjs::JsLifetime;
-use rquickjs::Module;
 use rquickjs::Persistent;
 use rquickjs::Result as JsResult;
 use rquickjs::Runtime;
@@ -229,6 +229,7 @@ impl Rejections {
 pub struct JsRuntime {
   runtime: Runtime,
   context: Context,
+  module_loader: ModuleLoader,
   state: JsStateRc,
   editor: Editor,
   ops: Rc<OpTable>,
@@ -254,20 +255,9 @@ impl JsRuntime {
     let context = Context::full(&quickjs_runtime).map_err(to_io_error)?;
 
     // The engine walks the import graph itself; these two callbacks are how it
-    // asks for a specifier to be resolved and for the source behind it. Core
-    // modules (`rsvim:cmd` and friends) come from the tuple's first member, plain
-    // files from the second: the tuple impl tries them in order and only falls
-    // through on a resolving/loading failure.
-    quickjs_runtime.set_loader(
-      (
-        crate::js::module::CoreResolver,
-        crate::js::module::FsResolver::new(path_config),
-      ),
-      (
-        crate::js::module::CoreLoader,
-        crate::js::module::FsLoader::new(),
-      ),
-    );
+    // asks for a specifier to be resolved and for the source behind it.
+    let module_loader = ModuleLoader::new(path_config);
+    quickjs_runtime.set_loader(module_loader.resolver(), module_loader.clone());
 
     let state = JsState::to_rc(JsState {
       options,
@@ -296,6 +286,7 @@ impl JsRuntime {
     let mut runtime = Self {
       runtime: quickjs_runtime,
       context,
+      module_loader,
       state: state.clone(),
       editor,
       ops: ops.clone(),
@@ -351,9 +342,8 @@ impl JsRuntime {
 
   /// Evaluates `filename` as an ES module.
   ///
-  /// QuickJS resolves the whole import graph itself: [`Module::evaluate`] calls
-  /// back into the loader for every `import`, so there is no tree to fetch
-  /// beforehand.
+  /// QuickJS resolves the import graph while declaring the module. The loader
+  /// adds `import.meta` before evaluation.
   ///
   /// A module parked on a top-level await leaves its promise pending forever;
   /// that is not an error, it is the "still waiting" case the caller has to live
@@ -370,9 +360,13 @@ impl JsRuntime {
     };
 
     let rejections = self.rejections.clone();
+    let module_loader = self.module_loader.clone();
     self.enter(|ctx| -> TheResult<()> {
-      let promise = Module::evaluate(ctx.clone(), filename.to_string(), source)
+      let module = module_loader
+        .declare(&ctx, filename, source)
         .map_err(|e| JsError::from_error(&ctx, e))?;
+      let (_, promise) =
+        module.eval().map_err(|e| JsError::from_error(&ctx, e))?;
 
       match promise.finish::<()>() {
         Ok(()) => Ok(()),

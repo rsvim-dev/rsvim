@@ -464,7 +464,7 @@ impl Evloop {
   fn _init_config(&mut self) -> IoResult<()> {
     let config_entry = self.path_config.config_entry().clone();
     if let Some(config_entry) = config_entry {
-      // QuickJS resolves the whole import graph inside `Module::evaluate`, and
+      // QuickJS resolves the whole import graph while declaring the module, and
       // `JsRuntime::enter` drains the microtask queue, so there is nothing left to
       // "tick" here. What the config queued (an ex command, a request to quit,
       // a write) is served by the first iteration of the loop, before it looks

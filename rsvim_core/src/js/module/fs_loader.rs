@@ -15,6 +15,7 @@ use rquickjs::loader::ImportAttributes;
 use rquickjs::loader::Loader;
 use rquickjs::loader::Resolver;
 use rquickjs::module::Declared;
+use std::sync::Arc;
 
 /// Checks if path is a JSON file.
 fn is_json_import(path: &Path) -> bool {
@@ -90,14 +91,15 @@ fn create_resolve_opts(path_config: &PathConfig) -> OxcResolveOptions {
 /// 3. The `require` keyword is not supported.
 ///
 /// For more details about node/npm package, please see: <https://nodejs.org/api/packages.html>.
+#[derive(Clone)]
 pub struct FsResolver {
-  resolver: OxcResolver,
+  resolver: Arc<OxcResolver>,
 }
 
 impl FsResolver {
   pub fn new(path_config: &PathConfig) -> Self {
     Self {
-      resolver: OxcResolver::new(create_resolve_opts(path_config)),
+      resolver: Arc::new(OxcResolver::new(create_resolve_opts(path_config))),
     }
   }
 
