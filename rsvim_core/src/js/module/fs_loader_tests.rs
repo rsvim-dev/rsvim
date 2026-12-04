@@ -2045,7 +2045,9 @@ export function echoA(value) {
       info!("actual:{:?}", actual);
       assert!(actual.is_some());
       let actual = actual.unwrap();
-      assert!(actual.contains("Uncaught Error: Module "));
+      assert!(actual.contains(
+        "Uncaught ReferenceError: Error resolving module './utils/a.js' from '"
+      ));
     }
 
     Ok(())
@@ -2304,7 +2306,9 @@ export function echoA(value) {
       info!("actual:{:?}", actual);
       assert!(actual.is_some());
       let actual = actual.unwrap();
-      assert!(actual.contains("Uncaught Error: Module "));
+      assert!(actual.contains(
+        "Uncaught ReferenceError: Error resolving module './.rsvim/utils' from '"
+      ));
     }
 
     Ok(())
