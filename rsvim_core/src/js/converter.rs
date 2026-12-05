@@ -15,8 +15,10 @@ use rquickjs::ArrayBuffer;
 use rquickjs::Ctx;
 use rquickjs::FromJs;
 use rquickjs::Result as JsResult;
+use rquickjs::String as JsString;
 use rquickjs::TypedArray;
 use rquickjs::Value;
+use rquickjs::qjs;
 use std::ptr::NonNull;
 
 /// Copies the bytes of an `ArrayBuffer` into a `Vec<u8>`.
@@ -115,4 +117,44 @@ pub fn compact_string_from_js<'js>(
 ) -> JsResult<CompactString> {
   let s = String::from_js(ctx, value)?;
   Ok(CompactString::from(s))
+}
+
+/// Reads a javascript string as Rust text, replacing every unpaired surrogate
+/// with U+FFFD, the way the encoding standard's USVString conversion does.
+///
+/// QuickJS stores strings as WTF-8, so a lone surrogate is a three-byte
+/// sequence that is not valid UTF-8 and that [`JsString::to_string`] rejects.
+/// The UTF-16 view of the same string keeps the code unit, and
+/// `String::from_utf16_lossy` turns exactly that one unit into U+FFFD while
+/// leaving valid pairs alone.
+///
+/// Well-formed strings take the strict path: answering the UTF-16 question
+/// widens an 8-bit string and allocates, and they are the common case.
+pub fn lossy_string_from_js<'js>(string: JsString<'js>) -> JsResult<String> {
+  match string.to_string() {
+    Ok(text) => return Ok(text),
+    // A lone surrogate is the only way a javascript string fails the strict
+    // conversion; anything else is an engine failure worth reporting as is.
+    Err(rquickjs::Error::Utf8(_)) => {}
+    Err(err) => return Err(err),
+  }
+
+  let ctx = string.ctx();
+  let mut len: qjs::size_t = 0;
+  // SAFETY: `string` belongs to `ctx`; the UTF-16 buffer is engine memory and
+  // stays valid until javascript runs again.
+  let ptr = unsafe {
+    qjs::JS_ToCStringLenUTF16(ctx.as_raw().as_ptr(), &mut len, string.as_raw())
+  };
+  if ptr.is_null() {
+    // The engine left a pending exception, e.g. out of memory.
+    return Err(rquickjs::Error::Exception);
+  }
+  // SAFETY: `ptr` points at `len` UTF-16 code units and nothing runs
+  // javascript before the copy is done.
+  let units = unsafe { std::slice::from_raw_parts(ptr, len as usize) };
+  let text = String::from_utf16_lossy(units);
+  // SAFETY: `ptr` comes from `JS_ToCStringLenUTF16`; it is freed exactly once.
+  unsafe { qjs::JS_FreeCStringUTF16(ctx.as_raw().as_ptr(), ptr) };
+  Ok(text)
 }

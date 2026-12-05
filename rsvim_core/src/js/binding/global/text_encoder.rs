@@ -5,6 +5,7 @@
 
 use crate::js::binding::set_function_to;
 use crate::js::converter::copy_into_typed_array;
+use crate::js::converter::lossy_string_from_js;
 use crate::js::converter::typed_array_byte_len;
 use crate::js::converter::typed_array_to_vec;
 use crate::js::resource::Resource;
@@ -28,12 +29,15 @@ use rquickjs::TypedArray;
 /// Returns a `Uint8Array`, which javascript sees as an array of bytes — not an
 /// `ArrayBuffer`. `00__web.min.js` returns it from `TextEncoder.encode`
 /// unchanged.
+///
+/// An unpaired surrogate cannot be encoded, so it becomes U+FFFD, the way the
+/// standard's USVString conversion requires.
 pub fn encoding_encode<'js>(
   ctx: Ctx<'js>,
-  payload: Coerced<String>,
+  payload: JsString<'js>,
 ) -> JsResult<TypedArray<'js, u8>> {
-  let bytes = payload.0.into_bytes();
-  TypedArray::new(ctx, bytes)
+  let text = lossy_string_from_js(payload)?;
+  TypedArray::new(ctx, text.into_bytes())
 }
 
 /// `TextEncoder.encodeInto(string, uint8array)`.
@@ -44,12 +48,15 @@ pub fn encoding_encode<'js>(
 /// backing buffer, is the destination: a `Uint8Array` created with a
 /// `byteOffset` receives the bytes at that offset and the bytes around it are
 /// left alone.
+///
+/// An unpaired surrogate is encoded as U+FFFD and counts as one UTF-16 code
+/// unit read, so `read` still tracks the source string's length.
 pub fn encoding_encode_into<'js>(
   ctx: Ctx<'js>,
-  payload: Coerced<String>,
+  payload: JsString<'js>,
   dest: TypedArray<'js, u8>,
 ) -> JsResult<Object<'js>> {
-  let text = payload.0;
+  let text = lossy_string_from_js(payload)?;
   let cap = typed_array_byte_len(&dest).ok_or_else(|| {
     Exception::throw_type(&ctx, "encodeInto: detached buffer")
   })?;

@@ -287,6 +287,75 @@ async fn test_encode_into_char_boundary() -> IoResult<()> {
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
+async fn test_encode_lone_surrogate() -> IoResult<()> {
+  test_log_init();
+
+  let terminal_cols = 10_u16;
+  let terminal_rows = 10_u16;
+
+  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let src: &str = r#"
+  import cmd from "rsvim:cmd";
+  const encoder = new TextEncoder();
+
+  // U+FFFD is EF BF BD: a lone surrogate cannot be encoded, so it is replaced
+  // instead of throwing.
+  const high = Array.from(encoder.encode("\uD800")).join(",");
+  if (high !== "239,191,189") {
+    cmd.echo(`failed-high, bytes:${high}`);
+  }
+  const low = Array.from(encoder.encode("a\uDC00b")).join(",");
+  if (low !== "97,239,191,189,98") {
+    cmd.echo(`failed-low, bytes:${low}`);
+  }
+
+  // A valid pair is not a lone surrogate and must survive as one code point.
+  const pair = Array.from(encoder.encode("\uD800\uDC00")).join(",");
+  if (pair !== "240,144,128,128") {
+    cmd.echo(`failed-pair, bytes:${pair}`);
+  }
+
+  const dest = new Uint8Array(3);
+  const res = encoder.encodeInto("\uD800", dest);
+  if (res.read !== 1 || res.written !== 3) {
+    cmd.echo(`failed-into, read:${res.read}, written:${res.written}`);
+  }
+  if (Array.from(dest).join(",") !== "239,191,189") {
+    cmd.echo(`failed-into-bytes, dest:${Array.from(dest)}`);
+  }
+
+  // The replacement needs 3 bytes: it does not fit, so nothing is written.
+  const small = new Uint8Array(2);
+  const res2 = encoder.encodeInto("\uD800", small);
+  if (res2.read !== 0 || res2.written !== 0) {
+    cmd.echo(`failed-small, read:${res2.read}, written:${res2.written}`);
+  }
+"#;
+
+  // Prepare $RSVIM_CONFIG/rsvim.js
+  let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
+
+  let mut event_loop =
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
+
+  event_loop.init()?;
+  event_loop
+    .run_mock_events(MockEventReader::new(mocked_events))
+    .await?;
+  event_loop.shutdown()?;
+
+  // After
+  {
+    let contents = lock!(event_loop.editor.cmdline_text);
+    let actual = contents.message_history().is_empty();
+    assert!(actual);
+  }
+
+  Ok(())
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
 async fn test_decode1() -> IoResult<()> {
   test_log_init();
 
