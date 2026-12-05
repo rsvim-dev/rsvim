@@ -96,12 +96,14 @@ fn encode_into_counts(text: &str, cap: usize) -> (usize, usize) {
   (read, written)
 }
 
-/// `TextDecoder`'s encoding label check.
-pub fn encoding_check_encoding_label(
-  _ctx: Ctx<'_>,
-  label: Coerced<String>,
-) -> JsResult<bool> {
-  Ok(Encoding::for_label(label.0.as_bytes()).is_some())
+/// `TextDecoder`'s encoding label lookup.
+///
+/// Returns the canonical name the label maps to, or `None` when the label is
+/// unknown. The name is lowercased: encoding_rs spells them like `UTF-16LE` or
+/// `Shift_JIS`, while the encoding standard uses `utf-16le` and `shift_jis`.
+pub fn encoding_name_from_label(label: Coerced<String>) -> Option<String> {
+  Encoding::for_label(label.0.as_bytes())
+    .map(|encoding| encoding.name().to_ascii_lowercase())
 }
 
 fn create_decoder(label: &str, ignore_bom: bool) -> JsResult<Decoder> {
@@ -249,8 +251,8 @@ pub fn install<'js>(ctx: &Ctx<'js>, internal: &Object<'js>) -> JsResult<()> {
   set_function_to(
     ctx,
     internal,
-    "global_encoding_check_encoding_label",
-    encoding_check_encoding_label,
+    "global_encoding_name_from_label",
+    encoding_name_from_label,
   )?;
   set_function_to(
     ctx,

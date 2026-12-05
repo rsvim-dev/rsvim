@@ -687,6 +687,78 @@ async fn test_decode_view() -> IoResult<()> {
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
+async fn test_decoder_encoding_name() -> IoResult<()> {
+  test_log_init();
+
+  let terminal_cols = 10_u16;
+  let terminal_rows = 10_u16;
+
+  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let src: &str = r#"
+  import cmd from "rsvim:cmd";
+
+  // The encoding getter reports the canonical name, not the caller's label.
+  const cases = [
+    ["  UTF-8 ", "utf-8"],
+    ["gb2312", "gbk"],
+    ["utf-16", "utf-16le"],
+    ["sjis", "shift_jis"],
+    ["  UTF-16LE  ", "utf-16le"],
+    ["latin1", "windows-1252"],
+  ];
+  for (const [label, expected] of cases) {
+    const actual = new TextDecoder(label).encoding;
+    if (actual !== expected) {
+      cmd.echo(`failed-label, label:${label}, actual:${actual}, expected:${expected}`);
+    }
+  }
+  const byDefault = new TextDecoder().encoding;
+  if (byDefault !== "utf-8") {
+    cmd.echo(`failed-default, actual:${byDefault}`);
+  }
+
+  // The canonical name is a label as well, so decoding still works.
+  const gbk = new TextDecoder("gb2312");
+  if (gbk.decode(new Uint8Array([0xc4, 0xe3])) !== "你") {
+    cmd.echo(`failed-gbk-decode, s:${gbk.decode(new Uint8Array([0xc4, 0xe3]))}`);
+  }
+
+  // Unknown labels are still rejected, and with a RangeError.
+  let rangeError = false;
+  try {
+    new TextDecoder("FooEncoding");
+  } catch (err) {
+    rangeError = err instanceof RangeError;
+  }
+  if (!rangeError) {
+    cmd.echo("failed-rangeerror");
+  }
+"#;
+
+  // Prepare $RSVIM_CONFIG/rsvim.js
+  let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
+
+  let mut event_loop =
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
+
+  event_loop.init()?;
+  event_loop
+    .run_mock_events(MockEventReader::new(mocked_events))
+    .await?;
+  event_loop.shutdown()?;
+
+  // After
+  {
+    let contents = lock!(event_loop.editor.cmdline_text);
+    let actual = contents.message_history().is_empty();
+    assert!(actual);
+  }
+
+  Ok(())
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
 async fn test_decode_failed1() -> IoResult<()> {
   test_log_init();
 

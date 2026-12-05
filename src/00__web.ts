@@ -172,12 +172,13 @@ export class TextDecoder {
     encoding = encoding ?? "utf-8";
     assert(isString(encoding), `TextDecoder: encoding must be a string`);
 
-    const encodingIsValid =
+    // The standard reports the encoding's canonical name, not the label the
+    // caller passed: `gb2312` is `gbk` and `utf-16` is `utf-16le`. The name is
+    // also a label, so the decoder can be created from it later.
+    const encodingName =
       // @ts-ignore Ignore warning
-      __InternalRsvimGlobalObject.global_encoding_check_encoding_label(
-        encoding,
-      );
-    if (!encodingIsValid) {
+      __InternalRsvimGlobalObject.global_encoding_name_from_label(encoding);
+    if (encodingName === undefined) {
       throw new RangeError(`TextDecoder: unknown encoding ${encoding}`);
     }
 
@@ -192,7 +193,7 @@ export class TextDecoder {
       `TextDecoder: ignoreBOM must be a boolean`,
     );
 
-    this.#encoding = encoding;
+    this.#encoding = encodingName;
     this.#fatal = options.fatal;
     this.#ignoreBOM = options.ignoreBOM;
 
@@ -295,7 +296,8 @@ export class TextDecoder {
   }
 
   /**
-   * The encoding used by decoder.
+   * The canonical name of the encoding used by decoder, e.g. `"utf-8"` or
+   * `"gbk"`.
    */
   get encoding(): string {
     return this.#encoding;
