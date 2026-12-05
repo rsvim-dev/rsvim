@@ -95,7 +95,7 @@ export namespace TextEncoder {
  */
 export class TextDecoder {
   /** @hidden */
-  #rid: number | null | undefined;
+  #streamDecoder: object | null = null;
   /** @hidden */
   #encoding: string;
   /** @hidden */
@@ -196,10 +196,6 @@ export class TextDecoder {
     this.#encoding = encodingName;
     this.#fatal = options.fatal;
     this.#ignoreBOM = options.ignoreBOM;
-
-    // The #rid is actually created when calling `decode` API.
-    // Since `encoding_rs::Decoder` lifetime only decode one buffer or stream, otherwise it will panic.
-    this.#rid = null;
   }
 
   /**
@@ -256,41 +252,34 @@ export class TextDecoder {
 
     const stream = options.stream;
 
+    if (!stream && this.#streamDecoder === null) {
+      // @ts-ignore Ignore warning
+      return __InternalRsvimGlobalObject.global_encoding_decode_single(
+        bytes,
+        this.#encoding,
+        this.#fatal,
+        this.#ignoreBOM,
+      );
+    }
+
+    this.#streamDecoder ??=
+      // @ts-ignore Ignore warning
+      __InternalRsvimGlobalObject.global_encoding_create_stream_decoder(
+        this.#encoding,
+        this.#ignoreBOM,
+      );
+
     try {
-      // For non-stream, single pass decoding,
-      if (!stream && this.#rid === null) {
-        // @ts-ignore Ignore warning
-        return __InternalRsvimGlobalObject.global_encoding_decode_single(
-          bytes,
-          this.#encoding,
-          this.#fatal,
-          this.#ignoreBOM,
-        );
-      }
-
-      if (this.#rid === null) {
-        this.#rid =
-          // @ts-ignore Ignore warning
-          __InternalRsvimGlobalObject.global_encoding_create_stream_decoder(
-            this.#encoding,
-            this.#ignoreBOM,
-          );
-      }
-
       // @ts-ignore Ignore warning
       return __InternalRsvimGlobalObject.global_encoding_decode_stream(
         bytes,
-        this.#rid,
+        this.#streamDecoder,
         this.#fatal,
         stream,
       );
     } finally {
-      if (!stream && this.#rid !== null) {
-        // @ts-ignore Ignore warning
-        __InternalRsvimGlobalObject.global_encoding_close_stream_decoder(
-          this.#rid,
-        );
-        this.#rid = null;
+      if (!stream) {
+        this.#streamDecoder = null;
       }
     }
   }

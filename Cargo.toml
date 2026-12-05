@@ -101,6 +101,7 @@ rquickjs = { version = "0.14", default-features = false, features = [
   "loader",
   "array-buffer",
   "classes",
+  "macro",
 ] }
 
 [workspace.lints.clippy]

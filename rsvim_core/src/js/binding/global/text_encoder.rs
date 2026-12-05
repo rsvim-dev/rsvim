@@ -8,21 +8,20 @@ use crate::js::converter::copy_into_typed_array;
 use crate::js::converter::lossy_string_from_js;
 use crate::js::converter::typed_array_byte_len;
 use crate::js::converter::typed_array_to_vec;
-use crate::js::resource::Resource;
-use crate::js::resource::ResourceId;
-use crate::js::state;
-use crate::prelude::*;
 use encoding_rs::CoderResult;
 use encoding_rs::Decoder;
 use encoding_rs::DecoderResult;
 use encoding_rs::Encoding;
+use rquickjs::Class;
 use rquickjs::Coerced;
 use rquickjs::Ctx;
 use rquickjs::Exception;
+use rquickjs::JsLifetime;
 use rquickjs::Object;
 use rquickjs::Result as JsResult;
 use rquickjs::String as JsString;
 use rquickjs::TypedArray;
+use rquickjs::class::Trace;
 
 /// `TextEncoder.encode(string)`.
 ///
@@ -187,56 +186,48 @@ pub fn encoding_decode_single<'js>(
   decode(&ctx, &mut decoder, &bytes, fatal, false)
 }
 
-/// `new TextDecoder().decode(..., {stream: true})` — allocates a decoder and
-/// returns its resource id.
-pub fn encoding_create_stream_decoder(
-  ctx: Ctx<'_>,
-  label: Coerced<String>,
-  ignore_bom: bool,
-) -> JsResult<i32> {
-  let decoder = create_decoder(&label.0, ignore_bom)?;
-  let state = state(&ctx)?;
-  let table = state.borrow().editor.resource_table.clone();
-  let rid = lock!(table).add_text_decoder(decoder);
-  Ok(rid.into())
+/// Native state owned by the JavaScript `TextDecoder` during a stream.
+#[derive(Trace, JsLifetime)]
+#[rquickjs::class]
+struct StreamDecoder {
+  #[qjs(skip_trace)]
+  decoder: Option<Decoder>,
 }
 
-/// Continues a streaming decode with the decoder allocated above.
-pub fn encoding_decode_stream<'js>(
+fn encoding_create_stream_decoder<'js>(
+  ctx: Ctx<'js>,
+  label: Coerced<String>,
+  ignore_bom: bool,
+) -> JsResult<Class<'js, StreamDecoder>> {
+  let decoder = create_decoder(&label.0, ignore_bom)?;
+  Class::instance(
+    ctx,
+    StreamDecoder {
+      decoder: Some(decoder),
+    },
+  )
+}
+
+/// Continues the stream and releases its state on the final decode.
+fn encoding_decode_stream<'js>(
   ctx: Ctx<'js>,
   data: TypedArray<'js, u8>,
-  decoder_rid: Coerced<i32>,
+  handle: Class<'js, StreamDecoder>,
   fatal: bool,
   stream: bool,
 ) -> JsResult<JsString<'js>> {
   let bytes = typed_array_to_vec(&data)
     .ok_or_else(|| Exception::throw_type(&ctx, "decode: detached buffer"))?;
-  let rid = ResourceId::from(decoder_rid.0);
-  let state = state(&ctx)?;
-  let table = state.borrow().editor.resource_table.clone();
-  let handle = lock!(table).get(&rid).cloned().ok_or_else(|| {
-    Exception::throw_type(&ctx, "unknown text decoder handle")
-  })?;
-  match handle {
-    Resource::TextDecoder(res) => {
-      let decoder = res.data();
-      let mut decoder = lock!(decoder);
-      decode(&ctx, &mut decoder, &bytes, fatal, stream)
-    }
-    _ => Err(Exception::throw_type(&ctx, "handle is not a text decoder")),
+  let mut state = handle.try_borrow_mut()?;
+  let decoder = state
+    .decoder
+    .as_mut()
+    .ok_or_else(|| Exception::throw_type(&ctx, "decode: stream has ended"))?;
+  let result = decode(&ctx, decoder, &bytes, fatal, stream);
+  if !stream {
+    state.decoder = None;
   }
-}
-
-/// Frees a streaming decoder.
-pub fn encoding_close_stream_decoder(
-  ctx: Ctx<'_>,
-  decoder_rid: Coerced<i32>,
-) -> JsResult<()> {
-  let rid = ResourceId::from(decoder_rid.0);
-  let state = state(&ctx)?;
-  let table = state.borrow().editor.resource_table.clone();
-  let _ = lock!(table).remove(&rid);
-  Ok(())
+  result
 }
 
 /// Installs the `TextEncoder`/`TextDecoder` bindings.
@@ -271,12 +262,6 @@ pub fn install<'js>(ctx: &Ctx<'js>, internal: &Object<'js>) -> JsResult<()> {
     internal,
     "global_encoding_decode_stream",
     encoding_decode_stream,
-  )?;
-  set_function_to(
-    ctx,
-    internal,
-    "global_encoding_close_stream_decoder",
-    encoding_close_stream_decoder,
   )?;
   Ok(())
 }

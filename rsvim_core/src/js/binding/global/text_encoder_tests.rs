@@ -1,7 +1,9 @@
 use crate::cli::CliOptions;
 use crate::prelude::*;
 use crate::tests::evloop::*;
+use crate::tests::js::make_js_runtime;
 use crate::tests::log::init as test_log_init;
+use rquickjs::CatchResultExt;
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
@@ -543,9 +545,10 @@ async fn test_decode4() -> IoResult<()> {
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   const fixture1 = new Uint8Array([
-    0xf0, 0x9d, 0x93, 0xbd,
+    0xf0, 0x9d,
   ]);
   const fixture2 = new Uint8Array([
+    0x93, 0xbd,
     0xf0, 0x9d, 0x93, 0xae,
     0xf0, 0x9d, 0x94, 0x81,
     0xf0, 0x9d, 0x93, 0xbd
@@ -559,6 +562,9 @@ async fn test_decode4() -> IoResult<()> {
 
   if (s !== "𝓽𝓮𝔁𝓽") {
     cmd.echo("failed");
+  }
+  if (decoder.decode(new Uint8Array([0x41])) !== "A") {
+    cmd.echo("failed-reuse-after-flush");
   }
 "#;
 
@@ -582,6 +588,40 @@ async fn test_decode4() -> IoResult<()> {
   }
 
   Ok(())
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn test_abandoned_stream_decoder_is_collected() {
+  test_log_init();
+  let mut js = make_js_runtime();
+  js.enter(|ctx| {
+    ctx.eval::<(), _>(
+      r#"
+      const internal = __InternalRsvimGlobalObject;
+      const createStreamDecoder = internal.global_encoding_create_stream_decoder;
+      let nativeDecoder;
+      internal.global_encoding_create_stream_decoder = (...args) => {
+        const handle = createStreamDecoder(...args);
+        nativeDecoder = new WeakRef(handle);
+        return handle;
+      };
+
+      let decoder = new TextDecoder();
+      decoder.self = decoder;
+      decoder.decode(new Uint8Array([0xe4]), { stream: true });
+      "#,
+    )
+    .catch(&ctx)
+    .unwrap();
+
+    ctx.run_gc();
+    assert!(ctx.eval::<bool, _>("nativeDecoder.deref() !== undefined").unwrap());
+
+    ctx.eval::<(), _>("decoder = null").unwrap();
+    ctx.run_gc();
+    assert!(ctx.eval::<bool, _>("nativeDecoder.deref() === undefined").unwrap());
+  });
 }
 
 #[tokio::test]
