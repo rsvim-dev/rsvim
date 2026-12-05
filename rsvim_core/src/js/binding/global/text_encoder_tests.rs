@@ -46,6 +46,58 @@ fn test_encode_coerces_input() {
   });
 }
 
+#[test]
+#[cfg_attr(miri, ignore)]
+fn test_invalid_encoding_arguments() {
+  test_log_init();
+  let mut js = make_js_runtime();
+  js.enter(|ctx| {
+    ctx
+      .eval::<(), _>(
+        r#"
+        function checkError(name, action, expectedType, expectedCode) {
+          try {
+            action();
+          } catch (error) {
+            if (error instanceof expectedType && error.code === expectedCode) {
+              return;
+            }
+            throw new Error(`${name}: got ${error} with code ${error.code}`);
+          }
+          throw new Error(`${name}: expected an error`);
+        }
+
+        const encoder = new TextEncoder();
+        const decoder = new TextDecoder();
+        const cases = [
+          ["encodeInto source", () => encoder.encodeInto(123, new Uint8Array(4))],
+          ["encodeInto destination", () => encoder.encodeInto("x", new Int8Array(1))],
+          ["encodeInto missing destination", () => encoder.encodeInto("x")],
+          ["constructor options", () => new TextDecoder("utf-8", 5)],
+          ["decode input", () => decoder.decode("x")],
+          ["decode null input", () => decoder.decode(null)],
+          ["decode options", () => decoder.decode(undefined, true)],
+        ];
+        for (const [name, action] of cases) {
+          checkError(name, action, TypeError, "ERR_INVALID_ARG_TYPE");
+        }
+
+        for (const label of [123, null, "unsupported"]) {
+          checkError(`encoding label ${label}`, () => new TextDecoder(label),
+            RangeError, "ERR_ENCODING_NOT_SUPPORTED");
+        }
+        checkError("symbol label", () => new TextDecoder(Symbol()), TypeError, undefined);
+        const customLabel = { toString: () => "utf-8" };
+        if (new TextDecoder(customLabel).encoding !== "utf-8") {
+          throw new Error("expected the encoding label to be converted to a string");
+        }
+        "#,
+      )
+      .catch(&ctx)
+      .unwrap();
+  });
+}
+
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
 async fn test_encode1() -> IoResult<()> {

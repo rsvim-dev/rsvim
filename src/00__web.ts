@@ -54,13 +54,26 @@ export class TextEncoder {
    * @param {string} src - Text that need encode.
    * @param {Uint8Array} dest - Destination that receives the encoded uint8 bytes array.
    * @returns {TextEncoder.EncodeIntoResult} Encode result, it contains two numbers: the "read" Unicode code units from src string, and the "written" UTF-8 bytes into the dest buffer.
-   * @throws Throws {@link !Error} if src is not a string, or dest is not a {@link !Uint8Array}.
+   * @throws {@link !TypeError} with code `ERR_INVALID_ARG_TYPE` if src is not a string or dest is not a {@link !Uint8Array}.
    */
   encodeInto(src: string, dest: Uint8Array): TextEncoder.EncodeIntoResult {
-    assert(isString(src), `TextEncoder.encodeInto: src must be a string`);
     assert(
-      dest instanceof Uint8Array,
-      `TextEncoder.encodeInto: dest must be a Uint8Array`,
+      isString(src),
+      Object.assign(
+        new TypeError("TextEncoder.encodeInto: src must be a string"),
+        {
+          code: "ERR_INVALID_ARG_TYPE",
+        },
+      ),
+    );
+    assert(
+      dest instanceof Uint8Array && ArrayBuffer.isView(dest),
+      Object.assign(
+        new TypeError("TextEncoder.encodeInto: dest must be a Uint8Array"),
+        {
+          code: "ERR_INVALID_ARG_TYPE",
+        },
+      ),
     );
 
     // Pass the view itself, not `dest.buffer`: rust writes into the view's
@@ -162,28 +175,43 @@ export class TextDecoder {
    * @see [encoding_rs - Relationship with Windows Code Pages](https://docs.rs/encoding_rs/latest/encoding_rs/#relationship-with-windows-code-pages)
    * @see [encoding_rs - Supported Encodings](https://docs.rs/encoding_rs/latest/encoding_rs/#statics)
    *
-   * @param {string} encoding - (Optional) Decoder encoding, by default is "utf-8".
+   * @param encoding - Encoding label, converted to a string. Defaults to "utf-8" when omitted or `undefined`.
    * @param {TextDecoder.Options} options - (Optional) Decode options, by default is `{fatal: false, ignoreBOM: false}`.
-   * @throws Throws {@link !Error} if encoding is not a string or options is invalid. Throw {@link !RangeError} if encoding is unknown or not support.
+   * @throws {@link !TypeError} if the encoding cannot be converted to a string, or with code `ERR_INVALID_ARG_TYPE` if options is not an object.
+   * @throws {@link !RangeError} with code `ERR_ENCODING_NOT_SUPPORTED` for an unsupported encoding label.
+   * @throws {@link !Error} if an option flag is not a boolean.
    */
-  constructor(encoding?: string, options?: TextDecoder.Options) {
-    encoding = encoding ?? "utf-8";
-    assert(isString(encoding), `TextDecoder: encoding must be a string`);
+  constructor(encoding: unknown = "utf-8", options?: TextDecoder.Options) {
+    const label = `${encoding}`;
+    assert(
+      options === undefined ||
+        typeof options === "object" ||
+        typeof options === "function",
+      Object.assign(
+        new TypeError(
+          `TextDecoder: options must be an object, got ${typeof options}`,
+        ),
+        {
+          code: "ERR_INVALID_ARG_TYPE",
+        },
+      ),
+    );
 
     // The standard reports the encoding's canonical name, not the label the
     // caller passed: `gb2312` is `gbk` and `utf-16` is `utf-16le`. The name is
     // also a label, so the decoder can be created from it later.
     const encodingName =
       // @ts-ignore Ignore warning
-      __InternalRsvimGlobalObject.global_encoding_name_from_label(encoding);
+      __InternalRsvimGlobalObject.global_encoding_name_from_label(label);
     if (encodingName === undefined) {
-      throw new RangeError(`TextDecoder: unknown encoding ${encoding}`);
+      throw Object.assign(
+        new RangeError(`TextDecoder: unknown encoding ${label}`),
+        {
+          code: "ERR_ENCODING_NOT_SUPPORTED",
+        },
+      );
     }
 
-    assert(
-      options === undefined || options === null || typeof options === "object",
-      `TextDecoder: options must be an object, got ${typeof options}`,
-    );
     options = { fatal: false, ignoreBOM: false, ...options };
     assert(isBoolean(options.fatal), `TextDecoder: fatal must be a boolean`);
     assert(
@@ -218,30 +246,46 @@ export class TextDecoder {
    * @param {(ArrayBuffer | TypedArray | DataView)} input - (Optional) Bytes array, by default is `new Uint8Array()`.
    * @param {TextDecoder.DecodeOptions} options - (Optional) Decode options, by default is `{stream: false}`. When decode a stream data (e.g. read from tcp network) while reading it and cannot determine the end of bytes, should set `stream` option to `true`.
    * @returns {string} Decoded string text.
-   * @throws Throws {@link !Error} if input is not an {@link !ArrayBuffer}, {@link !TypedArray} or {@link !DataView}, or options is invalid. Throw {@link !TypeError} if the data is malformed and `fatal` option is set.
+   * @throws {@link !TypeError} with code `ERR_INVALID_ARG_TYPE` if input is not an {@link !ArrayBuffer}, {@link !TypedArray} or {@link !DataView}, or options is not an object.
+   * @throws {@link !TypeError} if the data is malformed and `fatal` is set.
+   * @throws {@link !Error} if `stream` is not a boolean.
    */
   decode(
-    input?: ArrayBuffer | TypedArray | DataView,
+    input: ArrayBuffer | TypedArray | DataView = new Uint8Array(),
     options?: TextDecoder.DecodeOptions,
   ): string {
-    input = input ?? new Uint8Array();
     assert(
-      input instanceof ArrayBuffer || ArrayBuffer.isView(input),
-      `TextDecoder.decode: input must be ArrayBuffer or view`,
+      options === undefined ||
+        typeof options === "object" ||
+        typeof options === "function",
+      Object.assign(
+        new TypeError(
+          `TextDecoder.decode: options must be an object, got ${typeof options}`,
+        ),
+        {
+          code: "ERR_INVALID_ARG_TYPE",
+        },
+      ),
+    );
+    const isView = ArrayBuffer.isView(input);
+    assert(
+      isView || input instanceof ArrayBuffer,
+      Object.assign(
+        new TypeError("TextDecoder.decode: input must be ArrayBuffer or view"),
+        {
+          code: "ERR_INVALID_ARG_TYPE",
+        },
+      ),
     );
 
     // Both `DataView` and all the typed arrays are views over an `ArrayBuffer`.
     // Rust must see the window the view covers, not the whole buffer: build a
     // `Uint8Array` over exactly `[byteOffset, byteOffset + byteLength)`, which
     // shares the memory instead of copying it.
-    const bytes = ArrayBuffer.isView(input)
+    const bytes = isView
       ? new Uint8Array(input.buffer, input.byteOffset, input.byteLength)
       : new Uint8Array(input);
 
-    assert(
-      options === undefined || options === null || typeof options === "object",
-      `TextDecoder.decode: options must be an object, got ${typeof options}`,
-    );
     options = { stream: false, ...options };
     assert(
       isBoolean(options.stream),
