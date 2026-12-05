@@ -723,15 +723,27 @@ async fn test_decoder_encoding_name() -> IoResult<()> {
     cmd.echo(`failed-gbk-decode, s:${gbk.decode(new Uint8Array([0xc4, 0xe3]))}`);
   }
 
-  // Unknown labels are still rejected, and with a RangeError.
-  let rangeError = false;
-  try {
-    new TextDecoder("FooEncoding");
-  } catch (err) {
-    rangeError = err instanceof RangeError;
-  }
-  if (!rangeError) {
-    cmd.echo("failed-rangeerror");
+  // Unknown labels and all labels for the replacement encoding throw RangeError.
+  const unsupportedLabels = [
+    "FooEncoding",
+    "replacement",
+    "csiso2022kr",
+    "hz-gb-2312",
+    "iso-2022-cn",
+    "iso-2022-cn-ext",
+    "iso-2022-kr",
+    "  ISO-2022-KR  ",
+  ];
+  for (const label of unsupportedLabels) {
+    let rangeError = false;
+    try {
+      new TextDecoder(label);
+    } catch (err) {
+      rangeError = err instanceof RangeError;
+    }
+    if (!rangeError) {
+      cmd.echo(`expected RangeError for ${JSON.stringify(label)}`);
+    }
   }
 "#;
 
@@ -750,8 +762,8 @@ async fn test_decoder_encoding_name() -> IoResult<()> {
   // After
   {
     let contents = lock!(event_loop.editor.cmdline_text);
-    let actual = contents.message_history().is_empty();
-    assert!(actual);
+    let messages = contents.message_history();
+    assert!(messages.is_empty(), "{messages:?}");
   }
 
   Ok(())

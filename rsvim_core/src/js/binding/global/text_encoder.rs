@@ -98,22 +98,22 @@ fn encode_into_counts(text: &str, cap: usize) -> (usize, usize) {
 
 /// `TextDecoder`'s encoding label lookup.
 ///
-/// Returns the canonical name the label maps to, or `None` when the label is
-/// unknown. The name is lowercased: encoding_rs spells them like `UTF-16LE` or
-/// `Shift_JIS`, while the encoding standard uses `utf-16le` and `shift_jis`.
+/// Returns the canonical lowercase encoding name, or `None` for unknown labels
+/// and labels that map to `replacement`.
 pub fn encoding_name_from_label(label: Coerced<String>) -> Option<String> {
-  Encoding::for_label(label.0.as_bytes())
+  Encoding::for_label_no_replacement(label.0.as_bytes())
     .map(|encoding| encoding.name().to_ascii_lowercase())
 }
 
 fn create_decoder(label: &str, ignore_bom: bool) -> JsResult<Decoder> {
-  let encoding = Encoding::for_label(label.as_bytes()).ok_or_else(|| {
-    rquickjs::Error::new_from_js_message(
-      "string",
-      "encoding label",
-      "unknown encoding",
-    )
-  })?;
+  let encoding = Encoding::for_label_no_replacement(label.as_bytes())
+    .ok_or_else(|| {
+      rquickjs::Error::new_from_js_message(
+        "string",
+        "encoding label",
+        "unknown encoding",
+      )
+    })?;
   Ok(if ignore_bom {
     encoding.new_decoder_without_bom_handling()
   } else {
