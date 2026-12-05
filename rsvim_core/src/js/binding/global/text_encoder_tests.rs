@@ -219,6 +219,74 @@ async fn test_encode_into_view() -> IoResult<()> {
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
+async fn test_encode_into_char_boundary() -> IoResult<()> {
+  test_log_init();
+
+  let terminal_cols = 10_u16;
+  let terminal_rows = 10_u16;
+
+  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let src: &str = r#"
+  import cmd from "rsvim:cmd";
+  const encoder = new TextEncoder();
+
+  // "±" is 2 UTF-8 bytes but 1 UTF-16 code unit.
+  const two = new Uint8Array(2);
+  const r1 = encoder.encodeInto("±", two);
+  if (r1.read !== 1 || r1.written !== 2) {
+    cmd.echo(`failed-two, read:${r1.read}, written:${r1.written}`);
+  }
+  if (two[0] !== 0xc2 || two[1] !== 0xb1) {
+    cmd.echo(`failed-two-bytes, two:${Array.from(two)}`);
+  }
+
+  // One byte is not enough: nothing is read, nothing is written.
+  const one = new Uint8Array([0xff]);
+  const r2 = encoder.encodeInto("±", one);
+  if (r2.read !== 0 || r2.written !== 0) {
+    cmd.echo(`failed-one, read:${r2.read}, written:${r2.written}`);
+  }
+  if (one[0] !== 0xff) {
+    cmd.echo(`failed-one-bytes, one:${Array.from(one)}`);
+  }
+
+  // "𝓽" is 4 UTF-8 bytes but 2 UTF-16 code units.
+  const three = new Uint8Array(3);
+  const r3 = encoder.encodeInto("𝓽", three);
+  if (r3.read !== 0 || r3.written !== 0) {
+    cmd.echo(`failed-three, read:${r3.read}, written:${r3.written}`);
+  }
+  const four = new Uint8Array(4);
+  const r4 = encoder.encodeInto("𝓽", four);
+  if (r4.read !== 2 || r4.written !== 4) {
+    cmd.echo(`failed-four, read:${r4.read}, written:${r4.written}`);
+  }
+"#;
+
+  // Prepare $RSVIM_CONFIG/rsvim.js
+  let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
+
+  let mut event_loop =
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
+
+  event_loop.init()?;
+  event_loop
+    .run_mock_events(MockEventReader::new(mocked_events))
+    .await?;
+  event_loop.shutdown()?;
+
+  // After
+  {
+    let contents = lock!(event_loop.editor.cmdline_text);
+    let actual = contents.message_history().is_empty();
+    assert!(actual);
+  }
+
+  Ok(())
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
 async fn test_decode1() -> IoResult<()> {
   test_log_init();
 

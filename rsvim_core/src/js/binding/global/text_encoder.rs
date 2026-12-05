@@ -5,6 +5,7 @@
 
 use crate::js::binding::set_function_to;
 use crate::js::converter::copy_into_typed_array;
+use crate::js::converter::typed_array_byte_len;
 use crate::js::converter::typed_array_to_vec;
 use crate::js::resource::Resource;
 use crate::js::resource::ResourceId;
@@ -37,24 +38,55 @@ pub fn encoding_encode<'js>(
 
 /// `TextEncoder.encodeInto(string, uint8array)`.
 ///
-/// Writes as many bytes as fit into the destination view and reports both
-/// counts, per the encoding standard. The view, not its backing buffer, is the
-/// destination: a `Uint8Array` created with a `byteOffset` receives the bytes
-/// at that offset and the bytes around it are left alone.
+/// Writes as many whole characters as fit into the destination view and reports
+/// both counts, per the encoding standard: `read` counts the UTF-16 code units
+/// taken from the source, `written` the UTF-8 bytes produced. The view, not its
+/// backing buffer, is the destination: a `Uint8Array` created with a
+/// `byteOffset` receives the bytes at that offset and the bytes around it are
+/// left alone.
 pub fn encoding_encode_into<'js>(
   ctx: Ctx<'js>,
   payload: Coerced<String>,
   dest: TypedArray<'js, u8>,
 ) -> JsResult<Object<'js>> {
-  let bytes = payload.0.into_bytes();
-  let n = copy_into_typed_array(&dest, &bytes).ok_or_else(|| {
+  let text = payload.0;
+  let cap = typed_array_byte_len(&dest).ok_or_else(|| {
     Exception::throw_type(&ctx, "encodeInto: detached buffer")
   })?;
 
+  let (read, written) = encode_into_counts(&text, cap);
+  // `written` ends on a character boundary, so the slice never splits a
+  // character.
+  let copied = copy_into_typed_array(&dest, &text.as_bytes()[..written])
+    .ok_or_else(|| {
+      Exception::throw_type(&ctx, "encodeInto: detached buffer")
+    })?;
+  debug_assert_eq!(copied, written);
+
   let result = Object::new(ctx.clone())?;
-  result.set("read", n)?;
-  result.set("written", n)?;
+  result.set("read", read)?;
+  result.set("written", written)?;
   Ok(result)
+}
+
+/// How much of `text` fits into `cap` bytes, per `encodeInto`.
+///
+/// Returns the UTF-16 code units read from `text` and the UTF-8 bytes written.
+/// Only whole characters are counted: a character that does not fit in the
+/// remaining space is left out entirely, so neither half a UTF-8 sequence nor
+/// half a surrogate pair can be written.
+fn encode_into_counts(text: &str, cap: usize) -> (usize, usize) {
+  let mut read = 0;
+  let mut written = 0;
+  for ch in text.chars() {
+    let len = ch.len_utf8();
+    if written + len > cap {
+      break;
+    }
+    written += len;
+    read += ch.len_utf16();
+  }
+  (read, written)
 }
 
 /// `TextDecoder`'s encoding label check.

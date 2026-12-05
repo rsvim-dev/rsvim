@@ -68,6 +68,15 @@ pub fn copy_into_array_buffer(
   Some(copy_into_raw(buffer.as_raw()?, src))
 }
 
+/// Byte length of the window `typed` covers. `None` means the view's buffer
+/// is detached.
+///
+/// Reads the same raw view as [`copy_into_typed_array`], so the capacity a
+/// caller measures and the bytes that are then written cannot disagree.
+pub fn typed_array_byte_len(typed: &TypedArray<'_, u8>) -> Option<usize> {
+  Some(typed.as_raw()?.len())
+}
+
 /// Copies as much of `src` as fits into `typed`, from the start of the view,
 /// and returns how many bytes that was. `None` means the view's buffer is
 /// detached.
