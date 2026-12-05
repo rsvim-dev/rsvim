@@ -11,7 +11,6 @@
  * @packageDocumentation
  */
 
-import { isBoolean } from "es-toolkit/predicate/isBoolean";
 import { isFunction } from "es-toolkit/predicate/isFunction";
 import { isNumber } from "es-toolkit/predicate/isNumber";
 import { isString } from "es-toolkit/predicate/isString";
@@ -176,10 +175,9 @@ export class TextDecoder {
    * @see [encoding_rs - Supported Encodings](https://docs.rs/encoding_rs/latest/encoding_rs/#statics)
    *
    * @param encoding - Encoding label, converted to a string. Defaults to "utf-8" when omitted or `undefined`.
-   * @param {TextDecoder.Options} options - (Optional) Decode options, by default is `{fatal: false, ignoreBOM: false}`.
+   * @param {TextDecoder.Options} options - Decode options. The `fatal` and `ignoreBOM` flags are converted to booleans and default to `false`.
    * @throws {@link !TypeError} if the encoding cannot be converted to a string, or with code `ERR_INVALID_ARG_TYPE` if options is not an object.
    * @throws {@link !RangeError} with code `ERR_ENCODING_NOT_SUPPORTED` for an unsupported encoding label.
-   * @throws {@link !Error} if an option flag is not a boolean.
    */
   constructor(encoding: unknown = "utf-8", options?: TextDecoder.Options) {
     const label = `${encoding}`;
@@ -212,16 +210,9 @@ export class TextDecoder {
       );
     }
 
-    options = { fatal: false, ignoreBOM: false, ...options };
-    assert(isBoolean(options.fatal), `TextDecoder: fatal must be a boolean`);
-    assert(
-      isBoolean(options.ignoreBOM),
-      `TextDecoder: ignoreBOM must be a boolean`,
-    );
-
     this.#encoding = encodingName;
-    this.#fatal = options.fatal;
-    this.#ignoreBOM = options.ignoreBOM;
+    this.#fatal = Boolean(options?.fatal);
+    this.#ignoreBOM = Boolean(options?.ignoreBOM);
   }
 
   /**
@@ -244,11 +235,10 @@ export class TextDecoder {
    * @see {@link !TextDecoder}
    *
    * @param {(ArrayBuffer | TypedArray | DataView)} input - (Optional) Bytes array, by default is `new Uint8Array()`.
-   * @param {TextDecoder.DecodeOptions} options - (Optional) Decode options, by default is `{stream: false}`. When decode a stream data (e.g. read from tcp network) while reading it and cannot determine the end of bytes, should set `stream` option to `true`.
+   * @param {TextDecoder.DecodeOptions} options - Decode options. The `stream` flag is converted to a boolean and defaults to `false`. Set it to `true` when more bytes are expected.
    * @returns {string} Decoded string text.
    * @throws {@link !TypeError} with code `ERR_INVALID_ARG_TYPE` if input is not an {@link !ArrayBuffer}, {@link !TypedArray} or {@link !DataView}, or options is not an object.
    * @throws {@link !TypeError} if the data is malformed and `fatal` is set.
-   * @throws {@link !Error} if `stream` is not a boolean.
    */
   decode(
     input: ArrayBuffer | TypedArray | DataView = new Uint8Array(),
@@ -286,13 +276,7 @@ export class TextDecoder {
       ? new Uint8Array(input.buffer, input.byteOffset, input.byteLength)
       : new Uint8Array(input);
 
-    options = { stream: false, ...options };
-    assert(
-      isBoolean(options.stream),
-      `TextDecoder.decode: stream must be a boolean`,
-    );
-
-    const stream = options.stream;
+    const stream = Boolean(options?.stream);
 
     if (!stream && this.#streamDecoder === null) {
       // @ts-ignore Ignore warning

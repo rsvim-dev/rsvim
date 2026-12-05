@@ -98,6 +98,53 @@ fn test_invalid_encoding_arguments() {
   });
 }
 
+#[test]
+#[cfg_attr(miri, ignore)]
+fn test_decoder_coerces_boolean_options() {
+  test_log_init();
+  let mut js = make_js_runtime();
+  js.enter(|ctx| {
+    ctx
+      .eval::<(), _>(
+        r#"
+        function check(condition, message) {
+          if (!condition) throw new Error(message);
+        }
+
+        const withBom = Uint8Array.of(0xef, 0xbb, 0xbf, 0x41);
+        const malformed = Uint8Array.of(0xff);
+        const strict = new TextDecoder("utf-8", { fatal: 1, ignoreBOM: "yes" });
+        check(strict.fatal === true && strict.ignoreBOM === true,
+          "truthy options should be stored as true");
+        check(strict.decode(withBom) === "\uFEFFA", "truthy ignoreBOM should preserve the BOM");
+
+        let error;
+        try {
+          strict.decode(malformed);
+        } catch (caught) {
+          error = caught;
+        }
+        check(error instanceof TypeError, "truthy fatal should reject malformed input");
+
+        const decoder = new TextDecoder("utf-8", { fatal: undefined, ignoreBOM: "" });
+        check(decoder.fatal === false && decoder.ignoreBOM === false,
+          "falsy options should be stored as false");
+        check(decoder.decode(malformed) === "\uFFFD", "falsy fatal should allow replacement");
+        check(decoder.decode(withBom) === "A", "falsy ignoreBOM should strip the BOM");
+
+        const lead = Uint8Array.of(0xe4);
+        check(decoder.decode(lead, { stream: 1 }) === "", "truthy stream should buffer partial input");
+        check(decoder.decode(Uint8Array.of(0xbd, 0xa0), { stream: undefined }) === "你",
+          "undefined stream should finish the buffered sequence");
+        check(decoder.decode(lead, { stream: 0 }) === "\uFFFD",
+          "falsy stream should flush incomplete input");
+        "#,
+      )
+      .catch(&ctx)
+      .unwrap();
+  });
+}
+
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
 async fn test_encode1() -> IoResult<()> {
