@@ -986,3 +986,44 @@ async fn test_decode_failed1() -> IoResult<()> {
 
   Ok(())
 }
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn test_shared_array_buffer() {
+  test_log_init();
+  let mut js = make_js_runtime();
+  js.enter(|ctx| {
+    ctx
+      .eval::<(), _>(
+        r#"
+        function check(actual, expected, message) {
+          const a = JSON.stringify(actual);
+          const e = JSON.stringify(expected);
+          if (a !== e) throw new Error(`${message}: got ${a}, expected ${e}`);
+        }
+
+        const sab = new SharedArrayBuffer(5);
+        new Uint8Array(sab).set([0x41, 0xe4, 0xbd, 0xa0, 0x42]);
+
+        check(new TextDecoder().decode(sab), "A你B", "decode a SharedArrayBuffer");
+        check(new TextDecoder().decode(new Uint8Array(sab, 1, 3)), "你",
+          "decode a Uint8Array over a SharedArrayBuffer");
+        check(new TextDecoder().decode(new DataView(sab, 1, 3)), "你",
+          "decode a DataView over a SharedArrayBuffer");
+
+        const decoder = new TextDecoder();
+        const head = decoder.decode(sab.slice(0, 2), { stream: true });
+        check(head + decoder.decode(sab.slice(2)), "A你B",
+          "stream SharedArrayBuffer chunks");
+
+        const dest = new SharedArrayBuffer(4);
+        check(new TextEncoder().encodeInto("ab", new Uint8Array(dest, 1)),
+          { read: 2, written: 2 }, "encodeInto a SharedArrayBuffer view");
+        check(Array.from(new Uint8Array(dest)), [0, 0x61, 0x62, 0],
+          "encodeInto writes inside the view");
+        "#,
+      )
+      .catch(&ctx)
+      .unwrap();
+  });
+}

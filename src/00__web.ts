@@ -216,7 +216,7 @@ export class TextDecoder {
   }
 
   /**
-   * Decode a bytes array to string text. The bytes array can be a {@link !ArrayBuffer}, {@link !TypedArray} or {@link !DataView}.
+   * Decode a bytes array to string text. The bytes array can be an {@link !ArrayBuffer}, {@link !SharedArrayBuffer}, {@link !TypedArray} or {@link !DataView}.
    *
    * @example
    * ```javascript
@@ -234,14 +234,18 @@ export class TextDecoder {
    *
    * @see {@link !TextDecoder}
    *
-   * @param {(ArrayBuffer | TypedArray | DataView)} input - (Optional) Bytes array, by default is `new Uint8Array()`.
+   * @param {(ArrayBuffer | SharedArrayBuffer | TypedArray | DataView)} input - (Optional) Bytes array, by default is `new Uint8Array()`.
    * @param {TextDecoder.DecodeOptions} options - Decode options. The `stream` flag is converted to a boolean and defaults to `false`. Set it to `true` when more bytes are expected.
    * @returns {string} Decoded string text.
-   * @throws {@link !TypeError} with code `ERR_INVALID_ARG_TYPE` if input is not an {@link !ArrayBuffer}, {@link !TypedArray} or {@link !DataView}, or options is not an object.
+   * @throws {@link !TypeError} with code `ERR_INVALID_ARG_TYPE` if input is not an {@link !ArrayBuffer}, {@link !SharedArrayBuffer}, {@link !TypedArray} or {@link !DataView}, or options is not an object.
    * @throws {@link !TypeError} if the data is malformed and `fatal` is set.
    */
   decode(
-    input: ArrayBuffer | TypedArray | DataView = new Uint8Array(),
+    input:
+      | ArrayBuffer
+      | SharedArrayBuffer
+      | TypedArray
+      | DataView = new Uint8Array(),
     options?: TextDecoder.DecodeOptions,
   ): string {
     assert(
@@ -258,17 +262,25 @@ export class TextDecoder {
       ),
     );
     const isView = ArrayBuffer.isView(input);
+    // The standard takes `[AllowShared] BufferSource`, so a bare
+    // `SharedArrayBuffer` is accepted like an `ArrayBuffer`. Views over either
+    // kind of buffer already pass `isView`.
     assert(
-      isView || input instanceof ArrayBuffer,
+      isView ||
+        input instanceof ArrayBuffer ||
+        input instanceof SharedArrayBuffer,
       Object.assign(
-        new TypeError("TextDecoder.decode: input must be ArrayBuffer or view"),
+        new TypeError(
+          "TextDecoder.decode: input must be ArrayBuffer, SharedArrayBuffer or view",
+        ),
         {
           code: "ERR_INVALID_ARG_TYPE",
         },
       ),
     );
 
-    // Both `DataView` and all the typed arrays are views over an `ArrayBuffer`.
+    // Both `DataView` and all the typed arrays are views over an `ArrayBuffer`
+    // or a `SharedArrayBuffer`.
     // Rust must see the window the view covers, not the whole buffer: build a
     // `Uint8Array` over exactly `[byteOffset, byteOffset + byteLength)`, which
     // shares the memory instead of copying it.

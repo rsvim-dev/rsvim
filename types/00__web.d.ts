@@ -13,7 +13,7 @@ export declare namespace TextEncoder {
 export declare class TextDecoder {
     #private;
     constructor(encoding?: unknown, options?: TextDecoder.Options);
-    decode(input?: ArrayBuffer | TypedArray | DataView, options?: TextDecoder.DecodeOptions): string;
+    decode(input?: ArrayBuffer | SharedArrayBuffer | TypedArray | DataView, options?: TextDecoder.DecodeOptions): string;
     get encoding(): string;
     get fatal(): boolean;
     get ignoreBOM(): boolean;
