@@ -238,7 +238,7 @@ export class TextDecoder {
    * @param {TextDecoder.DecodeOptions} options - Decode options. The `stream` flag is converted to a boolean and defaults to `false`. Set it to `true` when more bytes are expected.
    * @returns {string} Decoded string text.
    * @throws {@link !TypeError} with code `ERR_INVALID_ARG_TYPE` if input is not an {@link !ArrayBuffer}, {@link !SharedArrayBuffer}, {@link !TypedArray} or {@link !DataView}, or options is not an object.
-   * @throws {@link !TypeError} if the data is malformed and `fatal` is set.
+   * @throws {@link !TypeError} with code `ERR_ENCODING_INVALID_ENCODED_DATA` if the data is malformed and `fatal` is set.
    */
   decode(
     input:

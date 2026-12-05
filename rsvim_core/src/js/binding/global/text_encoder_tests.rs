@@ -1027,3 +1027,50 @@ fn test_shared_array_buffer() {
       .unwrap();
   });
 }
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn test_fatal_decode_error() {
+  test_log_init();
+  let mut js = make_js_runtime();
+  js.enter(|ctx| {
+    ctx
+      .eval::<(), _>(
+        r#"
+        function checkError(name, action, encoding) {
+          try {
+            action();
+          } catch (error) {
+            const message = `The encoded data was not valid for encoding ${encoding}`;
+            if (error instanceof TypeError &&
+                error.code === "ERR_ENCODING_INVALID_ENCODED_DATA" &&
+                error.message === message) {
+              return;
+            }
+            throw new Error(`${name}: got ${error} with code ${error.code}`);
+          }
+          throw new Error(`${name}: expected an error`);
+        }
+
+        const utf8 = new TextDecoder("utf-8", { fatal: true });
+        checkError("single", () => utf8.decode(Uint8Array.of(0xff)), "utf-8");
+        checkError("stream", () => utf8.decode(Uint8Array.of(0x41, 0xff), { stream: true }),
+          "utf-8");
+        checkError("stream flush", () => {
+          utf8.decode(Uint8Array.of(0xe4), { stream: true });
+          utf8.decode();
+        }, "utf-8");
+
+        // The message names the canonical encoding, not the caller's label.
+        const sjis = new TextDecoder("SJIS", { fatal: true });
+        checkError("shift_jis", () => sjis.decode(Uint8Array.of(0x82)), "shift_jis");
+
+        if (utf8.decode(Uint8Array.of(0x41)) !== "A") {
+          throw new Error("decoder should stay usable after a fatal error");
+        }
+        "#,
+      )
+      .catch(&ctx)
+      .unwrap();
+  });
+}

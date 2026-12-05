@@ -14,6 +14,7 @@ use encoding_rs::DecoderResult;
 use encoding_rs::Encoding;
 use rquickjs::Class;
 use rquickjs::Coerced;
+use rquickjs::Constructor;
 use rquickjs::Ctx;
 use rquickjs::Exception;
 use rquickjs::JsLifetime;
@@ -120,6 +121,33 @@ fn create_decoder(label: &str, ignore_bom: bool) -> JsResult<Decoder> {
   })
 }
 
+/// Throws the `TypeError` a fatal decoder reports for malformed input.
+///
+/// Matches Node.js: the error carries `code: "ERR_ENCODING_INVALID_ENCODED_DATA"`
+/// and names the encoding by its canonical lowercase name, the same name the
+/// `TextDecoder.encoding` getter returns.
+fn throw_invalid_encoded_data(
+  ctx: &Ctx<'_>,
+  encoding: &'static Encoding,
+) -> rquickjs::Error {
+  let message = format!(
+    "The encoded data was not valid for encoding {}",
+    encoding.name().to_ascii_lowercase()
+  );
+  let error = ctx
+    .globals()
+    .get::<_, Constructor>("TypeError")
+    .and_then(|ctor| ctor.construct::<_, Object>((message,)))
+    .and_then(|error| {
+      error.set("code", "ERR_ENCODING_INVALID_ENCODED_DATA")?;
+      Ok(error)
+    });
+  match error {
+    Ok(error) => ctx.throw(error.into_value()),
+    Err(err) => err,
+  }
+}
+
 /// Shared body of the two decode entry points: fatal decoders reject malformed
 /// input, lenient ones substitute.
 fn decode<'js>(
@@ -143,7 +171,7 @@ fn decode<'js>(
         return Err(Exception::throw_type(ctx, "output buffer too small"));
       }
       DecoderResult::Malformed(_, _) => {
-        return Err(Exception::throw_type(ctx, "malformed input"));
+        return Err(throw_invalid_encoded_data(ctx, decoder.encoding()));
       }
     }
     out.truncate(written);
