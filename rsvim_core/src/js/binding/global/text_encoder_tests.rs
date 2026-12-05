@@ -1074,3 +1074,35 @@ fn test_fatal_decode_error() {
       .unwrap();
   });
 }
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn test_to_string_tag() {
+  test_log_init();
+  let mut js = make_js_runtime();
+  js.enter(|ctx| {
+    ctx
+      .eval::<(), _>(
+        r#"
+        function check(actual, expected, message) {
+          const a = JSON.stringify(actual);
+          const e = JSON.stringify(expected);
+          if (a !== e) throw new Error(`${message}: got ${a}, expected ${e}`);
+        }
+
+        for (const [Class, name] of [[TextEncoder, "TextEncoder"], [TextDecoder, "TextDecoder"]]) {
+          check(Object.prototype.toString.call(new Class()), `[object ${name}]`,
+            `${name} instance tag`);
+          check(String(new Class()), `[object ${name}]`, `${name} string conversion`);
+
+          const descriptor = Object.getOwnPropertyDescriptor(Class.prototype, Symbol.toStringTag);
+          check(descriptor,
+            { value: name, writable: false, enumerable: false, configurable: true },
+            `${name} toStringTag descriptor`);
+        }
+        "#,
+      )
+      .catch(&ctx)
+      .unwrap();
+  });
+}

@@ -98,6 +98,14 @@ export namespace TextEncoder {
   export type EncodeIntoResult = { read: number; written: number };
 }
 
+// `Object.prototype.toString.call(new TextEncoder())` reports
+// `[object TextEncoder]`. Like Node.js and the web IDL, the tag is a
+// non-writable, non-enumerable, configurable data property on the prototype.
+Object.defineProperty(TextEncoder.prototype, Symbol.toStringTag, {
+  configurable: true,
+  value: "TextEncoder",
+});
+
 /**
  * Decode bytes array into string text.
  *
@@ -358,6 +366,13 @@ export namespace TextDecoder {
    */
   export type DecodeOptions = { stream?: boolean };
 }
+
+// Same as `TextEncoder`: `Object.prototype.toString.call(new TextDecoder())`
+// reports `[object TextDecoder]`.
+Object.defineProperty(TextDecoder.prototype, Symbol.toStringTag, {
+  configurable: true,
+  value: "TextDecoder",
+});
 
 /**
  * {@link !TypedArray}
