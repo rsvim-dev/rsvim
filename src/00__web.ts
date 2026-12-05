@@ -65,11 +65,11 @@ export class TextEncoder {
       `TextEncoder.encodeInto: dest must be a Uint8Array`,
     );
 
+    // Pass the view itself, not `dest.buffer`: rust writes into the view's
+    // own `byteOffset` / `byteLength` window and leaves the rest of the buffer
+    // untouched.
     // @ts-ignore Ignore warning
-    return __InternalRsvimGlobalObject.global_encoding_encode_into(
-      src,
-      dest.buffer,
-    );
+    return __InternalRsvimGlobalObject.global_encoding_encode_into(src, dest);
   }
 
   /**
@@ -236,10 +236,12 @@ export class TextDecoder {
     );
 
     // Both `DataView` and all the typed arrays are views over an `ArrayBuffer`.
-    let buffer = input as ArrayBuffer;
-    if (ArrayBuffer.isView(input)) {
-      buffer = input.buffer as ArrayBuffer;
-    }
+    // Rust must see the window the view covers, not the whole buffer: build a
+    // `Uint8Array` over exactly `[byteOffset, byteOffset + byteLength)`, which
+    // shares the memory instead of copying it.
+    const bytes = ArrayBuffer.isView(input)
+      ? new Uint8Array(input.buffer, input.byteOffset, input.byteLength)
+      : new Uint8Array(input);
 
     assert(
       options === undefined || options === null || typeof options === "object",
@@ -258,7 +260,7 @@ export class TextDecoder {
       if (!stream && this.#rid === null) {
         // @ts-ignore Ignore warning
         return __InternalRsvimGlobalObject.global_encoding_decode_single(
-          buffer,
+          bytes,
           this.#encoding,
           this.#fatal,
           this.#ignoreBOM,
@@ -276,7 +278,7 @@ export class TextDecoder {
 
       // @ts-ignore Ignore warning
       return __InternalRsvimGlobalObject.global_encoding_decode_stream(
-        buffer,
+        bytes,
         this.#rid,
         this.#fatal,
         stream,

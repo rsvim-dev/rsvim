@@ -157,6 +157,68 @@ async fn test_encode3() -> IoResult<()> {
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
+async fn test_encode_into_view() -> IoResult<()> {
+  test_log_init();
+
+  let terminal_cols = 10_u16;
+  let terminal_rows = 10_u16;
+
+  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let src: &str = r#"
+  import cmd from "rsvim:cmd";
+  const encoder = new TextEncoder();
+
+  // The destination is the view, not its backing buffer: only `back[2..4]` may
+  // be written.
+  const back = new Uint8Array([1, 2, 3, 4]);
+  const res = encoder.encodeInto("ab", back.subarray(2));
+  if (res.read !== 2 || res.written !== 2) {
+    cmd.echo(`failed-count, read:${res.read}, written:${res.written}`);
+  }
+  if (back[0] !== 1 || back[1] !== 2 || back[2] !== 0x61 || back[3] !== 0x62) {
+    cmd.echo(`failed-bytes, back:${Array.from(back)}`);
+  }
+
+  // A view shorter than the source stops at the view's end.
+  const back2 = new Uint8Array([0, 0, 0, 0, 0, 0]);
+  const res2 = encoder.encodeInto("abc", back2.subarray(1, 3));
+  if (res2.written !== 2) {
+    cmd.echo(`failed-short, written:${res2.written}`);
+  }
+  if (
+    back2[0] !== 0 ||
+    back2[1] !== 0x61 ||
+    back2[2] !== 0x62 ||
+    back2[3] !== 0
+  ) {
+    cmd.echo(`failed-short-bytes, back2:${Array.from(back2)}`);
+  }
+"#;
+
+  // Prepare $RSVIM_CONFIG/rsvim.js
+  let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
+
+  let mut event_loop =
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
+
+  event_loop.init()?;
+  event_loop
+    .run_mock_events(MockEventReader::new(mocked_events))
+    .await?;
+  event_loop.shutdown()?;
+
+  // After
+  {
+    let contents = lock!(event_loop.editor.cmdline_text);
+    let actual = contents.message_history().is_empty();
+    assert!(actual);
+  }
+
+  Ok(())
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
 async fn test_decode1() -> IoResult<()> {
   test_log_init();
 
@@ -400,6 +462,67 @@ async fn test_decode5() -> IoResult<()> {
   const decoder = new TextDecoder("ascii");
   if (decoder.decode(fixture) !== "‰•Ÿ¿") {
     cmd.echo("failed");
+  }
+"#;
+
+  // Prepare $RSVIM_CONFIG/rsvim.js
+  let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
+
+  let mut event_loop =
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
+
+  event_loop.init()?;
+  event_loop
+    .run_mock_events(MockEventReader::new(mocked_events))
+    .await?;
+  event_loop.shutdown()?;
+
+  // After
+  {
+    let contents = lock!(event_loop.editor.cmdline_text);
+    let actual = contents.message_history().is_empty();
+    assert!(actual);
+  }
+
+  Ok(())
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn test_decode_view() -> IoResult<()> {
+  test_log_init();
+
+  let terminal_cols = 10_u16;
+  let terminal_rows = 10_u16;
+
+  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let src: &str = r#"
+  import cmd from "rsvim:cmd";
+
+  // Only the bytes the view covers are decoded, not the whole buffer.
+  const utf8 = new Uint8Array([0x41, 0xe4, 0xbd, 0xa0, 0x42]);
+  if (new TextDecoder().decode(utf8.subarray(1, 4)) !== "你") {
+    cmd.echo("failed-subarray");
+  }
+
+  const buf = new Uint8Array([0xff, 0xff, 0x41, 0x42, 0x43]);
+  if (new TextDecoder().decode(new DataView(buf.buffer, 2, 2)) !== "AB") {
+    cmd.echo("failed-dataview");
+  }
+
+  const utf16 = new Uint8Array([0x00, 0x00, 0x41, 0x00, 0x42, 0x00]);
+  if (new TextDecoder("utf-16le").decode(utf16.subarray(2, 4)) !== "A") {
+    cmd.echo("failed-utf16le");
+  }
+
+  // The streaming decoder takes a view as well.
+  const decoder = new TextDecoder();
+  let s = "";
+  s += decoder.decode(utf8.subarray(0, 1), { stream: true });
+  s += decoder.decode(utf8.subarray(1, 4), { stream: true });
+  s += decoder.decode(utf8.subarray(4, 5), { stream: false });
+  if (s !== "A你B") {
+    cmd.echo(`failed-stream, s:${s}`);
   }
 "#;
 

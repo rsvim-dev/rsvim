@@ -4,8 +4,8 @@
 //! [`crate::js::binding::timer`].
 
 use crate::js::binding::set_function_to;
-use crate::js::converter::array_buffer_to_vec;
-use crate::js::converter::copy_into_array_buffer;
+use crate::js::converter::copy_into_typed_array;
+use crate::js::converter::typed_array_to_vec;
 use crate::js::resource::Resource;
 use crate::js::resource::ResourceId;
 use crate::js::state;
@@ -14,13 +14,13 @@ use encoding_rs::CoderResult;
 use encoding_rs::Decoder;
 use encoding_rs::DecoderResult;
 use encoding_rs::Encoding;
-use rquickjs::ArrayBuffer;
 use rquickjs::Coerced;
 use rquickjs::Ctx;
 use rquickjs::Exception;
 use rquickjs::Object;
 use rquickjs::Result as JsResult;
 use rquickjs::String as JsString;
+use rquickjs::TypedArray;
 
 /// `TextEncoder.encode(string)`.
 ///
@@ -30,22 +30,24 @@ use rquickjs::String as JsString;
 pub fn encoding_encode<'js>(
   ctx: Ctx<'js>,
   payload: Coerced<String>,
-) -> JsResult<rquickjs::TypedArray<'js, u8>> {
+) -> JsResult<TypedArray<'js, u8>> {
   let bytes = payload.0.into_bytes();
-  rquickjs::TypedArray::new(ctx, bytes)
+  TypedArray::new(ctx, bytes)
 }
 
 /// `TextEncoder.encodeInto(string, uint8array)`.
 ///
-/// Writes as many bytes as fit and reports both counts, per the encoding
-/// standard.
+/// Writes as many bytes as fit into the destination view and reports both
+/// counts, per the encoding standard. The view, not its backing buffer, is the
+/// destination: a `Uint8Array` created with a `byteOffset` receives the bytes
+/// at that offset and the bytes around it are left alone.
 pub fn encoding_encode_into<'js>(
   ctx: Ctx<'js>,
   payload: Coerced<String>,
-  buffer: ArrayBuffer<'js>,
+  dest: TypedArray<'js, u8>,
 ) -> JsResult<Object<'js>> {
   let bytes = payload.0.into_bytes();
-  let n = copy_into_array_buffer(&buffer, &bytes).ok_or_else(|| {
+  let n = copy_into_typed_array(&dest, &bytes).ok_or_else(|| {
     Exception::throw_type(&ctx, "encodeInto: detached buffer")
   })?;
 
@@ -126,15 +128,20 @@ fn decode<'js>(
   JsString::from_str(ctx.clone(), &text)
 }
 
-/// `TextDecoder.decode(buffer, label, fatal, ignoreBom)` — one-shot decoding.
+/// `TextDecoder.decode(view, label, fatal, ignoreBom)` — one-shot decoding.
+///
+/// `data` is the exact `Uint8Array` window to decode; it is from the caller's
+/// `ArrayBuffer`, typed array or `DataView`, so only the bytes that window
+/// covers reach the decoder.
 pub fn encoding_decode_single<'js>(
   ctx: Ctx<'js>,
-  data: ArrayBuffer<'js>,
+  data: TypedArray<'js, u8>,
   label: Coerced<String>,
   fatal: bool,
   ignore_bom: bool,
 ) -> JsResult<JsString<'js>> {
-  let bytes = array_buffer_to_vec(&ctx, data.into_value())?;
+  let bytes = typed_array_to_vec(&data)
+    .ok_or_else(|| Exception::throw_type(&ctx, "decode: detached buffer"))?;
   let mut decoder = create_decoder(&label.0, ignore_bom)?;
   decode(&ctx, &mut decoder, &bytes, fatal, false)
 }
@@ -156,12 +163,13 @@ pub fn encoding_create_stream_decoder(
 /// Continues a streaming decode with the decoder allocated above.
 pub fn encoding_decode_stream<'js>(
   ctx: Ctx<'js>,
-  data: ArrayBuffer<'js>,
+  data: TypedArray<'js, u8>,
   decoder_rid: Coerced<i32>,
   fatal: bool,
   stream: bool,
 ) -> JsResult<JsString<'js>> {
-  let bytes = array_buffer_to_vec(&ctx, data.into_value())?;
+  let bytes = typed_array_to_vec(&data)
+    .ok_or_else(|| Exception::throw_type(&ctx, "decode: detached buffer"))?;
   let rid = ResourceId::from(decoder_rid.0);
   let state = state(&ctx)?;
   let table = state.borrow().editor.resource_table.clone();
