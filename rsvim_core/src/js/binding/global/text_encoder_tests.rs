@@ -5,6 +5,47 @@ use crate::tests::js::make_js_runtime;
 use crate::tests::log::init as test_log_init;
 use rquickjs::CatchResultExt;
 
+#[test]
+#[cfg_attr(miri, ignore)]
+fn test_encode_coerces_input() {
+  test_log_init();
+  let mut js = make_js_runtime();
+  js.enter(|ctx| {
+    let bytes: Vec<Vec<u8>> = ctx
+      .eval(
+        r#"
+        const encoder = new TextEncoder();
+        [
+          encoder.encode(123),
+          encoder.encode(undefined),
+          encoder.encode(),
+          encoder.encode({ toString: () => "你好", valueOf: () => 0 }),
+          encoder.encode(null),
+        ].map(bytes => Array.from(bytes));
+        "#,
+      )
+      .catch(&ctx)
+      .unwrap();
+    let expected: [&[u8]; 5] = [b"123", b"", b"", "你好".as_bytes(), b"null"];
+    assert_eq!(bytes, expected);
+
+    let rejects_symbol: bool = ctx
+      .eval(
+        r#"
+        try {
+          encoder.encode(Symbol("input"));
+          false;
+        } catch (error) {
+          error instanceof TypeError;
+        }
+        "#,
+      )
+      .catch(&ctx)
+      .unwrap();
+    assert!(rejects_symbol, "encoding a symbol must throw a TypeError");
+  });
+}
+
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
 async fn test_encode1() -> IoResult<()> {

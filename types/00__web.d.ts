@@ -1,6 +1,6 @@
 export declare class TextEncoder {
     constructor();
-    encode(input: string): Uint8Array;
+    encode(input?: unknown): Uint8Array;
     encodeInto(src: string, dest: Uint8Array): TextEncoder.EncodeIntoResult;
     get encoding(): string;
 }

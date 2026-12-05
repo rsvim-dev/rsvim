@@ -39,15 +39,13 @@ export class TextEncoder {
    * const encodedBytes = new TextEncoder().encode("Hello, World!");
    * ```
    *
-   * @param {string} input - Text that need encode.
+   * @param input - Value to encode as text. Defaults to an empty string when omitted or `undefined`.
    * @returns {Uint8Array} Encoded uint8 bytes array.
-   * @throws Throws {@link !Error} if input is not a string.
+   * @throws {@link !TypeError} if the input cannot be converted to a string.
    */
-  encode(input: string): Uint8Array {
-    assert(isString(input), `TextEncoder.encode: input must be a string`);
-
+  encode(input: unknown = ""): Uint8Array {
     // @ts-ignore Ignore warning
-    return __InternalRsvimGlobalObject.global_encoding_encode(input);
+    return __InternalRsvimGlobalObject.global_encoding_encode(`${input}`);
   }
 
   /**
