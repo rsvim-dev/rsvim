@@ -7,7 +7,6 @@ use crate::js::binding::set_function_to;
 use crate::js::converter::copy_into_typed_array;
 use crate::js::converter::lossy_string_from_js;
 use crate::js::converter::typed_array_byte_len;
-use crate::js::converter::typed_array_to_vec;
 use encoding_rs::CoderResult;
 use encoding_rs::Decoder;
 use encoding_rs::DecoderResult;
@@ -148,52 +147,82 @@ fn throw_invalid_encoded_data(
   }
 }
 
-/// Shared body of the two decode entry points: fatal decoders reject malformed
-/// input, lenient ones substitute.
-fn decode<'js>(
-  ctx: &Ctx<'js>,
+/// Why decoding a chunk failed, reported once the input is no longer borrowed.
+enum DecodeError {
+  /// The worst-case output size overflows `usize`.
+  TooLarge,
+  /// The output buffer was too small, which the worst-case sizing rules out.
+  OutputFull,
+  /// A fatal decoder met malformed input.
+  Malformed,
+}
+
+/// Decodes `data` straight into UTF-8.
+///
+/// The output is sized for the worst case up front: `decode_to_string*` treat
+/// the `String`'s capacity as the output limit and never grow it. Fatal
+/// decoders reject malformed input, lenient ones substitute U+FFFD.
+fn decode_to_string(
   decoder: &mut Decoder,
   data: &[u8],
   fatal: bool,
   stream: bool,
-) -> JsResult<JsString<'js>> {
-  let Some(max_len) = decoder.max_utf16_buffer_length(data.len()) else {
-    return Err(Exception::throw_range(ctx, "input too large"));
+) -> Result<String, DecodeError> {
+  let max_len = if fatal {
+    decoder.max_utf8_buffer_length_without_replacement(data.len())
+  } else {
+    decoder.max_utf8_buffer_length(data.len())
   };
-  let mut out = vec![0u16; max_len];
+  let mut text = String::with_capacity(max_len.ok_or(DecodeError::TooLarge)?);
 
   if fatal {
-    let (result, _read, written) =
-      decoder.decode_to_utf16_without_replacement(data, &mut out, !stream);
+    let (result, _read) =
+      decoder.decode_to_string_without_replacement(data, &mut text, !stream);
     match result {
-      DecoderResult::InputEmpty => {}
-      DecoderResult::OutputFull => {
-        return Err(Exception::throw_type(ctx, "output buffer too small"));
-      }
-      DecoderResult::Malformed(_, _) => {
-        return Err(throw_invalid_encoded_data(ctx, decoder.encoding()));
-      }
+      DecoderResult::InputEmpty => Ok(text),
+      DecoderResult::OutputFull => Err(DecodeError::OutputFull),
+      DecoderResult::Malformed(_, _) => Err(DecodeError::Malformed),
     }
-    out.truncate(written);
   } else {
-    let (result, _read, written, _had_errors) =
-      decoder.decode_to_utf16(data, &mut out, !stream);
+    let (result, _read, _had_errors) =
+      decoder.decode_to_string(data, &mut text, !stream);
     match result {
-      CoderResult::InputEmpty => {}
-      CoderResult::OutputFull => {
-        return Err(Exception::throw_type(ctx, "output buffer too small"));
-      }
+      CoderResult::InputEmpty => Ok(text),
+      CoderResult::OutputFull => Err(DecodeError::OutputFull),
     }
-    out.truncate(written);
   }
+}
 
-  // `String::from_str` only takes UTF-8, and the decoder produces UTF-16.
-  // Round-tripping through `String::from_utf16` is safe because the decoder's
-  // output is always valid UTF-16.
-  let text = std::string::String::from_utf16(&out).map_err(|_| {
-    Exception::throw_type(ctx, "decoder produced invalid utf-16")
-  })?;
-  JsString::from_str(ctx.clone(), &text)
+/// Shared body of the two decode entry points.
+///
+/// Reads the bytes `data` covers in place rather than copying them out first.
+fn decode<'js>(
+  ctx: &Ctx<'js>,
+  decoder: &mut Decoder,
+  data: &TypedArray<'js, u8>,
+  fatal: bool,
+  stream: bool,
+) -> JsResult<JsString<'js>> {
+  // SAFETY: only `decode_to_string` reads the slice, and it is plain Rust:
+  // no javascript runs while the slice is borrowed, so the buffer cannot be
+  // detached, resized or written underneath it. The borrow ends before
+  // anything is created in the engine — even throwing an error can run
+  // script, since it calls the global `TypeError`.
+  let Some(bytes) = (unsafe { data.as_bytes() }) else {
+    return Err(Exception::throw_type(ctx, "decode: detached buffer"));
+  };
+  match decode_to_string(decoder, bytes, fatal, stream) {
+    Ok(text) => JsString::from_str(ctx.clone(), &text),
+    Err(DecodeError::TooLarge) => {
+      Err(Exception::throw_range(ctx, "input too large"))
+    }
+    Err(DecodeError::OutputFull) => {
+      Err(Exception::throw_type(ctx, "output buffer too small"))
+    }
+    Err(DecodeError::Malformed) => {
+      Err(throw_invalid_encoded_data(ctx, decoder.encoding()))
+    }
+  }
 }
 
 /// `TextDecoder.decode(view, label, fatal, ignoreBom)` — one-shot decoding.
@@ -208,10 +237,8 @@ pub fn encoding_decode_single<'js>(
   fatal: bool,
   ignore_bom: bool,
 ) -> JsResult<JsString<'js>> {
-  let bytes = typed_array_to_vec(&data)
-    .ok_or_else(|| Exception::throw_type(&ctx, "decode: detached buffer"))?;
   let mut decoder = create_decoder(&label.0, ignore_bom)?;
-  decode(&ctx, &mut decoder, &bytes, fatal, false)
+  decode(&ctx, &mut decoder, &data, fatal, false)
 }
 
 /// Native state owned by the JavaScript `TextDecoder` during a stream.
@@ -244,14 +271,12 @@ fn encoding_decode_stream<'js>(
   fatal: bool,
   stream: bool,
 ) -> JsResult<JsString<'js>> {
-  let bytes = typed_array_to_vec(&data)
-    .ok_or_else(|| Exception::throw_type(&ctx, "decode: detached buffer"))?;
   let mut state = handle.try_borrow_mut()?;
   let decoder = state
     .decoder
     .as_mut()
     .ok_or_else(|| Exception::throw_type(&ctx, "decode: stream has ended"))?;
-  let result = decode(&ctx, decoder, &bytes, fatal, stream);
+  let result = decode(&ctx, decoder, &data, fatal, stream);
   if !stream {
     state.decoder = None;
   }

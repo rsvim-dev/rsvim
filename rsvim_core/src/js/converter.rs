@@ -41,18 +41,6 @@ pub fn array_buffer_to_vec<'js>(
   Ok(bytes.to_vec())
 }
 
-/// Copies the bytes a `Uint8Array` view covers into a `Vec<u8>`.
-///
-/// Unlike [`array_buffer_to_vec`], which copies the whole backing buffer, the
-/// copy is bounded by the view: only `byteOffset .. byteOffset + byteLength`
-/// reaches the caller, the bytes around that window do not. `None` means the
-/// view's buffer is detached.
-pub fn typed_array_to_vec(typed: &TypedArray<'_, u8>) -> Option<Vec<u8>> {
-  // SAFETY: the copy finishes before the engine runs javascript again, so the
-  // slice cannot be detached or reallocated underneath it.
-  unsafe { typed.as_bytes() }.map(<[u8]>::to_vec)
-}
-
 /// Moves `bytes` into a fresh `ArrayBuffer`.
 pub fn vec_to_array_buffer<'js>(
   ctx: Ctx<'js>,

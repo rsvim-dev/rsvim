@@ -1106,3 +1106,50 @@ fn test_to_string_tag() {
       .unwrap();
   });
 }
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn test_decode_worst_case_output() {
+  test_log_init();
+  let mut js = make_js_runtime();
+  js.enter(|ctx| {
+    ctx
+      .eval::<(), _>(
+        r#"
+        function check(actual, expected, message) {
+          if (actual !== expected) {
+            throw new Error(`${message}: got ${JSON.stringify(actual)}`);
+          }
+        }
+
+        // Every malformed byte becomes U+FFFD, three UTF-8 bytes per input byte.
+        check(new TextDecoder().decode(new Uint8Array(1000).fill(0xff)),
+          "�".repeat(1000), "malformed utf-8");
+
+        // A single-byte legacy encoding: 0x80 is the euro sign, three UTF-8 bytes.
+        check(new TextDecoder("windows-1252").decode(new Uint8Array(1000).fill(0x80)),
+          "€".repeat(1000), "windows-1252");
+
+        // A truncated sequence pending from the previous chunk is flushed as U+FFFD
+        // together with the new chunk's malformed bytes.
+        const decoder = new TextDecoder();
+        check(decoder.decode(Uint8Array.of(0xf0, 0x9f), { stream: true }), "", "pending");
+        check(decoder.decode(Uint8Array.of(0xff, 0xff)), "�".repeat(3), "flush");
+
+        // Lone UTF-16 surrogates decode to U+FFFD; split BOM across chunks.
+        check(new TextDecoder("utf-16le").decode(Uint8Array.of(0x00, 0xd8, 0x00, 0xdc, 0x00, 0xdc)),
+          "\u{10000}�", "utf-16le surrogates");
+        const utf16 = new TextDecoder("utf-16be");
+        check(utf16.decode(Uint8Array.of(0xfe), { stream: true }), "", "half BOM");
+        check(utf16.decode(Uint8Array.of(0xff, 0x00, 0x41)), "A", "rest of BOM");
+
+        // The fatal path sizes its buffer without room for replacements.
+        check(new TextDecoder("gb18030", { fatal: true })
+          .decode(Uint8Array.of(0x81, 0x30, 0x81, 0x30, 0xa1, 0xa1)),
+          "\u0080　", "fatal gb18030");
+        "#,
+      )
+      .catch(&ctx)
+      .unwrap();
+  });
+}
