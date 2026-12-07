@@ -1,6 +1,6 @@
 export declare class TextEncoder {
     constructor();
-    encode(input: string): Uint8Array;
+    encode(input?: unknown): Uint8Array;
     encodeInto(src: string, dest: Uint8Array): TextEncoder.EncodeIntoResult;
     get encoding(): string;
 }
@@ -12,8 +12,8 @@ export declare namespace TextEncoder {
 }
 export declare class TextDecoder {
     #private;
-    constructor(encoding?: string, options?: TextDecoder.Options);
-    decode(input?: ArrayBuffer | TypedArray | DataView, options?: TextDecoder.DecodeOptions): string;
+    constructor(encoding?: unknown, options?: TextDecoder.Options);
+    decode(input?: ArrayBuffer | SharedArrayBuffer | TypedArray | DataView, options?: TextDecoder.DecodeOptions): string;
     get encoding(): string;
     get fatal(): boolean;
     get ignoreBOM(): boolean;

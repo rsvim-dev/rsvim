@@ -4,10 +4,10 @@ use crate::state::ops::CursorInsertPayload;
 use crate::state::ops::GotoInsertModeVariant;
 use crate::state::ops::Operation;
 use crate::tests::evloop::*;
+use crate::tests::js::with_state;
 use crate::tests::log::init as test_log_init;
 use compact_str::ToCompactString;
 use regex::Regex;
-use std::time::Duration;
 
 #[cfg(test)]
 mod tests_current1 {
@@ -41,17 +41,17 @@ mod tests_current1 {
     let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 
     let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty());
+      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let payload = contents.message().rope().to_string();
       info!("After payload:{payload:?}");
       let payload = payload.trim();
@@ -110,17 +110,18 @@ mod tests_current1 {
       terminal_cols,
       terminal_rows,
       CliOptions::new(false, vec![Path::new("README.md").to_path_buf()]),
+      &_tp,
     );
 
-    event_loop.initialize()?;
+    event_loop.init()?;
     event_loop
-      .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+      .run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
     // After running
     {
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let payload = contents.message().rope().to_string();
       info!("After payload:{payload:?}");
       let payload = payload.trim();
@@ -178,16 +179,17 @@ mod tests_current1 {
         terminal_cols,
         terminal_rows,
         CliOptions::new(false, vec![f1.to_path_buf()]),
+        &_tp,
       );
 
-      event_loop.initialize()?;
+      event_loop.init()?;
       event_loop
-        .run_with_mock_operations(MockOperationReader::new(mocked_ops.clone()))
+        .run_mock_operations(MockOperationReader::new(mocked_ops.clone()))
         .await?;
       event_loop.shutdown()?;
 
       // After running
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let payload = contents.message().rope().to_string();
       info!("After payload-1:{payload:?}");
       let payload = payload.trim();
@@ -208,16 +210,17 @@ mod tests_current1 {
         terminal_cols,
         terminal_rows,
         CliOptions::new(false, vec![f1.to_path_buf()]),
+        &_tp,
       );
 
-      event_loop.initialize()?;
+      event_loop.init()?;
       event_loop
-        .run_with_mock_operations(MockOperationReader::new(mocked_ops))
+        .run_mock_operations(MockOperationReader::new(mocked_ops))
         .await?;
       event_loop.shutdown()?;
 
       // After running
-      let contents = lock!(event_loop.cmdline_text);
+      let contents = lock!(event_loop.editor.cmdline_text);
       let payload = contents.message().rope().to_string();
       info!("After payload-2:{payload:?}");
       let payload = payload.trim();
@@ -235,4 +238,35 @@ mod tests_current1 {
 
     Ok(())
   }
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn empty_editor_has_no_current_buffer() {
+  test_log_init();
+  with_state(|ctx, _state| {
+    // `make_editor` builds no window and no buffer, so both calls report
+    // emptiness rather than raising: `undefined` / `[]`, which the js wrapper
+    // returns as is.
+    let current: Option<i32> = ctx
+      .eval("__InternalRsvimGlobalObject.buf_current()")
+      .unwrap();
+    assert_eq!(current, None);
+
+    let list: Vec<i32> =
+      ctx.eval("__InternalRsvimGlobalObject.buf_list()").unwrap();
+    assert!(list.is_empty());
+  });
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn write_sync_on_a_missing_buffer_is_a_javascript_error() {
+  test_log_init();
+  with_state(|ctx, _state| {
+    // `make_editor` builds no buffer, so 99 cannot exist in a fresh editor.
+    let result =
+      ctx.eval::<i32, _>("__InternalRsvimGlobalObject.buf_write_sync(99)");
+    assert!(result.is_err());
+  });
 }

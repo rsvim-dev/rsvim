@@ -47,10 +47,25 @@ Extra arguments are forwarded to the underlying tool, for example
 
 A few tips:
 
-- `sccache` is enabled by default. Disable it for a single run with
-  `just RUSTC_WRAPPER="" clippy`.
 - `RSVIM_LOG` defaults to `trace`; override it with
   `RSVIM_LOG=debug just test`.
 - To debug the binary, run
   `RUST_BACKTRACE=full RSVIM_LOG=trace ./target/debug/rsvim`. It writes all the
   logs to a file named `rsvim_YYYY-MM-DD_HH-mm-ss-SSS.log`.
+
+## Principles
+
+- Always use English everywhere: code and comments, documentation, commit
+  messages, pull requests and issues.
+
+### Rust
+
+- Always name Rust modules `xxx.rs`, rather than `xxx/mod.rs`.
+- Always keep the unit tests for `xxx.rs` in `xxx_tests.rs`, in the same
+  directory.
+- After the file's leading comments, there are two sections, separated with one blank line.
+  The first section contains module declarations (`pub mod xxx;` / `mod xxx;`) and imports
+  (`pub use xxx;` / `use xxx;`). The second section contains test module declarations
+  (`#[cfg(test)] mod xxx_tests;`). Within each section, there should be no blank lines.
+- Never import through `super` (`use super::xxx;` / `pub use super::xxx;`)
+  outside unit test files (`xxx_tests.rs`).

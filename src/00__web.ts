@@ -11,7 +11,6 @@
  * @packageDocumentation
  */
 
-import { isBoolean } from "es-toolkit/predicate/isBoolean";
 import { isFunction } from "es-toolkit/predicate/isFunction";
 import { isNumber } from "es-toolkit/predicate/isNumber";
 import { isString } from "es-toolkit/predicate/isString";
@@ -39,15 +38,13 @@ export class TextEncoder {
    * const encodedBytes = new TextEncoder().encode("Hello, World!");
    * ```
    *
-   * @param {string} input - Text that need encode.
+   * @param input - Value to encode as text. Defaults to an empty string when omitted or `undefined`.
    * @returns {Uint8Array} Encoded uint8 bytes array.
-   * @throws Throws {@link !Error} if input is not a string.
+   * @throws {@link !TypeError} if the input cannot be converted to a string.
    */
-  encode(input: string): Uint8Array {
-    assert(isString(input), `TextEncoder.encode: input must be a string`);
-
+  encode(input: unknown = ""): Uint8Array {
     // @ts-ignore Ignore warning
-    return __InternalRsvimGlobalObject.global_encoding_encode(input);
+    return __InternalRsvimGlobalObject.global_encoding_encode(`${input}`);
   }
 
   /**
@@ -56,20 +53,33 @@ export class TextEncoder {
    * @param {string} src - Text that need encode.
    * @param {Uint8Array} dest - Destination that receives the encoded uint8 bytes array.
    * @returns {TextEncoder.EncodeIntoResult} Encode result, it contains two numbers: the "read" Unicode code units from src string, and the "written" UTF-8 bytes into the dest buffer.
-   * @throws Throws {@link !Error} if src is not a string, or dest is not a {@link !Uint8Array}.
+   * @throws {@link !TypeError} with code `ERR_INVALID_ARG_TYPE` if src is not a string or dest is not a {@link !Uint8Array}.
    */
   encodeInto(src: string, dest: Uint8Array): TextEncoder.EncodeIntoResult {
-    assert(isString(src), `TextEncoder.encodeInto: src must be a string`);
     assert(
-      dest instanceof Uint8Array,
-      `TextEncoder.encodeInto: dest must be a Uint8Array`,
+      isString(src),
+      Object.assign(
+        new TypeError("TextEncoder.encodeInto: src must be a string"),
+        {
+          code: "ERR_INVALID_ARG_TYPE",
+        },
+      ),
+    );
+    assert(
+      dest instanceof Uint8Array && ArrayBuffer.isView(dest),
+      Object.assign(
+        new TypeError("TextEncoder.encodeInto: dest must be a Uint8Array"),
+        {
+          code: "ERR_INVALID_ARG_TYPE",
+        },
+      ),
     );
 
+    // Pass the view itself, not `dest.buffer`: rust writes into the view's
+    // own `byteOffset` / `byteLength` window and leaves the rest of the buffer
+    // untouched.
     // @ts-ignore Ignore warning
-    return __InternalRsvimGlobalObject.global_encoding_encode_into(
-      src,
-      dest.buffer,
-    );
+    return __InternalRsvimGlobalObject.global_encoding_encode_into(src, dest);
   }
 
   /**
@@ -88,6 +98,14 @@ export namespace TextEncoder {
   export type EncodeIntoResult = { read: number; written: number };
 }
 
+// `Object.prototype.toString.call(new TextEncoder())` reports
+// `[object TextEncoder]`. Like Node.js and the web IDL, the tag is a
+// non-writable, non-enumerable, configurable data property on the prototype.
+Object.defineProperty(TextEncoder.prototype, Symbol.toStringTag, {
+  configurable: true,
+  value: "TextEncoder",
+});
+
 /**
  * Decode bytes array into string text.
  *
@@ -95,7 +113,7 @@ export namespace TextEncoder {
  */
 export class TextDecoder {
   /** @hidden */
-  #rid: number | null | undefined;
+  #streamDecoder: object | null = null;
   /** @hidden */
   #encoding: string;
   /** @hidden */
@@ -164,45 +182,49 @@ export class TextDecoder {
    * @see [encoding_rs - Relationship with Windows Code Pages](https://docs.rs/encoding_rs/latest/encoding_rs/#relationship-with-windows-code-pages)
    * @see [encoding_rs - Supported Encodings](https://docs.rs/encoding_rs/latest/encoding_rs/#statics)
    *
-   * @param {string} encoding - (Optional) Decoder encoding, by default is "utf-8".
-   * @param {TextDecoder.Options} options - (Optional) Decode options, by default is `{fatal: false, ignoreBOM: false}`.
-   * @throws Throws {@link !Error} if encoding is not a string or options is invalid. Throw {@link !RangeError} if encoding is unknown or not support.
+   * @param encoding - Encoding label, converted to a string. Defaults to "utf-8" when omitted or `undefined`.
+   * @param {TextDecoder.Options} options - Decode options. The `fatal` and `ignoreBOM` flags are converted to booleans and default to `false`.
+   * @throws {@link !TypeError} if the encoding cannot be converted to a string, or with code `ERR_INVALID_ARG_TYPE` if options is not an object.
+   * @throws {@link !RangeError} with code `ERR_ENCODING_NOT_SUPPORTED` for an unsupported encoding label.
    */
-  constructor(encoding?: string, options?: TextDecoder.Options) {
-    encoding = encoding ?? "utf-8";
-    assert(isString(encoding), `TextDecoder: encoding must be a string`);
+  constructor(encoding: unknown = "utf-8", options?: TextDecoder.Options) {
+    const label = `${encoding}`;
+    assert(
+      options === undefined ||
+        typeof options === "object" ||
+        typeof options === "function",
+      Object.assign(
+        new TypeError(
+          `TextDecoder: options must be an object, got ${typeof options}`,
+        ),
+        {
+          code: "ERR_INVALID_ARG_TYPE",
+        },
+      ),
+    );
 
-    const encodingIsValid =
+    // The standard reports the encoding's canonical name, not the label the
+    // caller passed: `gb2312` is `gbk` and `utf-16` is `utf-16le`. The name is
+    // also a label, so the decoder can be created from it later.
+    const encodingName =
       // @ts-ignore Ignore warning
-      __InternalRsvimGlobalObject.global_encoding_check_encoding_label(
-        encoding,
+      __InternalRsvimGlobalObject.global_encoding_name_from_label(label);
+    if (encodingName === undefined) {
+      throw Object.assign(
+        new RangeError(`TextDecoder: unknown encoding ${label}`),
+        {
+          code: "ERR_ENCODING_NOT_SUPPORTED",
+        },
       );
-    if (!encodingIsValid) {
-      throw new RangeError(`TextDecoder: unknown encoding ${encoding}`);
     }
 
-    assert(
-      options === undefined || options === null || typeof options === "object",
-      `TextDecoder: options must be an object, got ${typeof options}`,
-    );
-    options = { fatal: false, ignoreBOM: false, ...options };
-    assert(isBoolean(options.fatal), `TextDecoder: fatal must be a boolean`);
-    assert(
-      isBoolean(options.ignoreBOM),
-      `TextDecoder: ignoreBOM must be a boolean`,
-    );
-
-    this.#encoding = encoding;
-    this.#fatal = options.fatal;
-    this.#ignoreBOM = options.ignoreBOM;
-
-    // The #rid is actually created when calling `decode` API.
-    // Since `encoding_rs::Decoder` lifetime only decode one buffer or stream, otherwise it will panic.
-    this.#rid = null;
+    this.#encoding = encodingName;
+    this.#fatal = Boolean(options?.fatal);
+    this.#ignoreBOM = Boolean(options?.ignoreBOM);
   }
 
   /**
-   * Decode a bytes array to string text. The bytes array can be a {@link !ArrayBuffer}, {@link !TypedArray} or {@link !DataView}.
+   * Decode a bytes array to string text. The bytes array can be an {@link !ArrayBuffer}, {@link !SharedArrayBuffer}, {@link !TypedArray} or {@link !DataView}.
    *
    * @example
    * ```javascript
@@ -220,80 +242,97 @@ export class TextDecoder {
    *
    * @see {@link !TextDecoder}
    *
-   * @param {(ArrayBuffer | TypedArray | DataView)} input - (Optional) Bytes array, by default is `new Uint8Array()`.
-   * @param {TextDecoder.DecodeOptions} options - (Optional) Decode options, by default is `{stream: false}`. When decode a stream data (e.g. read from tcp network) while reading it and cannot determine the end of bytes, should set `stream` option to `true`.
+   * @param {(ArrayBuffer | SharedArrayBuffer | TypedArray | DataView)} input - (Optional) Bytes array, by default is `new Uint8Array()`.
+   * @param {TextDecoder.DecodeOptions} options - Decode options. The `stream` flag is converted to a boolean and defaults to `false`. Set it to `true` when more bytes are expected.
    * @returns {string} Decoded string text.
-   * @throws Throws {@link !Error} if input is not an {@link !ArrayBuffer}, {@link !TypedArray} or {@link !DataView}, or options is invalid. Throw {@link !TypeError} if the data is malformed and `fatal` option is set.
+   * @throws {@link !TypeError} with code `ERR_INVALID_ARG_TYPE` if input is not an {@link !ArrayBuffer}, {@link !SharedArrayBuffer}, {@link !TypedArray} or {@link !DataView}, or options is not an object.
+   * @throws {@link !TypeError} with code `ERR_ENCODING_INVALID_ENCODED_DATA` if the data is malformed and `fatal` is set.
    */
   decode(
-    input?: ArrayBuffer | TypedArray | DataView,
+    input:
+      | ArrayBuffer
+      | SharedArrayBuffer
+      | TypedArray
+      | DataView = new Uint8Array(),
     options?: TextDecoder.DecodeOptions,
   ): string {
-    input = input ?? new Uint8Array();
     assert(
-      input instanceof ArrayBuffer || ArrayBuffer.isView(input),
-      `TextDecoder.decode: input must be ArrayBuffer or view`,
+      options === undefined ||
+        typeof options === "object" ||
+        typeof options === "function",
+      Object.assign(
+        new TypeError(
+          `TextDecoder.decode: options must be an object, got ${typeof options}`,
+        ),
+        {
+          code: "ERR_INVALID_ARG_TYPE",
+        },
+      ),
+    );
+    const isView = ArrayBuffer.isView(input);
+    // The standard takes `[AllowShared] BufferSource`, so a bare
+    // `SharedArrayBuffer` is accepted like an `ArrayBuffer`. Views over either
+    // kind of buffer already pass `isView`.
+    assert(
+      isView ||
+        input instanceof ArrayBuffer ||
+        input instanceof SharedArrayBuffer,
+      Object.assign(
+        new TypeError(
+          "TextDecoder.decode: input must be ArrayBuffer, SharedArrayBuffer or view",
+        ),
+        {
+          code: "ERR_INVALID_ARG_TYPE",
+        },
+      ),
     );
 
-    // Both `DataView` and all the typed arrays are views over an `ArrayBuffer`.
-    let buffer = input as ArrayBuffer;
-    if (ArrayBuffer.isView(input)) {
-      buffer = input.buffer as ArrayBuffer;
+    // Both `DataView` and all the typed arrays are views over an `ArrayBuffer`
+    // or a `SharedArrayBuffer`.
+    // Rust must see the window the view covers, not the whole buffer: build a
+    // `Uint8Array` over exactly `[byteOffset, byteOffset + byteLength)`, which
+    // shares the memory instead of copying it.
+    const bytes = isView
+      ? new Uint8Array(input.buffer, input.byteOffset, input.byteLength)
+      : new Uint8Array(input);
+
+    const stream = Boolean(options?.stream);
+
+    if (!stream && this.#streamDecoder === null) {
+      // @ts-ignore Ignore warning
+      return __InternalRsvimGlobalObject.global_encoding_decode_single(
+        bytes,
+        this.#encoding,
+        this.#fatal,
+        this.#ignoreBOM,
+      );
     }
 
-    assert(
-      options === undefined || options === null || typeof options === "object",
-      `TextDecoder.decode: options must be an object, got ${typeof options}`,
-    );
-    options = { stream: false, ...options };
-    assert(
-      isBoolean(options.stream),
-      `TextDecoder.decode: stream must be a boolean`,
-    );
-
-    const stream = options.stream;
+    this.#streamDecoder ??=
+      // @ts-ignore Ignore warning
+      __InternalRsvimGlobalObject.global_encoding_create_stream_decoder(
+        this.#encoding,
+        this.#ignoreBOM,
+      );
 
     try {
-      // For non-stream, single pass decoding,
-      if (!stream && this.#rid === null) {
-        // @ts-ignore Ignore warning
-        return __InternalRsvimGlobalObject.global_encoding_decode_single(
-          buffer,
-          this.#encoding,
-          this.#fatal,
-          this.#ignoreBOM,
-        );
-      }
-
-      if (this.#rid === null) {
-        this.#rid =
-          // @ts-ignore Ignore warning
-          __InternalRsvimGlobalObject.global_encoding_create_stream_decoder(
-            this.#encoding,
-            this.#ignoreBOM,
-          );
-      }
-
       // @ts-ignore Ignore warning
       return __InternalRsvimGlobalObject.global_encoding_decode_stream(
-        buffer,
-        this.#rid,
+        bytes,
+        this.#streamDecoder,
         this.#fatal,
         stream,
       );
     } finally {
-      if (!stream && this.#rid !== null) {
-        // @ts-ignore Ignore warning
-        __InternalRsvimGlobalObject.global_encoding_close_stream_decoder(
-          this.#rid,
-        );
-        this.#rid = null;
+      if (!stream) {
+        this.#streamDecoder = null;
       }
     }
   }
 
   /**
-   * The encoding used by decoder.
+   * The canonical name of the encoding used by decoder, e.g. `"utf-8"` or
+   * `"gbk"`.
    */
   get encoding(): string {
     return this.#encoding;
@@ -327,6 +366,13 @@ export namespace TextDecoder {
    */
   export type DecodeOptions = { stream?: boolean };
 }
+
+// Same as `TextEncoder`: `Object.prototype.toString.call(new TextDecoder())`
+// reports `[object TextDecoder]`.
+Object.defineProperty(TextDecoder.prototype, Symbol.toStringTag, {
+  configurable: true,
+  value: "TextDecoder",
+});
 
 /**
  * {@link !TypedArray}

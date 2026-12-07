@@ -1,7 +1,6 @@
 //! The macros for RSVIM text editor core.
 
 mod js;
-
 use proc_macro::TokenStream;
 use quote::format_ident;
 use quote::quote;

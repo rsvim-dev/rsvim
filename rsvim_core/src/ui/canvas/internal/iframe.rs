@@ -2,13 +2,12 @@
 
 use crate::prelude::*;
 use crate::ui::canvas::frame::cell::Cell;
-use roaring::RoaringBitmap;
-use std::ops::Range;
-
 #[cfg(test)]
 use compact_str::CompactString;
 #[cfg(test)]
 use compact_str::ToCompactString;
+use roaring::RoaringBitmap;
+use std::ops::Range;
 
 #[derive(Debug, Clone)]
 /// Internal implementation for `Iframe`.

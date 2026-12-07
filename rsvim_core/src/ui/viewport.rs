@@ -2,7 +2,6 @@
 
 pub mod draw;
 pub mod sync;
-
 use crate::buf::text::Text;
 use crate::hl::ColorSchemeArc;
 use crate::prelude::*;

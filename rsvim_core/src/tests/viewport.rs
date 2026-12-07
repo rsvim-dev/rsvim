@@ -3,6 +3,7 @@
 use crate::buf::BufferArc;
 use crate::buf::BufferManager;
 use crate::buf::text::Text;
+use crate::evloop::path_cfg::PathConfig;
 use crate::hl::ColorSchemeManager;
 use crate::prelude::*;
 use crate::syntax::SyntaxManager;
@@ -114,7 +115,8 @@ pub fn make_canvas(
     _ => unreachable!(),
   };
   let mut canvas = Canvas::new(terminal_size);
-  let syntax_mgr = SyntaxManager::to_arc(SyntaxManager::new());
+  let syntax_mgr =
+    SyntaxManager::to_arc(SyntaxManager::new(&PathConfig::new()));
   let cs_mgr = ColorSchemeManager::to_arc(ColorSchemeManager::new());
   let context = WidgetContext::new(syntax_mgr, cs_mgr);
   match tree.node(content_id).unwrap() {
@@ -127,7 +129,8 @@ pub fn make_canvas(
 pub fn make_tree_canvas(tree: TreeArc, terminal_size: U16Size) -> CanvasArc {
   let canvas = Canvas::new(terminal_size);
   let canvas = Canvas::to_arc(canvas);
-  let syntax_mgr = SyntaxManager::to_arc(SyntaxManager::new());
+  let syntax_mgr =
+    SyntaxManager::to_arc(SyntaxManager::new(&PathConfig::new()));
   let cs_mgr = ColorSchemeManager::to_arc(ColorSchemeManager::new());
   let context = WidgetContext::new(syntax_mgr, cs_mgr);
   let tree = lock!(tree);

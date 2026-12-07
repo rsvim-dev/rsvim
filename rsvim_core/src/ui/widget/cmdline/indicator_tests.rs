@@ -5,6 +5,7 @@ use crate::buf::BufferArc;
 use crate::buf::BufferManager;
 use crate::buf::opt::BufferOptions;
 use crate::buf::opt::BufferOptionsBuilder;
+use crate::evloop::path_cfg::PathConfig;
 use crate::hl::ColorSchemeManager;
 use crate::prelude::*;
 use crate::syntax::SyntaxManager;
@@ -36,7 +37,7 @@ fn make_canvas(
   cmdline_indicator: &CmdlineIndicator,
 ) -> Canvas {
   let mut canvas = Canvas::new(terminal_size);
-  let syn_mgr = SyntaxManager::to_arc(SyntaxManager::new());
+  let syn_mgr = SyntaxManager::to_arc(SyntaxManager::new(&PathConfig::new()));
   let cs_mgr = ColorSchemeManager::to_arc(ColorSchemeManager::new());
   let context = WidgetContext::new(syn_mgr.clone(), cs_mgr.clone());
   cmdline_indicator.draw(&mut canvas, &context);

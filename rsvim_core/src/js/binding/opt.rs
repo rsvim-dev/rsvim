@@ -1,297 +1,238 @@
-//! APIs for `opt` module.
+//! APIs for the `opt` module.
+//!
+//! Every function here is a plain getter or setter over `Editor` state. A
+//! getter returns its value, a setter returns `()`; `rquickjs` checks
+//! parameters against the signature before calling.
+//!
+//! Numeric and string arguments are taken as `Coerced<T>`, which performs the
+//! `JS_ToInt32` / `JS_ToString` step.
 
 use crate::buf::opt::FileEncodingOption;
 use crate::buf::opt::FileFormatOption;
-use crate::is_v8_bool;
-use crate::is_v8_int;
-use crate::is_v8_str;
-use crate::js::JsRuntime;
-use crate::js::converter::*;
+use crate::js::binding::set_function_to;
+use crate::js::state;
 use crate::prelude::*;
 use compact_str::ToCompactString;
+use rquickjs::Coerced;
+use rquickjs::Ctx;
+use rquickjs::Exception;
+use rquickjs::Object;
+use rquickjs::Result as JsResult;
 
-/// Get the _wrap_ option.
-/// See: <https://vimhelp.org/options.txt.html#%27wrap%27>
-/// Also known as _line-wrap_, see: <https://en.wikipedia.org/wiki/Line_wrap_and_word_wrap>.
-pub fn get_wrap(
-  scope: &mut v8::PinScope,
-  _args: v8::FunctionCallbackArguments,
-  mut rv: v8::ReturnValue,
-) {
-  let state_rc = JsRuntime::state(scope);
-  let tree = state_rc.borrow().tree.clone();
+/// `opt.wrap` getter.
+pub fn get_wrap<'js>(ctx: Ctx<'js>) -> JsResult<bool> {
+  let state = state(&ctx)?;
+  let tree = state.borrow().editor.tree.clone();
   let tree = lock!(tree);
   let value = tree.global_local_options().wrap();
   trace!("get_wrap: {:?}", value);
-  rv.set_bool(value);
+  Ok(value)
 }
 
-/// Set the _wrap_ option.
-pub fn set_wrap<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  mut _rv: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 1);
-  debug_assert!(is_v8_bool!(args.get(0)));
-  let value = bool::from_v8(scope, args.get(0));
+/// `opt.wrap` setter.
+pub fn set_wrap<'js>(ctx: Ctx<'js>, value: bool) -> JsResult<()> {
   trace!("set_wrap: {:?}", value);
-  let state_rc = JsRuntime::state(scope);
-  let tree = state_rc.borrow().tree.clone();
+  let state = state(&ctx)?;
+  let tree = state.borrow().editor.tree.clone();
   let mut tree = lock!(tree);
   tree.global_local_options_mut().set_wrap(value);
+  Ok(())
 }
 
-/// Get the _line-break_ option.
-/// See: <https://vimhelp.org/options.txt.html#%27linebreak%27>
-/// Also known as _word-wrap_, see: <https://en.wikipedia.org/wiki/Line_wrap_and_word_wrap>.
-pub fn get_line_break(
-  scope: &mut v8::PinScope,
-  _args: v8::FunctionCallbackArguments,
-  mut rv: v8::ReturnValue,
-) {
-  let state_rc = JsRuntime::state(scope);
-  let tree = state_rc.borrow().tree.clone();
+/// `opt.lineBreak` getter.
+pub fn get_line_break<'js>(ctx: Ctx<'js>) -> JsResult<bool> {
+  let state = state(&ctx)?;
+  let tree = state.borrow().editor.tree.clone();
   let tree = lock!(tree);
   let value = tree.global_local_options().line_break();
   trace!("get_line_break: {:?}", value);
-  rv.set_bool(value);
+  Ok(value)
 }
 
-/// Set the _line-break_ option.
-pub fn set_line_break<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  mut _rv: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 1);
-  debug_assert!(is_v8_bool!(args.get(0)));
-  let value = bool::from_v8(scope, args.get(0));
+/// `opt.lineBreak` setter.
+pub fn set_line_break<'js>(ctx: Ctx<'js>, value: bool) -> JsResult<()> {
   trace!("set_line_break: {:?}", value);
-  let state_rc = JsRuntime::state(scope);
-  let tree = state_rc.borrow().tree.clone();
+  let state = state(&ctx)?;
+  let tree = state.borrow().editor.tree.clone();
   let mut tree = lock!(tree);
   tree.global_local_options_mut().set_line_break(value);
+  Ok(())
 }
 
-/// Get the _tap-stop_ option.
-/// See: <https://vimhelp.org/options.txt.html#%27tabstop%27>
-pub fn get_tab_stop(
-  scope: &mut v8::PinScope,
-  _args: v8::FunctionCallbackArguments,
-  mut rv: v8::ReturnValue,
-) {
-  let state_rc = JsRuntime::state(scope);
-  let buffer_manager = state_rc.borrow().buffer_manager.clone();
+/// `opt.tabStop` getter.
+pub fn get_tab_stop<'js>(ctx: Ctx<'js>) -> JsResult<u32> {
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let buffer_manager = lock!(buffer_manager);
   let value = buffer_manager.global_local_options().tab_stop();
   trace!("get_tab_stop: {:?}", value);
-  rv.set_int32(value as i32);
+  Ok(value as u32)
 }
 
-/// Set the _tab-stop_ option.
-pub fn set_tab_stop<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  _: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 1);
-  debug_assert!(is_v8_int!(args.get(0)));
-  let value = u32::from_v8(scope, args.get(0));
+/// `opt.tabStop` setter.
+pub fn set_tab_stop<'js>(ctx: Ctx<'js>, value: Coerced<i32>) -> JsResult<()> {
+  let value = value.0;
   trace!("set_tab_stop: {:?}", value);
-  let state_rc = JsRuntime::state(scope);
-  let buffer_manager = state_rc.borrow().buffer_manager.clone();
+  if !(0..=u8::MAX as i32).contains(&value) {
+    return Err(Exception::throw_range(
+      &ctx,
+      &format!("setTabStop: out of range: {}", value),
+    ));
+  }
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let mut buffer_manager = lock!(buffer_manager);
-
-  debug_assert!(value <= u8::MAX as u32);
   buffer_manager
     .global_local_options_mut()
     .set_tab_stop(value as u8);
+  Ok(())
 }
 
-/// Get the _expand-tab_ option.
-/// See: <https://vimhelp.org/options.txt.html#%27expandtab%27>
-pub fn get_expand_tab(
-  scope: &mut v8::PinScope,
-  _args: v8::FunctionCallbackArguments,
-  mut rv: v8::ReturnValue,
-) {
-  let state_rc = JsRuntime::state(scope);
-  let buffer_manager = state_rc.borrow().buffer_manager.clone();
+/// `opt.expandTab` getter.
+pub fn get_expand_tab<'js>(ctx: Ctx<'js>) -> JsResult<bool> {
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let buffer_manager = lock!(buffer_manager);
   let value = buffer_manager.global_local_options().expand_tab();
   trace!("get_expand_tab: {:?}", value);
-  rv.set_bool(value);
+  Ok(value)
 }
 
-/// Set the _expand-tab_ option.
-pub fn set_expand_tab<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  _: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 1);
-  debug_assert!(is_v8_bool!(args.get(0)));
-  let value = bool::from_v8(scope, args.get(0));
+/// `opt.expandTab` setter.
+pub fn set_expand_tab<'js>(ctx: Ctx<'js>, value: bool) -> JsResult<()> {
   trace!("set_expand_tab: {:?}", value);
-  let state_rc = JsRuntime::state(scope);
-  let buffer_manager = state_rc.borrow().buffer_manager.clone();
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let mut buffer_manager = lock!(buffer_manager);
-
   buffer_manager
     .global_local_options_mut()
     .set_expand_tab(value);
+  Ok(())
 }
 
-/// Get the _shift-width_ option.
-/// See: <https://vimhelp.org/options.txt.html#%27shiftwidth%27>
-pub fn get_shift_width(
-  scope: &mut v8::PinScope,
-  _args: v8::FunctionCallbackArguments,
-  mut rv: v8::ReturnValue,
-) {
-  let state_rc = JsRuntime::state(scope);
-  let buffer_manager = state_rc.borrow().buffer_manager.clone();
+/// `opt.shiftWidth` getter.
+pub fn get_shift_width<'js>(ctx: Ctx<'js>) -> JsResult<u32> {
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let buffer_manager = lock!(buffer_manager);
   let value = buffer_manager.global_local_options().shift_width();
   trace!("get_shift_width: {:?}", value);
-  rv.set_int32(value as i32);
+  Ok(value as u32)
 }
 
-/// Set the _shift-width_ option.
-pub fn set_shift_width<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  _: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 1);
-  debug_assert!(is_v8_int!(args.get(0)));
-  let value = u32::from_v8(scope, args.get(0));
+/// `opt.shiftWidth` setter.
+pub fn set_shift_width<'js>(
+  ctx: Ctx<'js>,
+  value: Coerced<i32>,
+) -> JsResult<()> {
+  let value = value.0;
   trace!("set_shift_width: {:?}", value);
-  let state_rc = JsRuntime::state(scope);
-  let buffer_manager = state_rc.borrow().buffer_manager.clone();
+  if !(0..=u8::MAX as i32).contains(&value) {
+    return Err(Exception::throw_range(
+      &ctx,
+      &format!("setShiftWidth: out of range: {}", value),
+    ));
+  }
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let mut buffer_manager = lock!(buffer_manager);
-
-  debug_assert!(value <= u8::MAX as u32);
   buffer_manager
     .global_local_options_mut()
     .set_shift_width(value as u8);
+  Ok(())
 }
 
-/// Get the _file-encoding_ option.
-/// See: <https://vimhelp.org/options.txt.html#%27fileencoding%27>
-pub fn get_file_encoding(
-  scope: &mut v8::PinScope,
-  _args: v8::FunctionCallbackArguments,
-  mut rv: v8::ReturnValue,
-) {
-  let state_rc = JsRuntime::state(scope);
-  let buffer_manager = state_rc.borrow().buffer_manager.clone();
+/// `opt.fileEncoding` getter.
+pub fn get_file_encoding<'js>(ctx: Ctx<'js>) -> JsResult<String> {
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let buffer_manager = lock!(buffer_manager);
   let value = buffer_manager.global_local_options().file_encoding();
   trace!("get_file_encoding: {:?}", value);
-  let value = value.to_compact_string().to_v8(scope);
-  rv.set(value);
+  Ok(value.to_compact_string().to_string())
 }
 
-/// Set the _file-encoding_ option.
-pub fn set_file_encoding<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  _: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 1);
-  debug_assert!(is_v8_str!(args.get(0)));
-  let value = args.get(0).to_rust_string_lossy(scope).to_lowercase();
+/// `opt.fileEncoding` setter.
+pub fn set_file_encoding<'js>(
+  ctx: Ctx<'js>,
+  value: Coerced<String>,
+) -> JsResult<()> {
+  // Lowercase before matching, so the js side may pass any casing.
+  let value = value.0.to_lowercase();
   trace!("set_file_encoding: {:?}", value);
-  let state_rc = JsRuntime::state(scope);
-  let buffer_manager = state_rc.borrow().buffer_manager.clone();
+  let value = FileEncodingOption::try_from(value.as_str()).map_err(|_| {
+    Exception::throw_range(
+      &ctx,
+      &format!("setFileEncoding: unknown encoding {:?}", value),
+    )
+  })?;
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let mut buffer_manager = lock!(buffer_manager);
-
-  let value = FileEncodingOption::try_from(value.as_str()).unwrap();
   buffer_manager
     .global_local_options_mut()
     .set_file_encoding(value);
+  Ok(())
 }
 
-/// Get the _file-format_ option.
-/// See: <https://vimhelp.org/options.txt.html#%27fileformat%27>
-pub fn get_file_format(
-  scope: &mut v8::PinScope,
-  _args: v8::FunctionCallbackArguments,
-  mut rv: v8::ReturnValue,
-) {
-  let state_rc = JsRuntime::state(scope);
-  let buffer_manager = state_rc.borrow().buffer_manager.clone();
+/// `opt.fileFormat` getter.
+pub fn get_file_format<'js>(ctx: Ctx<'js>) -> JsResult<String> {
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let buffer_manager = lock!(buffer_manager);
   let value = buffer_manager.global_local_options().file_format();
   trace!("get_file_format: {:?}", value);
-  let value = value.to_compact_string().to_v8(scope);
-  rv.set(value);
+  Ok(value.to_string())
 }
 
-/// Set the _file-format_ option.
-pub fn set_file_format<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  _: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 1);
-  debug_assert!(is_v8_str!(args.get(0)));
-  let value = args.get(0).to_rust_string_lossy(scope).to_lowercase();
+/// `opt.fileFormat` setter.
+pub fn set_file_format<'js>(
+  ctx: Ctx<'js>,
+  value: Coerced<String>,
+) -> JsResult<()> {
+  let value = value.0.to_lowercase();
   trace!("set_file_format: {:?}", value);
-  let state_rc = JsRuntime::state(scope);
-  let buffer_manager = state_rc.borrow().buffer_manager.clone();
+  let value = FileFormatOption::try_from(value.as_str()).map_err(|_| {
+    Exception::throw_range(
+      &ctx,
+      &format!("setFileFormat: unknown format {:?}", value),
+    )
+  })?;
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let mut buffer_manager = lock!(buffer_manager);
-
-  let value = FileFormatOption::try_from(value.as_str()).unwrap();
   buffer_manager
     .global_local_options_mut()
     .set_file_format(value);
+  Ok(())
 }
 
-/// Get the _fix-end-of-line_ option.
-/// See: <https://vimhelp.org/options.txt.html#%27fixendofline%27>
-pub fn get_fix_end_of_line(
-  scope: &mut v8::PinScope,
-  _args: v8::FunctionCallbackArguments,
-  mut rv: v8::ReturnValue,
-) {
-  let state_rc = JsRuntime::state(scope);
-  let buffer_manager = state_rc.borrow().buffer_manager.clone();
+/// `opt.fixEndOfLine` getter.
+pub fn get_fix_end_of_line<'js>(ctx: Ctx<'js>) -> JsResult<bool> {
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let buffer_manager = lock!(buffer_manager);
   let value = buffer_manager.global_local_options().fix_end_of_line();
   trace!("get_fix_end_of_line: {:?}", value);
-  rv.set_bool(value);
+  Ok(value)
 }
 
-/// Set the _fix-end-of-line_ option.
-pub fn set_fix_end_of_line<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  _: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 1);
-  debug_assert!(is_v8_bool!(args.get(0)));
-  let value = bool::from_v8(scope, args.get(0));
+/// `opt.fixEndOfLine` setter.
+pub fn set_fix_end_of_line<'js>(ctx: Ctx<'js>, value: bool) -> JsResult<()> {
   trace!("set_fix_end_of_line: {:?}", value);
-  let state_rc = JsRuntime::state(scope);
-  let buffer_manager = state_rc.borrow().buffer_manager.clone();
+  let state = state(&ctx)?;
+  let buffer_manager = state.borrow().editor.buffer_manager.clone();
   let mut buffer_manager = lock!(buffer_manager);
-
   buffer_manager
     .global_local_options_mut()
     .set_fix_end_of_line(value);
+  Ok(())
 }
 
-/// Get the _syntax-parser-lib-path_ option.
-pub fn get_syntax_parser_lib_path(
-  scope: &mut v8::PinScope,
-  _args: v8::FunctionCallbackArguments,
-  mut rv: v8::ReturnValue,
-) {
-  let state_rc = JsRuntime::state(scope);
-  let syntax_manager = state_rc.borrow().syntax_manager.clone();
+/// `opt.syntaxParserLibPath` getter.
+pub fn get_syntax_parser_lib_path<'js>(ctx: Ctx<'js>) -> JsResult<String> {
+  let state = state(&ctx)?;
+  let syntax_manager = state.borrow().editor.syntax_manager.clone();
   let syntax_manager = lock!(syntax_manager);
   let value = syntax_manager
     .loader()
@@ -299,24 +240,64 @@ pub fn get_syntax_parser_lib_path(
     .to_string_lossy()
     .to_string();
   trace!("get_syntax_parser_lib_path: {:?}", value);
-  let value = value.to_v8(scope);
-  rv.set(value);
+  Ok(value)
 }
 
-/// Set the _syntax-parser-lib-path_ option.
-pub fn set_syntax_parser_lib_path<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  _: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 1);
-  debug_assert!(is_v8_str!(args.get(0)));
-  let value = args.get(0).to_rust_string_lossy(scope);
+/// `opt.syntaxParserLibPath` setter.
+pub fn set_syntax_parser_lib_path<'js>(
+  ctx: Ctx<'js>,
+  value: Coerced<String>,
+) -> JsResult<()> {
+  let value = value.0;
   trace!("set_syntax_parser_lib_path: {:?}", value);
-  let state_rc = JsRuntime::state(scope);
-  let syntax_manager = state_rc.borrow().syntax_manager.clone();
+  let state = state(&ctx)?;
+  let syntax_manager = state.borrow().editor.syntax_manager.clone();
   let syntax_manager = lock!(syntax_manager);
   syntax_manager
     .loader()
     .set_treesitter_parser_lib_path(Path::new(&value).to_path_buf());
+  Ok(())
+}
+
+/// Installs the `opt_*` built-ins on `internal`.
+pub fn install<'js>(ctx: &Ctx<'js>, internal: &Object<'js>) -> JsResult<()> {
+  set_function_to(ctx, internal, "opt_get_wrap", get_wrap)?;
+  set_function_to(ctx, internal, "opt_set_wrap", set_wrap)?;
+  set_function_to(ctx, internal, "opt_get_line_break", get_line_break)?;
+  set_function_to(ctx, internal, "opt_set_line_break", set_line_break)?;
+  set_function_to(ctx, internal, "opt_get_tab_stop", get_tab_stop)?;
+  set_function_to(ctx, internal, "opt_set_tab_stop", set_tab_stop)?;
+  set_function_to(ctx, internal, "opt_get_expand_tab", get_expand_tab)?;
+  set_function_to(ctx, internal, "opt_set_expand_tab", set_expand_tab)?;
+  set_function_to(ctx, internal, "opt_get_shift_width", get_shift_width)?;
+  set_function_to(ctx, internal, "opt_set_shift_width", set_shift_width)?;
+  set_function_to(ctx, internal, "opt_get_file_encoding", get_file_encoding)?;
+  set_function_to(ctx, internal, "opt_set_file_encoding", set_file_encoding)?;
+  set_function_to(ctx, internal, "opt_get_file_format", get_file_format)?;
+  set_function_to(ctx, internal, "opt_set_file_format", set_file_format)?;
+  set_function_to(
+    ctx,
+    internal,
+    "opt_get_fix_end_of_line",
+    get_fix_end_of_line,
+  )?;
+  set_function_to(
+    ctx,
+    internal,
+    "opt_set_fix_end_of_line",
+    set_fix_end_of_line,
+  )?;
+  set_function_to(
+    ctx,
+    internal,
+    "opt_get_syntax_parser_lib_path",
+    get_syntax_parser_lib_path,
+  )?;
+  set_function_to(
+    ctx,
+    internal,
+    "opt_set_syntax_parser_lib_path",
+    set_syntax_parser_lib_path,
+  )?;
+  Ok(())
 }

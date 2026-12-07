@@ -2,12 +2,6 @@
 
 pub mod content;
 pub mod opt;
-
-#[cfg(test)]
-mod content_tests;
-#[cfg(test)]
-mod opt_tests;
-
 use crate::buf::BufferWk;
 use crate::prelude::*;
 use crate::ui::tree::*;
@@ -17,6 +11,11 @@ use crate::ui::viewport::Viewport;
 use crate::ui::viewport::ViewportArc;
 use crate::ui::widget::Widgetable;
 use opt::*;
+
+#[cfg(test)]
+mod content_tests;
+#[cfg(test)]
+mod opt_tests;
 
 #[derive(Debug, Clone, rsvim_macro::Inodify)]
 pub struct Window {

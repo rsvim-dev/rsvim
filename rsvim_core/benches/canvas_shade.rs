@@ -9,7 +9,6 @@ use rsvim_core::prelude::*;
 use rsvim_core::ui::canvas::Canvas;
 use rsvim_core::ui::canvas::Cell;
 use std::hint::black_box;
-use std::time::Duration;
 
 const BIG_TERM_WIDTH: u16 = 200;
 const BIG_TERM_HEIGHT: u16 = 50;

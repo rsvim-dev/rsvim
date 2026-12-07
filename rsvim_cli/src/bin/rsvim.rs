@@ -2,26 +2,12 @@
 //!
 //! See [rsvim_core] for more details.
 
-#[cfg(all(feature = "mimalloc", not(any(feature = "jemalloc"))))]
-#[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
-
-#[cfg(all(
-  feature = "jemalloc",
-  not(any(target_env = "msvc", feature = "mimalloc"))
-))]
-#[global_allocator]
-static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
-
 use clap::Parser;
 use rsvim_core::cli::CliOptions;
-use rsvim_core::evloop::EventLoop;
+use rsvim_core::evloop::Evloop;
 use rsvim_core::log;
 use rsvim_core::prelude::*;
 use std::sync::LazyLock;
-use std::time::SystemTime;
-use std::time::UNIX_EPOCH;
-use tokio::time::Instant;
 
 static RSVIM_VERSION: LazyLock<String> = LazyLock::new(|| {
   let version_tags =
@@ -51,25 +37,11 @@ static RSVIM_VERSION: LazyLock<String> = LazyLock::new(|| {
     version_tags["profile"],
     version_tags["host"]
   );
-  let features = if cfg!(feature = "jemalloc") {
-    "features: +jemalloc\n"
-  } else if cfg!(feature = "mimalloc") {
-    "features: +mimalloc\n"
-  } else {
-    ""
-  };
-  let v8_version = format!("v8 {}", version_tags["v8"]);
-  format!("{}\n{}{}", binary_version, features, v8_version)
+  let quickjs_version = format!("quickjs {}", version_tags["quickjs"]);
+  format!("{}\n{}", binary_version, quickjs_version)
 });
 
 fn main() -> IoResult<()> {
-  // Startup time
-  let startup_moment = Instant::now();
-  let startup_unix_epoch = SystemTime::now()
-    .duration_since(UNIX_EPOCH)
-    .unwrap()
-    .as_millis();
-
   log::init();
 
   let cli_opts = CliOptions::parse();
@@ -80,21 +52,20 @@ fn main() -> IoResult<()> {
     std::process::exit(0);
   }
 
-  // Explicitly create tokio runtime for the EventLoop.
+  // Explicitly create a tokio runtime for Evloop.
   let rt = tokio::runtime::Runtime::new()?;
   rt.block_on(async {
     // Create event loop.
-    let mut event_loop =
-      EventLoop::new(startup_moment, startup_unix_epoch, cli_opts)?;
+    let mut evloop = Evloop::new(cli_opts)?;
 
     // Initialize.
-    event_loop.initialize()?;
+    evloop.init()?;
 
     // Run loop.
-    let exit_code = event_loop.run().await?;
+    let exit_code = evloop.run().await?;
 
     // Shutdown.
-    event_loop.shutdown()?;
+    evloop.shutdown()?;
 
     std::process::exit(exit_code);
   })

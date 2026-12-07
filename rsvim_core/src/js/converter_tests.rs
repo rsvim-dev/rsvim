@@ -1,87 +1,72 @@
-use super::converter::*;
-use crate::tests::js::*;
+use crate::js::converter::array_buffer_to_vec;
+use crate::js::converter::compact_string_from_js;
+use crate::js::converter::lossy_string_from_js;
+use crate::js::converter::vec_to_array_buffer;
+use crate::tests::log::init as test_log_init;
+use compact_str::CompactString;
+use rquickjs::Context;
+use rquickjs::Ctx;
+use rquickjs::IntoJs;
+use rquickjs::Runtime;
+use rquickjs::String as JsString;
 
-#[test]
-#[cfg_attr(miri, ignore)]
-fn test_integer1() {
-  let mut jsrt = make_js_runtime();
-  let context = jsrt.context();
-  v8::scope_with_context!(scope, &mut jsrt.isolate, context);
-
-  let a1 = 10_i32;
-  let obj1 = a1.to_v8(scope);
-  let val1 = i32::from_v8(scope, obj1);
-  assert_eq!(val1, a1);
-
-  let a2 = 10_u32;
-  let obj2 = a2.to_v8(scope);
-  let val2 = u32::from_v8(scope, obj2);
-  assert_eq!(val2, a2);
+fn with_ctx<R>(f: impl FnOnce(Ctx<'_>) -> R) -> R {
+  let rt = Runtime::new().unwrap();
+  let ctx = Context::full(&rt).unwrap();
+  ctx.with(f)
 }
 
 #[test]
 #[cfg_attr(miri, ignore)]
-fn test_number1() {
-  let mut jsrt = make_js_runtime();
-  let context = jsrt.context();
-  v8::scope_with_context!(scope, &mut jsrt.isolate, context);
-
-  let a1 = 1.23_f64;
-  let obj1 = a1.to_v8(scope);
-  let val1 = f64::from_v8(scope, obj1);
-  assert_eq!(val1, a1);
-
-  let a2 = 8_f64;
-  let obj2 = a2.to_v8(scope);
-  let val2 = f64::from_v8(scope, obj2);
-  assert_eq!(val2, a2);
+fn array_buffer_round_trip() {
+  test_log_init();
+  with_ctx(|ctx| {
+    let bytes = b"rsvim".to_vec();
+    let buffer = vec_to_array_buffer(ctx.clone(), bytes.clone()).unwrap();
+    let back = array_buffer_to_vec(&ctx, buffer.into_value()).unwrap();
+    assert_eq!(back, bytes);
+  });
 }
 
 #[test]
 #[cfg_attr(miri, ignore)]
-fn test_bool1() {
-  let mut jsrt = make_js_runtime();
-  let context = jsrt.context();
-  v8::scope_with_context!(scope, &mut jsrt.isolate, context);
-
-  let a1 = true;
-  let obj1 = a1.to_v8(scope);
-  let val1 = bool::from_v8(scope, obj1);
-  assert!(val1);
-
-  let a2 = false;
-  let obj2 = a2.to_v8(scope);
-  let val2 = bool::from_v8(scope, obj2);
-  assert!(!val2);
+fn compact_string_comes_back() {
+  test_log_init();
+  with_ctx(|ctx| {
+    let js = "rsvim".into_js(&ctx).unwrap();
+    let back = compact_string_from_js(&ctx, js).unwrap();
+    assert_eq!(back, CompactString::from("rsvim"));
+  });
 }
 
 #[test]
 #[cfg_attr(miri, ignore)]
-fn test_string1() {
-  let mut jsrt = make_js_runtime();
-  let context = jsrt.context();
-  v8::scope_with_context!(scope, &mut jsrt.isolate, context);
-
-  let a1 = "Hello".to_string();
-  let obj1 = a1.to_v8(scope);
-  let val1 = String::from_v8(scope, obj1);
-  assert_eq!(val1, a1);
+fn lone_surrogate_becomes_replacement() {
+  test_log_init();
+  with_ctx(|ctx| {
+    let js: JsString = ctx.eval(r#""a\uD800b""#).unwrap();
+    let back = lossy_string_from_js(js).unwrap();
+    assert_eq!(back, "a\u{FFFD}b");
+  });
 }
 
 #[test]
 #[cfg_attr(miri, ignore)]
-fn test_array1() {
-  let mut jsrt = make_js_runtime();
-  let context = jsrt.context();
-  v8::scope_with_context!(scope, &mut jsrt.isolate, context);
+fn well_formed_string_is_kept() {
+  test_log_init();
+  with_ctx(|ctx| {
+    let js: JsString = ctx.eval(r#""\uD83D\uDE00\u00b1""#).unwrap();
+    let back = lossy_string_from_js(js).unwrap();
+    assert_eq!(back, "\u{1F600}\u{00b1}");
+  });
+}
 
-  let a1: Vec<i32> = vec![1, 2, 3];
-  let obj1 = a1.to_v8(scope);
-  let val1 = Vec::<i32>::from_v8(scope, obj1);
-  assert_eq!(val1, a1);
-
-  let a2: Vec<String> = vec!["a".to_string(), "b".to_string(), "c".to_string()];
-  let obj2 = a2.to_v8(scope);
-  let val2 = Vec::<String>::from_v8(scope, obj2);
-  assert_eq!(val2, a2);
+#[test]
+#[cfg_attr(miri, ignore)]
+fn non_array_buffer_is_rejected() {
+  test_log_init();
+  with_ctx(|ctx| {
+    let value = 42i32.into_js(&ctx).unwrap();
+    assert!(array_buffer_to_vec(&ctx, value).is_err());
+  });
 }

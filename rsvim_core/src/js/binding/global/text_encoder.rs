@@ -1,312 +1,320 @@
-//! `TextEncoder` APIs.
+//! `TextEncoder` and `TextDecoder` — the encoding half of the web globals.
+//!
+//! The timer half of the web globals (`setTimeout`/`setInterval`) lives in
+//! [`crate::js::binding::timer`].
 
-use crate::is_v8_bool;
-use crate::is_v8_int;
-use crate::is_v8_str;
-use crate::js::JsRuntime;
-use crate::js::binding;
-use crate::js::converter::*;
-use crate::js::resource::Resource;
-use crate::js::resource::ResourceId;
-use crate::prelude::*;
-use compact_str::ToCompactString;
+use crate::js::binding::set_function_to;
+use crate::js::converter::copy_into_typed_array;
+use crate::js::converter::lossy_string_from_js;
+use crate::js::converter::typed_array_byte_len;
 use encoding_rs::CoderResult;
 use encoding_rs::Decoder;
 use encoding_rs::DecoderResult;
 use encoding_rs::Encoding;
-use itertools::Itertools;
+use rquickjs::Class;
+use rquickjs::Coerced;
+use rquickjs::Constructor;
+use rquickjs::Ctx;
+use rquickjs::Exception;
+use rquickjs::JsLifetime;
+use rquickjs::Object;
+use rquickjs::Result as JsResult;
+use rquickjs::String as JsString;
+use rquickjs::TypedArray;
+use rquickjs::class::Trace;
 
-// Returns v8 BackingStore data, read (chars), written (bytes)
-fn encode_impl<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  payload: v8::Local<'s, v8::String>,
-  bufsize: usize,
-) -> (Vec<u8>, usize, usize) {
-  let mut buf: Vec<u8> = Vec::with_capacity(bufsize);
-  let mut read: usize = 0;
+/// `TextEncoder.encode(string)`.
+///
+/// Returns a `Uint8Array`, which javascript sees as an array of bytes — not an
+/// `ArrayBuffer`. `00__web.min.js` returns it from `TextEncoder.encode`
+/// unchanged.
+///
+/// An unpaired surrogate cannot be encoded, so it becomes U+FFFD, the way the
+/// standard's USVString conversion requires.
+pub fn encoding_encode<'js>(
+  ctx: Ctx<'js>,
+  payload: JsString<'js>,
+) -> JsResult<TypedArray<'js, u8>> {
+  let text = lossy_string_from_js(payload)?;
+  TypedArray::new(ctx, text.into_bytes())
+}
 
-  let written = payload.write_utf8_uninit_v2(
-    scope,
-    // Step-1: Get uninit buffer inside vec
-    buf.spare_capacity_mut(),
-    v8::WriteFlags::kReplaceInvalidUtf8,
-    Some(&mut read),
-  );
-  unsafe {
-    // Step-2: Set length for the buffer, because it doesn't know memory
-    // changes made by v8 "writeUtf8" API.
-    buf.set_len(written);
+/// `TextEncoder.encodeInto(string, uint8array)`.
+///
+/// Writes as many whole characters as fit into the destination view and reports
+/// both counts, per the encoding standard: `read` counts the UTF-16 code units
+/// taken from the source, `written` the UTF-8 bytes produced. The view, not its
+/// backing buffer, is the destination: a `Uint8Array` created with a
+/// `byteOffset` receives the bytes at that offset and the bytes around it are
+/// left alone.
+///
+/// An unpaired surrogate is encoded as U+FFFD and counts as one UTF-16 code
+/// unit read, so `read` still tracks the source string's length.
+pub fn encoding_encode_into<'js>(
+  ctx: Ctx<'js>,
+  payload: JsString<'js>,
+  dest: TypedArray<'js, u8>,
+) -> JsResult<Object<'js>> {
+  let text = lossy_string_from_js(payload)?;
+  let cap = typed_array_byte_len(&dest).ok_or_else(|| {
+    Exception::throw_type(&ctx, "encodeInto: detached buffer")
+  })?;
+
+  let (read, written) = encode_into_counts(&text, cap);
+  // `written` ends on a character boundary, so the slice never splits a
+  // character.
+  let copied = copy_into_typed_array(&dest, &text.as_bytes()[..written])
+    .ok_or_else(|| {
+      Exception::throw_type(&ctx, "encodeInto: detached buffer")
+    })?;
+  debug_assert_eq!(copied, written);
+
+  let result = Object::new(ctx.clone())?;
+  result.set("read", read)?;
+  result.set("written", written)?;
+  Ok(result)
+}
+
+/// How much of `text` fits into `cap` bytes, per `encodeInto`.
+///
+/// Returns the UTF-16 code units read from `text` and the UTF-8 bytes written.
+/// Only whole characters are counted: a character that does not fit in the
+/// remaining space is left out entirely, so neither half a UTF-8 sequence nor
+/// half a surrogate pair can be written.
+fn encode_into_counts(text: &str, cap: usize) -> (usize, usize) {
+  let mut read = 0;
+  let mut written = 0;
+  for ch in text.chars() {
+    let len = ch.len_utf8();
+    if written + len > cap {
+      break;
+    }
+    written += len;
+    read += ch.len_utf16();
   }
-  trace!(
-    "|encode_impl| written:{:?}, read:{:?}, buf.len:{:?}",
-    written,
-    read,
-    buf.len()
-  );
-
-  (buf, read, written)
+  (read, written)
 }
 
-/// `TextEncoder.encode` API.
-pub fn encode<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  mut rv: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 1);
-  debug_assert!(is_v8_str!(args.get(0)));
-  let payload = args.get(0).to_string(scope).unwrap();
-  trace!("|encode| payload:{:?}", payload.to_rust_string_lossy(scope));
-
-  let buf_size = payload.utf8_length(scope);
-  let (data, _read, _written) = encode_impl(scope, payload, buf_size);
-  debug_assert_eq!(_written, data.len());
-
-  let store = v8::ArrayBuffer::new_backing_store_from_vec(data);
-  let buf = v8::ArrayBuffer::with_backing_store(scope, &store.make_shared());
-  let buf = v8::Uint8Array::new(scope, buf, 0, buf.byte_length()).unwrap();
-  rv.set(buf.into());
+/// `TextDecoder`'s encoding label lookup.
+///
+/// Returns the canonical lowercase encoding name, or `None` for unknown labels
+/// and labels that map to `replacement`.
+pub fn encoding_name_from_label(label: Coerced<String>) -> Option<String> {
+  Encoding::for_label_no_replacement(label.0.as_bytes())
+    .map(|encoding| encoding.name().to_ascii_lowercase())
 }
 
-/// `TextEncoder.encodeInto` API.
-pub fn encode_into<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  mut rv: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 2);
-  debug_assert!(is_v8_str!(args.get(0)));
-  let payload = args.get(0).to_string(scope).unwrap();
-  trace!(
-    "|encode_into| payload:{:?}",
-    payload.to_rust_string_lossy(scope)
-  );
-
-  debug_assert!(args.get(1).is_array_buffer());
-  let buf = args.get(1).cast::<v8::ArrayBuffer>();
-  let buf_size = buf.byte_length();
-  let buf_store = buf.get_backing_store();
-
-  let (data, read, written) = encode_impl(scope, payload, buf_size);
-
-  debug_assert_eq!(written, data.len());
-  debug_assert!(data.len() <= buf_size);
-  for (i, b) in data.iter().enumerate() {
-    buf_store[i].set(*b);
-  }
-
-  let result = v8::Object::new(scope);
-  let read_value = (read as u32).to_v8(scope);
-  binding::set_property_to(scope, result, "read", read_value);
-  let written_value = (written as u32).to_v8(scope);
-  binding::set_property_to(scope, result, "written", written_value);
-
-  rv.set(result.into());
-}
-
-/// Check whether encoding label is valid.
-pub fn check_encoding_label<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  mut rv: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 1);
-  debug_assert!(is_v8_str!(args.get(0)));
-  let label = args.get(0).to_rust_string_lossy(scope).to_compact_string();
-  let valid = Encoding::for_label(label.as_bytes()).is_some();
-  rv.set_bool(valid);
-}
-
-fn create_decoder_impl(label: &str, ignore_bom: bool) -> Decoder {
-  let encoding = Encoding::for_label(label.as_bytes()).unwrap();
-  if ignore_bom {
+fn create_decoder(label: &str, ignore_bom: bool) -> JsResult<Decoder> {
+  let encoding = Encoding::for_label_no_replacement(label.as_bytes())
+    .ok_or_else(|| {
+      rquickjs::Error::new_from_js_message(
+        "string",
+        "encoding label",
+        "unknown encoding",
+      )
+    })?;
+  Ok(if ignore_bom {
     encoding.new_decoder_without_bom_handling()
   } else {
     encoding.new_decoder_with_bom_removal()
+  })
+}
+
+/// Throws the `TypeError` a fatal decoder reports for malformed input.
+///
+/// Matches Node.js: the error carries `code: "ERR_ENCODING_INVALID_ENCODED_DATA"`
+/// and names the encoding by its canonical lowercase name, the same name the
+/// `TextDecoder.encoding` getter returns.
+fn throw_invalid_encoded_data(
+  ctx: &Ctx<'_>,
+  encoding: &'static Encoding,
+) -> rquickjs::Error {
+  let message = format!(
+    "The encoded data was not valid for encoding {}",
+    encoding.name().to_ascii_lowercase()
+  );
+  let error = ctx
+    .globals()
+    .get::<_, Constructor>("TypeError")
+    .and_then(|ctor| ctor.construct::<_, Object>((message,)))
+    .and_then(|error| {
+      error.set("code", "ERR_ENCODING_INVALID_ENCODED_DATA")?;
+      Ok(error)
+    });
+  match error {
+    Ok(error) => ctx.throw(error.into_value()),
+    Err(err) => err,
   }
 }
 
-fn decode_impl<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  rv: &mut v8::ReturnValue,
+/// Why decoding a chunk failed, reported once the input is no longer borrowed.
+enum DecodeError {
+  /// The worst-case output size overflows `usize`.
+  TooLarge,
+  /// The output buffer was too small, which the worst-case sizing rules out.
+  OutputFull,
+  /// A fatal decoder met malformed input.
+  Malformed,
+}
+
+/// Decodes `data` straight into UTF-8.
+///
+/// The output is sized for the worst case up front: `decode_to_string*` treat
+/// the `String`'s capacity as the output limit and never grow it. Fatal
+/// decoders reject malformed input, lenient ones substitute U+FFFD.
+fn decode_to_string(
   decoder: &mut Decoder,
   data: &[u8],
   fatal: bool,
   stream: bool,
-) {
-  let max_buffer_length = decoder.max_utf16_buffer_length(data.len());
-
-  if max_buffer_length.is_none() {
-    binding::throw_range_error(scope, &TheErr::ValueTooLarge(data.len()));
-    return;
-  }
-
-  let max_buffer_length = max_buffer_length.unwrap();
-  let mut output = vec![0; max_buffer_length];
+) -> Result<String, DecodeError> {
+  let max_len = if fatal {
+    decoder.max_utf8_buffer_length_without_replacement(data.len())
+  } else {
+    decoder.max_utf8_buffer_length(data.len())
+  };
+  let mut text = String::with_capacity(max_len.ok_or(DecodeError::TooLarge)?);
 
   if fatal {
-    let (result, _read, written) =
-      decoder.decode_to_utf16_without_replacement(data, &mut output, !stream);
+    let (result, _read) =
+      decoder.decode_to_string_without_replacement(data, &mut text, !stream);
     match result {
-      DecoderResult::InputEmpty => {
-        output.truncate(written);
-        let output = v8::String::new_from_two_byte(
-          scope,
-          &output,
-          v8::NewStringType::Normal,
-        )
-        .unwrap();
-        rv.set(output.into());
-      }
-      DecoderResult::OutputFull => {
-        binding::throw_type_error(
-          scope,
-          &TheErr::BufferTooSmall(max_buffer_length),
-        );
-      }
-      DecoderResult::Malformed(_, _) => {
-        binding::throw_type_error(scope, &TheErr::DataInvalid);
-      }
+      DecoderResult::InputEmpty => Ok(text),
+      DecoderResult::OutputFull => Err(DecodeError::OutputFull),
+      DecoderResult::Malformed(_, _) => Err(DecodeError::Malformed),
     }
   } else {
-    let (result, _read, written, _had_errors) =
-      decoder.decode_to_utf16(data, &mut output, !stream);
+    let (result, _read, _had_errors) =
+      decoder.decode_to_string(data, &mut text, !stream);
     match result {
-      CoderResult::InputEmpty => {
-        output.truncate(written);
-        let output = v8::String::new_from_two_byte(
-          scope,
-          &output,
-          v8::NewStringType::Normal,
-        )
-        .unwrap();
-        rv.set(output.into());
-      }
-      CoderResult::OutputFull => {
-        binding::throw_type_error(
-          scope,
-          &TheErr::BufferTooSmall(max_buffer_length),
-        );
-      }
+      CoderResult::InputEmpty => Ok(text),
+      CoderResult::OutputFull => Err(DecodeError::OutputFull),
     }
   }
 }
 
-/// `TextDecoder.decode` API on non-stream, single pass.
-pub fn decode_single<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  mut rv: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 4);
-  debug_assert!(args.get(0).is_array_buffer());
-  let data = args.get(0).cast::<v8::ArrayBuffer>();
-  let data: Vec<u8> = data
-    .get_backing_store()
-    .iter()
-    .map(|b| b.get())
-    .collect_vec();
-  debug_assert!(is_v8_str!(args.get(1)));
-  let label = args.get(1).to_rust_string_lossy(scope);
-  debug_assert!(is_v8_bool!(args.get(2)));
-  let fatal = bool::from_v8(scope, args.get(2));
-  debug_assert!(is_v8_bool!(args.get(3)));
-  let ignore_bom = bool::from_v8(scope, args.get(3));
-  trace!(
-    "|decode_single| data:{:?}, label:{:?}, fatal:{:?}, ignore_bom:{:?}",
-    data, label, fatal, ignore_bom
-  );
-
-  let mut decoder = create_decoder_impl(&label, ignore_bom);
-  decode_impl(scope, &mut rv, &mut decoder, &data, fatal, false);
-}
-
-/// `new TextDecoder()` API for stream decoding.
-pub fn create_stream_decoder<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  mut rv: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 2);
-  debug_assert!(is_v8_str!(args.get(0)));
-  let label = args.get(0).to_rust_string_lossy(scope);
-  debug_assert!(is_v8_bool!(args.get(1)));
-  let ignore_bom = bool::from_v8(scope, args.get(1));
-  trace!(
-    "|create_stream_decoder| label:{:?}, ignore_bom:{:?}",
-    label, ignore_bom
-  );
-
-  let state_rc = JsRuntime::state(scope);
-  let resource_table = state_rc.borrow().resource_table.clone();
-
-  let decoder_handle = create_decoder_impl(&label, ignore_bom);
-  let decoder_rid = lock!(resource_table).add_text_decoder(decoder_handle);
-  let decoder_rid = Into::<i32>::into(decoder_rid);
-  trace!("|create_stream_decoder| rid:{:?}", decoder_rid);
-  let decoder_rid = decoder_rid.to_v8(scope);
-
-  rv.set(decoder_rid);
-}
-
-/// `TextDecoder.decode` API.
-pub fn decode_stream<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  mut rv: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 4);
-  debug_assert!(args.get(0).is_array_buffer());
-  let data = args.get(0).cast::<v8::ArrayBuffer>();
-  let data: Vec<u8> = data
-    .get_backing_store()
-    .iter()
-    .map(|b| b.get())
-    .collect_vec();
-  debug_assert!(is_v8_int!(args.get(1)));
-  let decoder_rid = i32::from_v8(scope, args.get(1));
-  let decoder_rid = ResourceId::from(decoder_rid);
-  debug_assert!(is_v8_bool!(args.get(2)));
-  let fatal = bool::from_v8(scope, args.get(2));
-  debug_assert!(is_v8_bool!(args.get(3)));
-  let stream = bool::from_v8(scope, args.get(3));
-  trace!(
-    "|decode_stream| data:{:?}, fatal:{:?}, stream:{:?}",
-    data, fatal, stream
-  );
-
-  let state_rc = JsRuntime::state(scope);
-  let resource_table = state_rc.borrow().resource_table.clone();
-
-  let decoder_handle = lock!(resource_table).get(&decoder_rid).cloned();
-  debug_assert!(decoder_handle.is_some());
-  match decoder_handle.unwrap() {
-    Resource::TextDecoder(res) => {
-      let decoder = res.data();
-      let mut decoder = lock!(decoder);
-      decode_impl(scope, &mut rv, &mut decoder, &data, fatal, stream);
+/// Shared body of the two decode entry points.
+///
+/// Reads the bytes `data` covers in place rather than copying them out first.
+fn decode<'js>(
+  ctx: &Ctx<'js>,
+  decoder: &mut Decoder,
+  data: &TypedArray<'js, u8>,
+  fatal: bool,
+  stream: bool,
+) -> JsResult<JsString<'js>> {
+  // SAFETY: only `decode_to_string` reads the slice, and it is plain Rust:
+  // no javascript runs while the slice is borrowed, so the buffer cannot be
+  // detached, resized or written underneath it. The borrow ends before
+  // anything is created in the engine — even throwing an error can run
+  // script, since it calls the global `TypeError`.
+  let Some(bytes) = (unsafe { data.as_bytes() }) else {
+    return Err(Exception::throw_type(ctx, "decode: detached buffer"));
+  };
+  match decode_to_string(decoder, bytes, fatal, stream) {
+    Ok(text) => JsString::from_str(ctx.clone(), &text),
+    Err(DecodeError::TooLarge) => {
+      Err(Exception::throw_range(ctx, "input too large"))
     }
-    _ => unreachable!(),
+    Err(DecodeError::OutputFull) => {
+      Err(Exception::throw_type(ctx, "output buffer too small"))
+    }
+    Err(DecodeError::Malformed) => {
+      Err(throw_invalid_encoded_data(ctx, decoder.encoding()))
+    }
   }
 }
 
-pub fn close_stream_decoder<'s>(
-  scope: &mut v8::PinScope<'s, '_>,
-  args: v8::FunctionCallbackArguments<'s>,
-  mut _rv: v8::ReturnValue,
-) {
-  debug_assert!(args.length() == 1);
-  debug_assert!(is_v8_int!(args.get(0)));
-  let decoder_rid = i32::from_v8(scope, args.get(0));
-  let decoder_rid = ResourceId::from(decoder_rid);
-  trace!("|close_stream_decoder| decoder_rid:{:?}", decoder_rid);
+/// `TextDecoder.decode(view, label, fatal, ignoreBom)` — one-shot decoding.
+///
+/// `data` is the exact `Uint8Array` window to decode; it is from the caller's
+/// `ArrayBuffer`, typed array or `DataView`, so only the bytes that window
+/// covers reach the decoder.
+pub fn encoding_decode_single<'js>(
+  ctx: Ctx<'js>,
+  data: TypedArray<'js, u8>,
+  label: Coerced<String>,
+  fatal: bool,
+  ignore_bom: bool,
+) -> JsResult<JsString<'js>> {
+  let mut decoder = create_decoder(&label.0, ignore_bom)?;
+  decode(&ctx, &mut decoder, &data, fatal, false)
+}
 
-  let state_rc = JsRuntime::state(scope);
-  let resource_table = state_rc.borrow().resource_table.clone();
+/// Native state owned by the JavaScript `TextDecoder` during a stream.
+#[derive(Trace, JsLifetime)]
+#[rquickjs::class]
+struct StreamDecoder {
+  #[qjs(skip_trace)]
+  decoder: Option<Decoder>,
+}
 
-  let mut decoder_handle = lock!(resource_table).remove(&decoder_rid);
-  debug_assert!(decoder_handle.is_some());
+fn encoding_create_stream_decoder<'js>(
+  ctx: Ctx<'js>,
+  label: Coerced<String>,
+  ignore_bom: bool,
+) -> JsResult<Class<'js, StreamDecoder>> {
+  let decoder = create_decoder(&label.0, ignore_bom)?;
+  Class::instance(
+    ctx,
+    StreamDecoder {
+      decoder: Some(decoder),
+    },
+  )
+}
 
-  // Drop decoder handle
-  decoder_handle.take();
+/// Continues the stream and releases its state on the final decode.
+fn encoding_decode_stream<'js>(
+  ctx: Ctx<'js>,
+  data: TypedArray<'js, u8>,
+  handle: Class<'js, StreamDecoder>,
+  fatal: bool,
+  stream: bool,
+) -> JsResult<JsString<'js>> {
+  let mut state = handle.try_borrow_mut()?;
+  let decoder = state
+    .decoder
+    .as_mut()
+    .ok_or_else(|| Exception::throw_type(&ctx, "decode: stream has ended"))?;
+  let result = decode(&ctx, decoder, &data, fatal, stream);
+  if !stream {
+    state.decoder = None;
+  }
+  result
+}
+
+/// Installs the `TextEncoder`/`TextDecoder` bindings.
+pub fn install<'js>(ctx: &Ctx<'js>, internal: &Object<'js>) -> JsResult<()> {
+  set_function_to(ctx, internal, "global_encoding_encode", encoding_encode)?;
+  set_function_to(
+    ctx,
+    internal,
+    "global_encoding_encode_into",
+    encoding_encode_into,
+  )?;
+  set_function_to(
+    ctx,
+    internal,
+    "global_encoding_name_from_label",
+    encoding_name_from_label,
+  )?;
+  set_function_to(
+    ctx,
+    internal,
+    "global_encoding_decode_single",
+    encoding_decode_single,
+  )?;
+  set_function_to(
+    ctx,
+    internal,
+    "global_encoding_create_stream_decoder",
+    encoding_create_stream_decoder,
+  )?;
+  set_function_to(
+    ctx,
+    internal,
+    "global_encoding_decode_stream",
+    encoding_decode_stream,
+  )?;
+  Ok(())
 }

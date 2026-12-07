@@ -13,10 +13,6 @@
 pub mod fsm;
 pub mod mode;
 pub mod ops;
-
-#[cfg(test)]
-mod mode_tests;
-
 use crate::buf::BufferManagerArc;
 use crate::chan::JsMessage;
 use crate::chan::MasterMessage;
@@ -35,6 +31,9 @@ use fsm::Terminal;
 use fsm::Visual;
 use tokio::sync::mpsc::UnboundedSender;
 
+#[cfg(test)]
+mod mode_tests;
+
 #[derive(Debug)]
 /// The mutable data passed to each state handler, and allow them access the editor.
 pub struct StateContext {
@@ -42,7 +41,7 @@ pub struct StateContext {
   pub buffer_manager: BufferManagerArc,
   pub cmdline_text: CmdlineTextArc,
   pub master_tx: UnboundedSender<MasterMessage>,
-  pub jsrt_forwarder_tx: UnboundedSender<JsMessage>,
+  pub jsrt_tx: UnboundedSender<JsMessage>,
 }
 
 impl StateContext {
@@ -51,14 +50,14 @@ impl StateContext {
     buffer_manager: BufferManagerArc,
     cmdline_text: CmdlineTextArc,
     master_tx: UnboundedSender<MasterMessage>,
-    jsrt_forwarder_tx: UnboundedSender<JsMessage>,
+    jsrt_tx: UnboundedSender<JsMessage>,
   ) -> Self {
     StateContext {
       tree,
       buffer_manager,
       cmdline_text,
       master_tx,
-      jsrt_forwarder_tx,
+      jsrt_tx,
     }
   }
 }
