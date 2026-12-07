@@ -41,19 +41,19 @@ fastrand = "2.4"
 fern = "0.7"
 foldhash = "0.2"
 futures = "0.3"
-geo = "0.33.1"
+geo = "0.34"
 gix = "0.89"
 heck = "0.5"
 icu = { version = "2", features = ["compiled_data"] }
 itertools = "0.15"
-jiff = "0.2"
+jiff = "1"
 junction = "2"
 litemap = "0.8"
 log = { version = "0.4", features = [
   "max_level_trace",
   "release_max_level_error",
 ] }
-lru = "0.18"
+lru = "0.19"
 normpath = "1.5"
 num-traits = "0.2"
 oxc_resolver = "11.21"
@@ -61,15 +61,15 @@ path-absolutize = "4.0"
 proc-macro2 = "1"
 quote = "1"
 regex = "1.12"
-roaring = "0.11"
+roaring = "0.12"
 ropey = { version = "1.6", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0"
 smallvec = "1.15"
 strum = "0.28"
 strum_macros = "0.28"
-syn = { version = "2", features = ["extra-traits"] }
-taffy = "0.15"
+syn = { version = "3", features = ["extra-traits"] }
+taffy = "0.16"
 thiserror = "2"
 tokio = { version = "1", features = [
   "fs",
