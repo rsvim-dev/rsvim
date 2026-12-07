@@ -319,8 +319,9 @@ async fn a_module_waiting_on_top_level_await_is_not_an_error() {
   assert_eq!(js.messages().len(), 0);
 }
 
-/// A job that throws is reported, not swallowed. `Ctx::execute_pending_job`
-/// swallows the exception; `Runtime::execute_pending_job` hands it back.
+/// A job that throws is reported, not swallowed. `Ctx::drain_jobs` stops at
+/// the first throwing job and returns its exception as a `JobError`, which
+/// the runtime reports here.
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
 async fn a_throwing_job_is_reported() {

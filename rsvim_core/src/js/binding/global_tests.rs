@@ -74,7 +74,7 @@ fn queue_microtask_runs_after_the_script() {
          __order.push('sync');",
       )
       .unwrap();
-    while ctx.execute_pending_job() {}
+    ctx.drain_jobs().unwrap();
     let order: String = ctx.eval("globalThis.__order.join(',')").unwrap();
     assert_eq!(order, "sync,micro");
   });

@@ -96,7 +96,7 @@ tree-sitter-toml-ng = "0.7"
 unicode-width = "0.2"
 
 # js engine
-rquickjs = { version = "0.14", default-features = false, features = [
+rquickjs = { version = "0.15", default-features = false, features = [
   "std",
   "loader",
   "array-buffer",
