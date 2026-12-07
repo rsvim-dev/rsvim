@@ -100,7 +100,7 @@ mod tests_wrap {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -123,7 +123,7 @@ mod tests_wrap {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -150,7 +150,7 @@ mod tests_tab_stop {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -173,7 +173,7 @@ mod tests_tab_stop {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -198,7 +198,7 @@ mod tests_tab_stop {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -220,7 +220,7 @@ mod tests_tab_stop {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -245,7 +245,7 @@ mod tests_tab_stop {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -267,7 +267,7 @@ mod tests_tab_stop {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -304,7 +304,7 @@ mod tests_file_encoding {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -329,7 +329,7 @@ mod tests_file_encoding {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -359,7 +359,7 @@ mod tests_file_encoding {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -381,7 +381,7 @@ mod tests_file_encoding {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -414,7 +414,7 @@ mod tests_file_format {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -439,7 +439,7 @@ mod tests_file_format {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -466,7 +466,7 @@ mod tests_file_format {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -488,7 +488,7 @@ mod tests_file_format {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -521,7 +521,7 @@ mod tests_fix_end_of_line {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -544,7 +544,7 @@ mod tests_fix_end_of_line {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -569,7 +569,7 @@ mod tests_fix_end_of_line {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -591,7 +591,7 @@ mod tests_fix_end_of_line {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -624,7 +624,7 @@ mod tests_expand_tab {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -647,7 +647,7 @@ mod tests_expand_tab {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -672,7 +672,7 @@ mod tests_expand_tab {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -694,7 +694,7 @@ mod tests_expand_tab {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -727,7 +727,7 @@ mod tests_shift_width {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -750,7 +750,7 @@ mod tests_shift_width {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -775,7 +775,7 @@ mod tests_shift_width {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -797,7 +797,7 @@ mod tests_shift_width {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -822,7 +822,7 @@ mod tests_shift_width {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -844,7 +844,7 @@ mod tests_shift_width {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -881,7 +881,7 @@ mod tests_syntax_parser_lib_path {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -912,7 +912,7 @@ mod tests_syntax_parser_lib_path {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -934,7 +934,7 @@ mod tests_syntax_parser_lib_path {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import opt from "rsvim:opt";
@@ -964,7 +964,7 @@ mod tests_syntax_parser_lib_path {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 

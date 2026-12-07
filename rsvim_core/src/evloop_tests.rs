@@ -303,7 +303,7 @@ async fn exit_with_pending_timer() -> IoResult<()> {
   let started = Instant::now();
   let exit_code = tokio::time::timeout(
     Duration::from_millis(500),
-    event_loop.run_mock_events(MockEventReader::new(vec![])),
+    event_loop._run_mock_events(MockEventReader::new(vec![])),
   )
   .await
   .expect("the loop must not wait for a 10s timer")?;
@@ -343,9 +343,7 @@ async fn multi_thread_runtime_smoke() -> IoResult<()> {
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty(), &_tp);
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(vec![MockEvent::SleepFor(
-      Duration::from_millis(20),
-    )]))
+    ._run_mock_events(MockEventReader::new(vec![MockEvent::WaitIdle]))
     .await?;
 
   assert!(
@@ -395,7 +393,7 @@ async fn write_survives_immediate_exit() -> IoResult<()> {
   event_loop.init()?;
 
   event_loop
-    .run_mock_events(MockEventReader::new(vec![]))
+    ._run_mock_events(MockEventReader::new(vec![]))
     .await?;
   event_loop.shutdown()?;
 
@@ -432,7 +430,9 @@ async fn mock_event_exit_leaves_commands_queued() -> IoResult<()> {
     .collect();
 
   editor.init()?;
-  let status = editor.run_mock_events(MockEventReader::new(events)).await?;
+  let status = editor
+    ._run_mock_events(MockEventReader::new(events))
+    .await?;
   editor.shutdown()?;
 
   assert_eq!(status, 0);
@@ -468,7 +468,7 @@ async fn mock_operation_exit_leaves_commands_queued() -> IoResult<()> {
 
   editor.init()?;
   let status = editor
-    .run_mock_operations(MockOperationReader::new(operations))
+    ._run_mock_operations(MockOperationReader::new(operations))
     .await?;
   editor.shutdown()?;
 
@@ -508,7 +508,7 @@ async fn exit_does_not_wait_for_a_pending_top_level_await() -> IoResult<()> {
   let started = Instant::now();
   let exit_code = tokio::time::timeout(
     Duration::from_millis(500),
-    event_loop.run_mock_events(MockEventReader::new(vec![])),
+    event_loop._run_mock_events(MockEventReader::new(vec![])),
   )
   .await
   .expect("an unsettled top-level await must not keep the loop alive")?;
@@ -683,9 +683,7 @@ async fn timer_fires_while_the_loop_waits() -> IoResult<()> {
 
   let started = Instant::now();
   event_loop
-    .run_mock_events(MockEventReader::new(vec![MockEvent::SleepFor(
-      Duration::from_millis(200),
-    )]))
+    ._run_mock_events(MockEventReader::new(vec![MockEvent::WaitIdle]))
     .await?;
 
   let messages = cmdline_messages(&event_loop);
@@ -1152,6 +1150,51 @@ async fn a_key_after_a_burst_still_wakes_the_loop() -> IoResult<()> {
   assert_eq!(handled.get(), 2);
 
   keyboard.join().unwrap();
+  event_loop.shutdown()?;
+  Ok(())
+}
+
+/// A mocked `WaitIdle` ends even when the last thing to do is run by the
+/// settle step of the very tick that waits.
+///
+/// The timer is already due when the wait starts, so the loop is not idle
+/// before the tick and is idle right after its settle; nothing is left to wake
+/// the wait. The barrier used to hold the input pending forever then. The
+/// clock is paused, so if it ever hangs again the 30s guard fails it at once.
+#[tokio::test(start_paused = true)]
+#[cfg_attr(miri, ignore)]
+async fn wait_idle_ends_when_the_settle_runs_the_last_timer() -> IoResult<()> {
+  test_log_init();
+
+  let src: &str = r#"
+  import cmd from "rsvim:cmd";
+  setTimeout(() => { cmd.echo("fired"); }, 1);
+"#;
+  let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
+
+  let mut event_loop = make_event_loop(10, 10, CliOptions::empty(), &_tp);
+  event_loop.init()?;
+  assert!(!event_loop._is_idle(), "the timer is armed");
+
+  // Make the timer due before the loop starts.
+  tokio::time::advance(Duration::from_millis(5)).await;
+
+  let started = Instant::now();
+  event_loop
+    ._run_mock_events(MockEventReader::new(vec![MockEvent::WaitIdle]))
+    .await?;
+  assert!(
+    started.elapsed() < Duration::from_secs(1),
+    "the wait must not hang"
+  );
+
+  assert!(event_loop._is_idle());
+  let messages = cmdline_messages(&event_loop);
+  assert!(
+    messages.iter().any(|m| m.contains("fired")),
+    "got {messages:?}"
+  );
+
   event_loop.shutdown()?;
   Ok(())
 }

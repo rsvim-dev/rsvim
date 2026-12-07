@@ -2,6 +2,7 @@
 //! operation table, and the state lookups.
 
 use super::js::*;
+use crate::chan::JsMessage;
 use crate::chan::MasterMessage;
 use crate::prelude::*;
 use crate::tests::js::make_editor;
@@ -163,7 +164,7 @@ async fn interval_repeats_until_it_clears_itself() {
     js.eval::<i32>("n") == 3 && js.runtime.ops().timers_len() == 0
   })
   .await;
-  js.run_for(ms(30)).await;
+  js.run_until_idle().await;
 
   assert_eq!(
     js.eval::<i32>("n"),
@@ -368,7 +369,16 @@ async fn a_completion_for_a_dropped_operation_is_ignored() {
   ));
   assert_eq!(js.runtime.ops().pending_len(), 1);
   js.runtime.ops().clear();
-  js.run_for(ms(100)).await;
+
+  // Wait for the read itself to finish, and hand its completion over.
+  let message = tokio::time::timeout(ms(5000), js.jsrt_rx.recv())
+    .await
+    .expect("the read must complete")
+    .expect("the channel is open");
+  let JsMessage::OpDone(completion) = message else {
+    panic!("expected the completion of the read");
+  };
+  js.runtime.complete(completion);
 
   assert!(
     !js.eval::<bool>("done"),

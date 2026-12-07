@@ -11,7 +11,7 @@ async fn test_new_command1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+  let mocked_ops = vec![MockOperation::WaitIdle];
 
   let src: &str = r#"
   import process from "rsvim:process";
@@ -59,7 +59,7 @@ async fn test_new_command1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_operations(MockOperationReader::new(mocked_ops))
+    ._run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -80,7 +80,7 @@ async fn test_spawn1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30000))];
+  let mocked_ops = vec![MockOperation::WaitIdle];
 
   let src: &str = r#"
   import cmd from "rsvim:cmd";
@@ -99,7 +99,7 @@ async fn test_spawn1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_operations(MockOperationReader::new(mocked_ops))
+    ._run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -126,7 +126,7 @@ async fn test_spawn2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30000))];
+  let mocked_ops = vec![MockOperation::WaitIdle];
 
   let src: &str = r#"
   import cmd from "rsvim:cmd";
@@ -150,7 +150,7 @@ async fn test_spawn2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_operations(MockOperationReader::new(mocked_ops))
+    ._run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -187,7 +187,7 @@ async fn test_spawn3() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30000))];
+  let mocked_ops = vec![MockOperation::WaitIdle];
 
   let src: &str = r#"
   import cmd from "rsvim:cmd";
@@ -213,7 +213,7 @@ async fn test_spawn3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_operations(MockOperationReader::new(mocked_ops))
+    ._run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -260,7 +260,7 @@ async fn test_spawn4() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30000))];
+  let mocked_ops = vec![MockOperation::WaitIdle];
 
   let src: &str = r#"
   import cmd from "rsvim:cmd";
@@ -282,7 +282,7 @@ async fn test_spawn4() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_operations(MockOperationReader::new(mocked_ops))
+    ._run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -324,7 +324,7 @@ async fn test_spawn5() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30000))];
+  let mocked_ops = vec![MockOperation::WaitIdle];
 
   let src: &str = r#"
   import cmd from "rsvim:cmd";
@@ -346,7 +346,7 @@ async fn test_spawn5() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_operations(MockOperationReader::new(mocked_ops))
+    ._run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -381,7 +381,7 @@ async fn test_exit1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+  let mocked_ops = vec![MockOperation::WaitIdle];
 
   let src: &str = r#"
   import process from "rsvim:process";
@@ -401,7 +401,7 @@ async fn test_exit1() -> IoResult<()> {
 
   event_loop.init()?;
   let exit_code = event_loop
-    .run_mock_operations(MockOperationReader::new(mocked_ops))
+    ._run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -420,7 +420,7 @@ async fn test_exit2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+  let mocked_ops = vec![MockOperation::WaitIdle];
 
   let src: &str = r#"
   import process from "rsvim:process";
@@ -440,7 +440,7 @@ async fn test_exit2() -> IoResult<()> {
 
   event_loop.init()?;
   let exit_code = event_loop
-    .run_mock_operations(MockOperationReader::new(mocked_ops))
+    ._run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 

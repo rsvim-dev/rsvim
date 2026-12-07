@@ -20,7 +20,7 @@ mod tests_current1 {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
     import buf from "rsvim:buf";
@@ -45,7 +45,7 @@ mod tests_current1 {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -68,7 +68,7 @@ mod tests_current1 {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(30))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let src: &str = r#"
   import buf from "rsvim:buf";
@@ -115,7 +115,7 @@ mod tests_current1 {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -131,7 +131,10 @@ mod tests_current1 {
     Ok(())
   }
 
-  #[tokio::test]
+  // The script waits 500ms so that the mocked edits land before it writes.
+  // A paused clock auto-advances only once the loop has nothing else to do,
+  // so the order is kept without spending the real 500ms.
+  #[tokio::test(start_paused = true)]
   #[cfg_attr(miri, ignore)]
   async fn write_sync1() -> IoResult<()> {
     test_log_init();
@@ -169,7 +172,7 @@ mod tests_current1 {
         CursorInsertPayload::Text("Hello RSVIM!".to_compact_string()),
       )),
       MockOperation::Operation(Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(1000)),
+      MockOperation::WaitIdle,
     ];
 
     // Open editor 1st time, f1 not exists, the `writeSync` will create new
@@ -184,7 +187,7 @@ mod tests_current1 {
 
       event_loop.init()?;
       event_loop
-        .run_mock_operations(MockOperationReader::new(mocked_ops.clone()))
+        ._run_mock_operations(MockOperationReader::new(mocked_ops.clone()))
         .await?;
       event_loop.shutdown()?;
 
@@ -215,7 +218,7 @@ mod tests_current1 {
 
       event_loop.init()?;
       event_loop
-        .run_mock_operations(MockOperationReader::new(mocked_ops))
+        ._run_mock_operations(MockOperationReader::new(mocked_ops))
         .await?;
       event_loop.shutdown()?;
 

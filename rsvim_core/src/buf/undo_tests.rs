@@ -1099,7 +1099,7 @@ mod tests_buffer_editing {
         state_ops::CursorInsertPayload::Text("World".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(30)),
+      MockOperation::WaitIdle,
     ];
 
     let mut event_loop =
@@ -1107,7 +1107,7 @@ mod tests_buffer_editing {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1174,7 +1174,7 @@ mod tests_buffer_editing {
       )),
       MockOperation::Operation(state_ops::Operation::CursorDelete(-2)),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(30)),
+      MockOperation::WaitIdle,
     ];
 
     let mut event_loop =
@@ -1182,7 +1182,7 @@ mod tests_buffer_editing {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 

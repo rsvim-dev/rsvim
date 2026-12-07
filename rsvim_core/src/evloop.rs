@@ -24,6 +24,8 @@ use crate::js::JsRuntime;
 use crate::js::JsRuntimeOptions;
 use crate::js::command::CommandManager;
 use crate::js::command::CommandManagerArc;
+#[cfg(test)]
+use crate::js::ops::OpTable;
 use crate::js::resource::ResourceTable;
 use crate::js::resource::ResourceTableArc;
 use crate::js::timers::DueTimer;
@@ -40,9 +42,13 @@ use crate::syntax::SyntaxEditNew;
 use crate::syntax::SyntaxManager;
 use crate::syntax::SyntaxManagerArc;
 #[cfg(test)]
+use crate::tests::evloop::IdleBarrier;
+#[cfg(test)]
 use crate::tests::evloop::MockEventReader;
 #[cfg(test)]
 use crate::tests::evloop::MockOperationReader;
+#[cfg(test)]
+use crate::tests::evloop::WAIT_IDLE_LIMIT;
 use crate::ui::canvas::Canvas;
 use crate::ui::canvas::CanvasArc;
 use crate::ui::tree::*;
@@ -209,6 +215,25 @@ const SETTLE_BUDGET: Duration = Duration::from_millis(8);
 /// paste arrives as one) is applied before the screen is repainted once.
 const INPUT_BATCH: usize = 64;
 
+/// The input of [`Evloop`]: terminal events, or the mocked equivalent.
+///
+/// The terminal is just a stream, and so is the mocked input, except that a
+/// mocked input can hold its remaining items until the loop has nothing left
+/// to do; that is how a test waits for javascript without guessing how long it
+/// takes. The defaults are the terminal's: it never holds.
+pub trait EvloopInput: Stream + Unpin {
+  /// `Some(deadline)` while the input holds its remaining items until the loop
+  /// is idle; the loop must be idle by `deadline`.
+  fn idle_deadline(&mut self) -> Option<Instant> {
+    None
+  }
+
+  /// Lets the remaining items go, once the loop is idle.
+  fn release_idle(&mut self) {}
+}
+
+impl EvloopInput for EventStream {}
+
 impl Evloop {
   /// Runs every javascript-side event that is ready *right now*, without
   /// waiting, and reports whether it ran any.
@@ -312,7 +337,7 @@ impl std::fmt::Debug for Evloop {
 }
 
 impl Evloop {
-  pub fn _internal_new(
+  pub fn internal_new(
     terminal_cols: u16,
     terminal_rows: u16,
     cli_opts: CliOptions,
@@ -411,7 +436,7 @@ impl Evloop {
   /// Make new event loop.
   pub fn new(cli_opts: CliOptions) -> IoResult<Self> {
     let (cols, rows) = crossterm::terminal::size()?;
-    Self::_internal_new(
+    Self::internal_new(
       cols,
       rows,
       cli_opts,
@@ -422,13 +447,13 @@ impl Evloop {
 
   #[cfg(test)]
   /// Make new event loop for testing.
-  pub fn new_mock(
+  pub fn _new_mock(
     cli_opts: CliOptions,
     terminal_columns: u16,
     terminal_rows: u16,
     path_config: PathConfig,
   ) -> IoResult<Self> {
-    Self::_internal_new(
+    Self::internal_new(
       terminal_columns,
       terminal_rows,
       cli_opts,
@@ -440,14 +465,14 @@ impl Evloop {
   /// Initialize the editor
   pub fn init(&mut self) -> IoResult<()> {
     // Initialize user js configs
-    self._init_config()?;
+    self.init_config()?;
 
     self.writer.init()?;
 
     // Initialize TUI
-    self._init_buffers()?;
-    self._init_windows()?;
-    self._init_pending_messages();
+    self.init_buffers()?;
+    self.init_windows()?;
+    self.init_pending_messages();
 
     // Flush logic UI to terminal, i.e. print UI to stdout
     let context = WidgetContext::new(
@@ -461,7 +486,7 @@ impl Evloop {
   }
 
   /// Initialize user config file.
-  fn _init_config(&mut self) -> IoResult<()> {
+  fn init_config(&mut self) -> IoResult<()> {
     let config_entry = self.path_config.config_entry().clone();
     if let Some(config_entry) = config_entry {
       // QuickJS resolves the whole import graph while declaring the module, and
@@ -474,7 +499,7 @@ impl Evloop {
     Ok(())
   }
 
-  fn _add_pending_syntax_edit(&self, buf: BufferArc) {
+  fn add_pending_syntax_edit(&self, buf: BufferArc) {
     let mut buf = lock!(buf);
     if buf.syntax().is_some() {
       let payload = buf.text().rope().clone();
@@ -494,7 +519,7 @@ impl Evloop {
   }
 
   /// Initialize buffers.
-  pub fn _init_buffers(&mut self) -> IoResult<()> {
+  pub fn init_buffers(&mut self) -> IoResult<()> {
     let canvas_size = lock!(self.canvas).size();
 
     // Create default buffer from `FILES` arguments from cli, or with an empty buffer.
@@ -509,7 +534,7 @@ impl Evloop {
               .get(&buf_id)
               .unwrap()
               .clone();
-            self._add_pending_syntax_edit(buf);
+            self.add_pending_syntax_edit(buf);
             trace!("Created file buffer {:?}:{:?}", input_file, buf_id);
           }
           Err(e) => {
@@ -532,7 +557,7 @@ impl Evloop {
         let buf = buffer_manager.get(&buf_id).unwrap().clone();
         (buf_id, buf)
       };
-      self._add_pending_syntax_edit(buf);
+      self.add_pending_syntax_edit(buf);
       trace!("Created empty buffer {:?}", buf_id);
     }
 
@@ -540,7 +565,7 @@ impl Evloop {
   }
 
   /// Initialize windows.
-  pub fn _init_windows(&mut self) -> IoResult<()> {
+  pub fn init_windows(&mut self) -> IoResult<()> {
     // Initialize default window, with default buffer.
     let (cursor_blinking, cursor_hidden, cursor_style) = {
       let canvas = lock!(self.canvas);
@@ -583,7 +608,7 @@ impl Evloop {
   // just too many, old messages will be thrown, only new messages are left.
   //
   // And all messages will be print once the editor TUI is initialized.
-  fn _init_pending_messages(&mut self) {
+  fn init_pending_messages(&mut self) {
     let mut cmdline_text = lock!(self.editor.cmdline_text);
     let mut tree = lock!(self.editor.tree);
     cmdline_ops::cmdline_set_last_pending_message_on_initialize(
@@ -815,7 +840,7 @@ impl Evloop {
   }
 
   #[cfg(test)]
-  pub async fn run_mock_events(
+  pub async fn _run_mock_events(
     &mut self,
     reader: MockEventReader,
   ) -> IoResult<i32> {
@@ -823,7 +848,7 @@ impl Evloop {
   }
 
   #[cfg(test)]
-  pub async fn run_mock_operations(
+  pub async fn _run_mock_operations(
     &mut self,
     reader: MockOperationReader,
   ) -> IoResult<i32> {
@@ -832,18 +857,49 @@ impl Evloop {
       .await
   }
 
+  /// Whether the editor has nothing left to do: no request or message is
+  /// queued, and nothing is in the background, see [`_background_is_idle`].
+  ///
+  /// When it is not idle, something is bound to wake the loop: a queued
+  /// message is ready now, an operation in flight reports its completion on
+  /// `jsrt_tx`, an armed timer comes due, and a syntax parse reports back on
+  /// `master_tx` (asking for another parse if edits arrived meanwhile). That is
+  /// what lets a test wait for idle exactly, instead of sleeping for a guessed
+  /// duration.
+  #[cfg(test)]
+  pub fn _is_idle(&self) -> bool {
+    self.master_rx.is_empty()
+      && self.jsrt_rx.is_empty()
+      && _background_is_idle(self.js.ops(), &self.editor.buffer_manager)
+  }
+
   /// The single event loop.
   ///
   /// The entry points provide an input stream and the handler for its items.
+  /// The terminal and the mocked input both run here, so the tests exercise
+  /// the loop the editor runs.
   async fn run_inner<S, H>(&mut self, mut io: S, on_input: H) -> IoResult<i32>
   where
-    S: Stream + Unpin,
+    S: EvloopInput,
     H: Fn(&mut Evloop, Option<S::Item>) -> bool,
   {
     // The first frame is not drawn here: `init()` already did
     // `lock!(tree).draw(...)` + `writer.init_complete(...)`; drawing again
     // would flash two frames on startup.
     loop {
+      // Only a mocked input ever holds, see `EvloopInput::idle_deadline`.
+      #[cfg(test)]
+      if let Some(deadline) = io.idle_deadline() {
+        if self
+          ._tick_until_idle(&mut io, &on_input, deadline)
+          .await?
+          .is_break()
+        {
+          break;
+        }
+        continue;
+      }
+
       if self.tick(&mut io, &on_input).await?.is_break() {
         break;
       }
@@ -854,6 +910,54 @@ impl Evloop {
     self.close_trackers().await;
 
     Ok(self.exit_code)
+  }
+
+  /// One iteration of `Evloop::run_inner` while the input holds its remaining
+  /// items: releases them if the loop is idle, and otherwise waits for one
+  /// event with [`Evloop::tick`].
+  ///
+  /// `tick` settles what is ready before it waits, and that can be the last
+  /// thing there was to do: the held input would then never wake the wait. So
+  /// the tick gets an [`IdleBarrier`] for its input instead, which ends the tick
+  /// once nothing is left that could wake it, and the next iteration checks
+  /// again.
+  #[cfg(test)]
+  async fn _tick_until_idle<S, H>(
+    &mut self,
+    io: &mut S,
+    on_input: &H,
+    deadline: Instant,
+  ) -> IoResult<ControlFlow<()>>
+  where
+    S: EvloopInput,
+    H: Fn(&mut Evloop, Option<S::Item>) -> bool,
+  {
+    if self._is_idle() {
+      io.release_idle();
+      return Ok(ControlFlow::Continue(()));
+    }
+
+    let ops = self.js.ops().clone();
+    let buffer_manager = self.editor.buffer_manager.clone();
+    let background_idle = move || _background_is_idle(&ops, &buffer_manager);
+    let mut barrier = IdleBarrier::new(&background_idle);
+    let tick = self.tick(&mut barrier, on_input);
+    let flow = match tokio::time::timeout_at(deadline, tick).await {
+      Ok(flow) => flow?,
+      Err(_) => panic!(
+        "the event loop is not idle after {:?}: {} operation(s) in flight, {} timer(s) armed, {} buffer(s) parsing syntax",
+        WAIT_IDLE_LIMIT,
+        self.js.ops().pending_len(),
+        self.js.ops().timers_len(),
+        _syntax_pending_len(&self.editor.buffer_manager),
+      ),
+    };
+
+    // The barrier ending is not the input ending: check again.
+    if barrier.reached() && !self.cancellation_token.is_cancelled() {
+      return Ok(ControlFlow::Continue(()));
+    }
+    Ok(flow)
   }
 
   /// One iteration of `Evloop::run_inner`: **the** top-level loop body.
@@ -884,8 +988,9 @@ impl Evloop {
   ///
   /// Split out of the `loop` so tests can drive the loop one iteration at a
   /// time instead of racing against a real input stream. Production calls it
-  /// only from `Evloop::run_inner`, so the split changes no behaviour:
-  /// `run_inner` is exactly `loop { if tick(..).is_break() { break } }`.
+  /// only from `Evloop::run_inner`, so the split changes no behaviour: for the
+  /// terminal, `run_inner` is exactly
+  /// `loop { if tick(..).is_break() { break } }`.
   pub async fn tick<S, H>(
     &mut self,
     io: &mut S,
@@ -1020,4 +1125,31 @@ fn event_may_change_state(event: &Event) -> bool {
     event,
     Event::Mouse(_) | Event::FocusGained | Event::FocusLost
   )
+}
+
+/// Whether nothing is left in the background that could make the loop run
+/// again: no javascript operation is in flight, no timer is armed, and no
+/// buffer's syntax is being parsed or has edits waiting to be parsed.
+#[cfg(test)]
+fn _background_is_idle(
+  ops: &OpTable,
+  buffer_manager: &BufferManagerArc,
+) -> bool {
+  ops.pending_len() == 0
+    && ops.timers_len() == 0
+    && _syntax_pending_len(buffer_manager) == 0
+}
+
+/// How many buffers have a syntax parse running or edits waiting for one.
+#[cfg(test)]
+fn _syntax_pending_len(buffer_manager: &BufferManagerArc) -> usize {
+  lock!(buffer_manager)
+    .values()
+    .filter(|buf| {
+      lock!(buf)
+        .syntax()
+        .as_ref()
+        .is_some_and(|syn| syn.is_parsing() || !syn.pending_edits_is_empty())
+    })
+    .count()
 }
