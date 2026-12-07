@@ -490,15 +490,15 @@ fn spawn_returns_the_resource_ids() {
     // object must fall back to the builder defaults (`stdin: null`,
     // `stdout/stderr: piped`).
     let has_rid: bool = ctx
-        .eval(
-          r#"
+      .eval(
+        r#"
           (() => {
             const r = __InternalRsvimGlobalObject.process_spawn_child('ls', {});
             return typeof r.rid === 'number' && typeof r.stdoutRid === 'number';
           })()
           "#,
-        )
-        .unwrap();
+      )
+      .unwrap();
     assert!(has_rid);
   });
 }
