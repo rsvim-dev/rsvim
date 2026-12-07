@@ -829,7 +829,7 @@ async fn test_fs_stat2() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_mock_events(MockEventReader::new(mocked_events))
     .await?;
@@ -1080,7 +1080,7 @@ async fn test_fs_symlink3() -> IoResult<()> {
   let mut event_loop =
     make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
 
-  event_loop.initialize()?;
+  event_loop.init()?;
   event_loop
     .run_mock_events(MockEventReader::new(mocked_events))
     .await?;

@@ -485,13 +485,15 @@ fn spawn_of_a_missing_binary_is_a_javascript_error() {
 fn spawn_returns_the_resource_ids() {
   test_log_init();
   with_state(|ctx, _state| {
-    // `/bin/true` exists on every unix, and an empty options object must fall
-    // back to the builder defaults (`stdin: null`, `stdout/stderr: piped`).
+    // `ls` is resolved through `PATH`, like the other spawn tests in this file
+    // (there is no `/bin/true` on macOS or Windows), and an empty options
+    // object must fall back to the builder defaults (`stdin: null`,
+    // `stdout/stderr: piped`).
     let has_rid: bool = ctx
         .eval(
           r#"
           (() => {
-            const r = __InternalRsvimGlobalObject.process_spawn_child('/bin/true', {});
+            const r = __InternalRsvimGlobalObject.process_spawn_child('ls', {});
             return typeof r.rid === 'number' && typeof r.stdoutRid === 'number';
           })()
           "#,
