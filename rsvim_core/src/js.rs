@@ -257,7 +257,7 @@ impl JsRuntime {
     // The engine walks the import graph itself; these two callbacks are how it
     // asks for a specifier to be resolved and for the source behind it.
     let module_loader = ModuleLoader::new(path_config);
-    quickjs_runtime.set_loader(module_loader.resolver(), module_loader.clone());
+    quickjs_runtime.set_loader(module_loader.clone(), module_loader.clone());
 
     let state = JsState::to_rc(JsState {
       options,

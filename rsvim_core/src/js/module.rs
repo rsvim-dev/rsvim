@@ -17,6 +17,7 @@ pub use fs_loader::FsLoader;
 pub use fs_loader::FsResolver;
 use rquickjs::Coerced;
 use rquickjs::Ctx;
+use rquickjs::Error as JsError;
 use rquickjs::Exception;
 use rquickjs::Module;
 use rquickjs::Result as JsResult;
@@ -51,11 +52,6 @@ impl ModuleLoader {
       fs_resolver: FsResolver::new(path_config),
       config_entry: path_config.config_entry().clone(),
     }
-  }
-
-  /// Returns the resolver chain shared with `import.meta.resolve`.
-  pub fn resolver(&self) -> (CoreResolver, FsResolver) {
-    (CoreResolver, self.fs_resolver.clone())
   }
 
   /// Declares an ES module and initializes its `import.meta`.
@@ -95,7 +91,7 @@ impl ModuleLoader {
     meta.set("main", self.config_entry.as_deref() == Some(path))?;
 
     let importer = name.to_owned();
-    let fs_resolver = self.fs_resolver.clone();
+    let resolver = self.clone();
     set_function_to(
       module.ctx(),
       &meta,
@@ -107,7 +103,8 @@ impl ModuleLoader {
             &TheErr::ArgumentsNotEnough.to_string(),
           ));
         };
-        (CoreResolver, fs_resolver.clone())
+        resolver
+          .clone()
           .resolve(&ctx, &importer, &specifier, None)
           .map_err(|_| {
             Exception::throw_type(
@@ -117,6 +114,25 @@ impl ModuleLoader {
           })
       },
     )
+  }
+}
+
+impl Resolver for ModuleLoader {
+  /// Resolves built-in `rsvim:*` modules first, then falls back to the
+  /// filesystem. Shared by the engine and `import.meta.resolve`.
+  fn resolve<'js>(
+    &mut self,
+    ctx: &Ctx<'js>,
+    base: &str,
+    name: &str,
+    attributes: Option<ImportAttributes<'js>>,
+  ) -> JsResult<String> {
+    match CoreResolver.resolve(ctx, base, name, attributes.clone()) {
+      Err(JsError::Resolving { .. }) => {
+        Resolver::resolve(&mut self.fs_resolver, ctx, base, name, attributes)
+      }
+      result => result,
+    }
   }
 }
 
