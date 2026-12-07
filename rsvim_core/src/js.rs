@@ -227,7 +227,6 @@ impl Rejections {
 
 /// The javascript runtime, its context, and the tables that hang off them.
 pub struct JsRuntime {
-  runtime: Runtime,
   context: Context,
   module_loader: ModuleLoader,
   state: JsStateRc,
@@ -284,7 +283,6 @@ impl JsRuntime {
     })));
 
     let mut runtime = Self {
-      runtime: quickjs_runtime,
       context,
       module_loader,
       state: state.clone(),
@@ -449,21 +447,22 @@ impl JsRuntime {
 
   /// Runs queued jobs until the queue is empty.
   ///
-  /// This is the checkpoint: it uses [`Runtime::execute_pending_job`], which
-  /// hands back a job's exception instead of swallowing it like
-  /// [`Ctx::execute_pending_job`] does.
+  /// This is the checkpoint. [`Ctx::drain_jobs`] stops at the first job that
+  /// throws and returns its exception as a [`rquickjs::JobError`], which
+  /// [`JobError::into_value`] turns back into a JS value for reporting. The
+  /// drain then resumes, so a failing job does not hide the ones queued behind
+  /// it. If the exception can no longer be retrieved, the retrieval error is
+  /// reported instead, so a failing job is never silently dropped.
   fn drain_jobs(&mut self) {
-    loop {
-      match self.runtime.execute_pending_job() {
-        Ok(true) => {}
-        Ok(false) => break,
-        Err(exception) => {
-          if let Some(err) = exception.0.with(|ctx| capture_exception(&ctx)) {
-            report_js_error(&self.editor, err);
-          }
-        }
+    self.context.with(|ctx| {
+      while let Err(job_error) = ctx.drain_jobs() {
+        let err = match job_error.into_value(&ctx) {
+          Ok(value) => JsError::from_js_value(&ctx, value),
+          Err(error) => JsError::from_js_error(error),
+        };
+        report_js_error(&self.editor, err);
       }
-    }
+    });
   }
 
   /// Reports the rejections that are still unhandled, once each.
