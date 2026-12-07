@@ -153,7 +153,7 @@ async fn test_encode1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   const encoder = new TextEncoder();
@@ -181,7 +181,7 @@ async fn test_encode1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -205,7 +205,7 @@ async fn test_encode2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   const encoder = new TextEncoder();
@@ -233,7 +233,7 @@ async fn test_encode2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -255,7 +255,7 @@ async fn test_encode3() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   const encoder = new TextEncoder();
@@ -283,7 +283,7 @@ async fn test_encode3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -305,7 +305,7 @@ async fn test_encode_into_view() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   const encoder = new TextEncoder();
@@ -345,7 +345,7 @@ async fn test_encode_into_view() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -367,7 +367,7 @@ async fn test_encode_into_char_boundary() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   const encoder = new TextEncoder();
@@ -413,7 +413,7 @@ async fn test_encode_into_char_boundary() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -435,7 +435,7 @@ async fn test_encode_lone_surrogate() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   const encoder = new TextEncoder();
@@ -482,7 +482,7 @@ async fn test_encode_lone_surrogate() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -504,7 +504,7 @@ async fn test_decode1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   const s1 = "This is some data";
@@ -542,7 +542,7 @@ async fn test_decode1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -570,7 +570,7 @@ async fn test_decode2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   const s1 = "This is some data";
@@ -608,7 +608,7 @@ async fn test_decode2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -636,7 +636,7 @@ async fn test_decode3() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   const fixture = new Uint8Array([
@@ -659,7 +659,7 @@ async fn test_decode3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -681,7 +681,7 @@ async fn test_decode4() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   const fixture1 = new Uint8Array([
@@ -716,7 +716,7 @@ async fn test_decode4() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -772,7 +772,7 @@ async fn test_decode5() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   const fixture = new Uint8Array([0x89, 0x95, 0x9f, 0xbf]);
@@ -790,7 +790,7 @@ async fn test_decode5() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -812,7 +812,7 @@ async fn test_decode_view() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
 
@@ -851,7 +851,7 @@ async fn test_decode_view() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -873,7 +873,7 @@ async fn test_decoder_encoding_name() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
 
@@ -935,7 +935,7 @@ async fn test_decoder_encoding_name() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -957,7 +957,7 @@ async fn test_decode_failed1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   const decoder = new TextDecoder("FooEncoding");
 "#;
@@ -970,7 +970,7 @@ async fn test_decode_failed1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 

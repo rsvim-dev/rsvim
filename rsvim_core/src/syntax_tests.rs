@@ -119,16 +119,16 @@ mod tests_buffer_editing {
       MockOperation::Operation(state_ops::Operation::CursorInsert(
         state_ops::CursorInsertPayload::Text("Hello".to_compact_string()),
       )),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::CursorInsert(
         state_ops::CursorInsertPayload::Text(", ".to_compact_string()),
       )),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::CursorInsert(
         state_ops::CursorInsertPayload::Text("World".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(500)),
+      MockOperation::WaitIdle,
     ];
 
     let mut event_loop = make_event_loop(
@@ -140,7 +140,7 @@ mod tests_buffer_editing {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -194,7 +194,7 @@ mod tests_buffer_editing {
         state_ops::CursorInsertPayload::Text("Hello".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::GotoInsertMode(
         state_ops::GotoInsertModeVariant::Append,
       )),
@@ -202,7 +202,7 @@ mod tests_buffer_editing {
         state_ops::CursorInsertPayload::Text(", ".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::GotoInsertMode(
         state_ops::GotoInsertModeVariant::Append,
       )),
@@ -210,7 +210,7 @@ mod tests_buffer_editing {
         state_ops::CursorInsertPayload::Text("World".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       // Hello, World
       MockOperation::Operation(state_ops::Operation::CursorMoveTo((7, 0))),
       MockOperation::Operation(state_ops::Operation::GotoInsertMode(
@@ -218,7 +218,7 @@ mod tests_buffer_editing {
       )),
       MockOperation::Operation(state_ops::Operation::CursorDelete(-2)),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(500)),
+      MockOperation::WaitIdle,
     ];
 
     let mut event_loop = make_event_loop(
@@ -230,7 +230,7 @@ mod tests_buffer_editing {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -284,7 +284,7 @@ mod tests_buffer_editing {
         state_ops::CursorInsertPayload::Text("use ".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::GotoInsertMode(
         state_ops::GotoInsertModeVariant::Append,
       )),
@@ -292,7 +292,7 @@ mod tests_buffer_editing {
         state_ops::CursorInsertPayload::Text("std::sy".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::GotoInsertMode(
         state_ops::GotoInsertModeVariant::Append,
       )),
@@ -300,7 +300,7 @@ mod tests_buffer_editing {
         state_ops::CursorInsertPayload::Text("nc::Arc;".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(1000)),
+      MockOperation::WaitIdle,
     ];
 
     let mut event_loop = make_event_loop(
@@ -312,7 +312,7 @@ mod tests_buffer_editing {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -366,7 +366,7 @@ mod tests_buffer_editing {
         state_ops::CursorInsertPayload::Text("use ".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::GotoInsertMode(
         state_ops::GotoInsertModeVariant::Append,
       )),
@@ -374,7 +374,7 @@ mod tests_buffer_editing {
         state_ops::CursorInsertPayload::Text("std::sy".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::GotoInsertMode(
         state_ops::GotoInsertModeVariant::Append,
       )),
@@ -382,36 +382,36 @@ mod tests_buffer_editing {
         state_ops::CursorInsertPayload::Text("nc::Arc;".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::GotoInsertMode(
         state_ops::GotoInsertModeVariant::NewLine,
       )),
       MockOperation::Operation(state_ops::Operation::CursorInsert(
         state_ops::CursorInsertPayload::Text("f".to_compact_string()),
       )),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::CursorInsert(
         state_ops::CursorInsertPayload::Text("n mai".to_compact_string()),
       )),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::CursorInsert(
         state_ops::CursorInsertPayload::Text("n() {".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::GotoInsertMode(
         state_ops::GotoInsertModeVariant::NewLine,
       )),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::CursorInsert(
         state_ops::CursorInsertPayload::Text("  println".to_compact_string()),
       )),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::CursorInsert(
         state_ops::CursorInsertPayload::Text("!(\"".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::GotoInsertMode(
         state_ops::GotoInsertModeVariant::Append,
       )),
@@ -420,28 +420,28 @@ mod tests_buffer_editing {
           "Hello, World".to_compact_string(),
         ),
       )),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::CursorInsert(
         state_ops::CursorInsertPayload::Text("\"".to_compact_string()),
       )),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::CursorInsert(
         state_ops::CursorInsertPayload::Text(");".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::GotoInsertMode(
         state_ops::GotoInsertModeVariant::Append,
       )),
       MockOperation::Operation(state_ops::Operation::CursorInsert(
         state_ops::CursorInsertPayload::Eol,
       )),
-      MockOperation::SleepFor(Duration::from_millis(100)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::CursorInsert(
         state_ops::CursorInsertPayload::Text("}".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(1000)),
+      MockOperation::WaitIdle,
     ];
 
     let mut event_loop = make_event_loop(
@@ -453,7 +453,7 @@ mod tests_buffer_editing {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -534,7 +534,7 @@ mod tests_buffer_editing {
         state_ops::CursorInsertPayload::Text("}".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(1000)),
+      MockOperation::WaitIdle,
     ];
 
     let mut event_loop = make_event_loop(
@@ -546,7 +546,7 @@ mod tests_buffer_editing {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -627,7 +627,7 @@ mod tests_buffer_editing {
         state_ops::CursorInsertPayload::Text("}".to_compact_string()),
       )),
       MockOperation::Operation(state_ops::Operation::GotoNormalMode),
-      MockOperation::SleepFor(Duration::from_millis(1000)),
+      MockOperation::WaitIdle,
     ];
 
     let mut event_loop = make_event_loop(
@@ -639,7 +639,7 @@ mod tests_buffer_editing {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -696,9 +696,9 @@ mod tests_buffer_scrolling {
     let terminal_cols = 30_u16;
     let terminal_rows = 20_u16;
     let mocked_ops = vec![
-      MockOperation::SleepFor(Duration::from_millis(1000)),
+      MockOperation::WaitIdle,
       MockOperation::Operation(state_ops::Operation::CursorMoveTo((0, 11))),
-      MockOperation::SleepFor(Duration::from_millis(1000)),
+      MockOperation::WaitIdle,
     ];
 
     let tmpfile = NamedTempFile::new("rust1.rs").unwrap();
@@ -828,7 +828,7 @@ fn main() {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -884,7 +884,7 @@ mod tests_buffer_viewing {
 
     let terminal_cols = 50_u16;
     let terminal_rows = 40_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(1000))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let tmpfile = NamedTempFile::new("markdown1.md").unwrap();
     tmpfile.touch().unwrap();
@@ -974,7 +974,7 @@ Licensed under [Vim License](https://github.com/rsvim/rsvim/blob/main/LICENSE.tx
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1004,7 +1004,7 @@ Licensed under [Vim License](https://github.com/rsvim/rsvim/blob/main/LICENSE.tx
 
     let terminal_cols = 50_u16;
     let terminal_rows = 40_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(1000))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let tmpfile = NamedTempFile::new("html1.html").unwrap();
     tmpfile.touch().unwrap();
@@ -1069,7 +1069,7 @@ Licensed under [Vim License](https://github.com/rsvim/rsvim/blob/main/LICENSE.tx
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1099,7 +1099,7 @@ Licensed under [Vim License](https://github.com/rsvim/rsvim/blob/main/LICENSE.tx
 
     let terminal_cols = 50_u16;
     let terminal_rows = 40_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(1000))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let tmpfile = NamedTempFile::new("rust1.rs").unwrap();
     tmpfile.touch().unwrap();
@@ -1122,7 +1122,7 @@ fn main() {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1152,7 +1152,7 @@ fn main() {
 
     let terminal_cols = 50_u16;
     let terminal_rows = 40_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(1000))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let tmpfile = NamedTempFile::new("c1.c").unwrap();
     tmpfile.touch().unwrap();
@@ -1176,7 +1176,7 @@ int main() {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 

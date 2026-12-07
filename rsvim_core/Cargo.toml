@@ -92,6 +92,7 @@ bitflags = { workspace = true }
 criterion = { workspace = true, features = ["async_tokio"] }
 fastrand = { workspace = true }
 regex = { workspace = true }
+tokio = { workspace = true, features = ["test-util"] }
 tree-sitter-c = { workspace = true }
 tree-sitter-html = { workspace = true }
 tree-sitter-md = { workspace = true }

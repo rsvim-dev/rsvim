@@ -11,7 +11,7 @@ async fn test_load1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(10000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   // The runtime path is "./rsvim_core", so we need to prepend ".." for it.
   let src: &str = r#"
@@ -37,7 +37,7 @@ async fn test_load1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -64,7 +64,7 @@ async fn test_load_sync1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(10000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   // The runtime path is "./rsvim_core", so we need to prepend ".." for it.
   let src: &str = r#"
@@ -90,7 +90,7 @@ async fn test_load_sync1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -121,7 +121,7 @@ async fn test_list1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(10000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   // The runtime path is "./rsvim_core", so we need to prepend ".." for it.
   let src: &str = r#"
@@ -149,7 +149,7 @@ async fn test_list1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -184,7 +184,7 @@ async fn test_get_metadata1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(10000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   // The runtime path is "./rsvim_core", so we need to prepend ".." for it.
   let src: &str = r#"
@@ -212,7 +212,7 @@ async fn test_get_metadata1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 

@@ -14,7 +14,7 @@ async fn test_open_close1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   tmpfile.touch().unwrap();
   info!("tmpfile:{:?}", tmpfile.path());
@@ -48,7 +48,7 @@ async fn test_open_close1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -69,7 +69,7 @@ async fn test_open_close2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   tmpfile.touch().unwrap();
   info!("tmpfile:{:?}", tmpfile.path());
@@ -96,7 +96,7 @@ async fn test_open_close2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -117,7 +117,7 @@ async fn test_open_close3() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
 
@@ -145,7 +145,7 @@ async fn test_open_close3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -167,7 +167,7 @@ async fn test_open_close4() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
 
@@ -195,7 +195,7 @@ async fn test_open_close4() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -217,7 +217,7 @@ async fn test_open_close_failed1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
 
@@ -243,7 +243,7 @@ try {{
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -270,7 +270,7 @@ async fn test_open_close_failed2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
 
@@ -296,7 +296,7 @@ try {{
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -323,7 +323,7 @@ async fn test_read_write1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
@@ -354,7 +354,7 @@ async fn test_read_write1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -379,7 +379,7 @@ async fn test_read_write2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
@@ -409,7 +409,7 @@ async fn test_read_write2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -434,7 +434,7 @@ async fn test_read_write3() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
 
@@ -462,7 +462,7 @@ async fn test_read_write3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -491,7 +491,7 @@ async fn test_read_write4() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
 
@@ -519,7 +519,7 @@ async fn test_read_write4() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -548,7 +548,7 @@ async fn test_read_file1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
@@ -574,7 +574,7 @@ async fn test_read_file1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -601,7 +601,7 @@ async fn test_read_file2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
@@ -627,7 +627,7 @@ async fn test_read_file2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -654,7 +654,7 @@ async fn test_read_text_file1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
@@ -679,7 +679,7 @@ async fn test_read_text_file1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -702,7 +702,7 @@ async fn test_read_text_file2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
@@ -727,7 +727,7 @@ async fn test_read_text_file2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -750,7 +750,7 @@ async fn test_fs_stat1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
@@ -777,7 +777,7 @@ async fn test_fs_stat1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -803,7 +803,7 @@ async fn test_fs_stat2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
@@ -831,7 +831,7 @@ async fn test_fs_stat2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -860,7 +860,7 @@ async fn test_fs_stat3() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
@@ -888,7 +888,7 @@ async fn test_fs_stat3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -917,7 +917,7 @@ async fn test_fs_symlink1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmp = assert_fs::TempDir::new().unwrap();
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
@@ -956,7 +956,7 @@ async fn test_fs_symlink1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -984,7 +984,7 @@ async fn test_fs_symlink2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmp = assert_fs::TempDir::new().unwrap();
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
@@ -1023,7 +1023,7 @@ async fn test_fs_symlink2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1051,7 +1051,7 @@ async fn test_fs_symlink3() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmp = assert_fs::TempDir::new().unwrap();
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
@@ -1082,7 +1082,7 @@ async fn test_fs_symlink3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1109,7 +1109,7 @@ async fn test_fs_link1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmp = assert_fs::TempDir::new().unwrap();
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
@@ -1148,7 +1148,7 @@ async fn test_fs_link1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1175,7 +1175,7 @@ async fn test_fs_mkdir1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmp = assert_fs::TempDir::new().unwrap();
   let target1 = tmp.child("hello");
   let target2 = tmp.child("world");
@@ -1201,7 +1201,7 @@ async fn test_fs_mkdir1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1222,7 +1222,7 @@ async fn test_fs_mkdir2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let tmp = assert_fs::TempDir::new().unwrap();
   let target1 = tmp.child("hello").child("world");
   let target2 = tmp.child("good").child("bye");
@@ -1248,7 +1248,7 @@ async fn test_fs_mkdir2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1341,7 +1341,7 @@ async fn test_read_dir1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(100))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src = format!(
     r###"
@@ -1362,7 +1362,7 @@ async fn test_read_dir1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1398,7 +1398,7 @@ async fn test_read_dir2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(1000))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src = format!(
     r###"
@@ -1419,7 +1419,7 @@ async fn test_read_dir2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 

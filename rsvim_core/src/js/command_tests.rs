@@ -23,7 +23,7 @@ async fn test_js_echo1() -> IoResult<()> {
       ),
     )),
     MockOperation::Operation(Operation::ConfirmExCommandAndGotoNormalMode),
-    MockOperation::SleepFor(Duration::from_millis(50)),
+    MockOperation::WaitIdle,
   ];
 
   // Prepare $RSVIM_CONFIG/rsvim.js
@@ -34,7 +34,7 @@ async fn test_js_echo1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_operations(MockOperationReader::new(mocked_ops))
+    ._run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -61,7 +61,7 @@ async fn test_js_throw1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
   throw new Error(1);
@@ -75,7 +75,7 @@ async fn test_js_throw1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -101,7 +101,7 @@ async fn test_js_invalid1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
   asdf
@@ -115,7 +115,7 @@ async fn test_js_invalid1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -147,7 +147,7 @@ async fn test_buf_write1() -> IoResult<()> {
       CursorInsertPayload::Text("w".to_compact_string()),
     )),
     MockOperation::Operation(Operation::ConfirmExCommandAndGotoNormalMode),
-    MockOperation::SleepFor(Duration::from_millis(50)),
+    MockOperation::WaitIdle,
   ];
 
   let src: &str = r#"
@@ -177,7 +177,7 @@ cmd.create("write", write, {}, {alias: "w"});
 
   event_loop.init()?;
   event_loop
-    .run_mock_operations(MockOperationReader::new(mocked_ops))
+    ._run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -210,7 +210,7 @@ async fn test_buf_write2() -> IoResult<()> {
       CursorInsertPayload::Text("w".to_compact_string()),
     )),
     MockOperation::Operation(Operation::ConfirmExCommandAndGotoNormalMode),
-    MockOperation::SleepFor(Duration::from_millis(50)),
+    MockOperation::WaitIdle,
   ];
 
   let src: &str = r#"
@@ -240,7 +240,7 @@ cmd.create("write", write, {}, {alias: "w"});
 
   event_loop.init()?;
   event_loop
-    .run_mock_operations(MockOperationReader::new(mocked_ops))
+    ._run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -273,7 +273,7 @@ async fn test_buf_write_failed1() -> IoResult<()> {
       CursorInsertPayload::Text("w".to_compact_string()),
     )),
     MockOperation::Operation(Operation::ConfirmExCommandAndGotoNormalMode),
-    MockOperation::SleepFor(Duration::from_millis(50)),
+    MockOperation::WaitIdle,
   ];
 
   let src: &str = r#"
@@ -299,7 +299,7 @@ cmd.create("write", write, {}, {alias: "w"});
 
   event_loop.init()?;
   event_loop
-    .run_mock_operations(MockOperationReader::new(mocked_ops))
+    ._run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 
@@ -332,7 +332,7 @@ async fn test_async_command() -> IoResult<()> {
       CursorInsertPayload::Text("msg".to_compact_string()),
     )),
     MockOperation::Operation(Operation::ConfirmExCommandAndGotoNormalMode),
-    MockOperation::SleepFor(Duration::from_millis(50)),
+    MockOperation::WaitIdle,
   ];
 
   let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
@@ -369,7 +369,7 @@ cmd.create("msg", msg);
 
   event_loop.init()?;
   event_loop
-    .run_mock_operations(MockOperationReader::new(mocked_ops))
+    ._run_mock_operations(MockOperationReader::new(mocked_ops))
     .await?;
   event_loop.shutdown()?;
 

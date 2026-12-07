@@ -12,7 +12,7 @@ async fn test_timeout1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import opt from "rsvim:opt";
   // Set timeout to update global options.
@@ -38,7 +38,7 @@ async fn test_timeout1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -61,7 +61,7 @@ async fn test_timeout2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(20))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import opt from "rsvim:opt";
   // Set timeout to update global options.
@@ -90,7 +90,7 @@ async fn test_timeout2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -113,7 +113,7 @@ async fn test_timeout3() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   import opt from "rsvim:opt";
@@ -143,7 +143,7 @@ async fn test_timeout3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -183,7 +183,7 @@ async fn test_timeout4() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(20))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   import opt from "rsvim:opt";
@@ -216,7 +216,7 @@ async fn test_timeout4() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -242,7 +242,7 @@ async fn test_timeout5() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import opt from "rsvim:opt";
   // Set timeout to update global options.
@@ -268,7 +268,7 @@ async fn test_timeout5() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -291,7 +291,7 @@ async fn test_interval1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   var a = 1;
@@ -313,7 +313,7 @@ async fn test_interval1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -340,7 +340,7 @@ async fn test_interval2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   var n = 0;
@@ -363,7 +363,7 @@ async fn test_interval2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -397,7 +397,7 @@ async fn test_interval3() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   var n = 0;
@@ -420,7 +420,7 @@ async fn test_interval3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -454,7 +454,7 @@ async fn test_timeout6() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   // A fractional delay is truncated into an integer before it reaches the
@@ -469,9 +469,16 @@ async fn test_timeout6() -> IoResult<()> {
   }, NaN);
 
   // An out-of-range delay is clamped into `[1, 2^31 - 1]`.
-  setTimeout(() => {
+  const huge = setTimeout(() => {
     cmd.echo("huge");
   }, 1e10);
+
+  // Timers fire in deadline order, so if the clamp were wrong (e.g. wrapped
+  // into a tiny delay) the huge timer would fire before this one clears it.
+  // Clearing it also lets the event loop go idle.
+  setTimeout(() => {
+    clearTimeout(huge);
+  }, 10);
 "#;
 
   // Prepare $RSVIM_CONFIG/rsvim.js
@@ -482,14 +489,14 @@ async fn test_timeout6() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
   {
     let mut contents = lock!(event_loop.editor.cmdline_text);
-    // The `1e10` delay is clamped to `2^31 - 1` millis, which is far beyond the
-    // mocked sleep, so only the first two timers fire.
+    // The `1e10` delay is clamped to `2^31 - 1` millis, so it is cleared before
+    // it fires, and only the first two timers fire.
     assert_eq!(2, contents.message_history().len());
     let actual1 = contents.message_history_mut().pop();
     assert!(actual1.is_some());
@@ -531,7 +538,7 @@ async fn timer_fires_once_after_the_delay() {
   assert!(done, "the timer must fire");
 
   // A one-shot timer must not come back.
-  js.run_for(Duration::from_millis(30)).await;
+  js.run_until_idle().await;
   let fired: i32 = js.enter(|ctx| ctx.eval("globalThis.fired").unwrap());
   assert_eq!(fired, 1, "a one-shot timer must not fire twice");
   assert_eq!(
@@ -566,7 +573,7 @@ async fn cleared_timer_never_fires() {
     "clearing removes the entry"
   );
 
-  js.run_for(Duration::from_millis(30)).await;
+  js.run_until_idle().await;
   let fired: i32 = js.enter(|ctx| ctx.eval("globalThis.fired").unwrap());
   assert_eq!(fired, 0, "a cleared timer must not run its callback");
 }

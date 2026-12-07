@@ -15,7 +15,7 @@ async fn test_echo1_should_panic_with_missing_param() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
     import cmd from "rsvim:cmd";
@@ -36,7 +36,7 @@ async fn test_echo1_should_panic_with_missing_param() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -61,7 +61,7 @@ async fn test_echo2_should_panic_with_null_param() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
     import cmd from "rsvim:cmd";
@@ -82,7 +82,7 @@ async fn test_echo2_should_panic_with_null_param() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -104,7 +104,7 @@ async fn test_echo3() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
     import cmd from "rsvim:cmd";
@@ -128,7 +128,7 @@ async fn test_echo3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -155,7 +155,7 @@ async fn test_echo4() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(30))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
   import cmd from "rsvim:cmd";
@@ -182,7 +182,7 @@ async fn test_echo4() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -204,7 +204,7 @@ async fn test_create1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import buf from "rsvim:buf";
@@ -231,7 +231,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -270,7 +270,7 @@ async fn test_recreate1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -290,7 +290,7 @@ setTimeout(() => {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -342,7 +342,7 @@ async fn test_recreate2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -362,7 +362,7 @@ setTimeout(() => {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -407,7 +407,7 @@ async fn test_recreate_failed1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -431,7 +431,7 @@ setTimeout(() => {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -477,7 +477,7 @@ async fn test_recreate_failed2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -501,7 +501,7 @@ setTimeout(() => {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -547,7 +547,7 @@ async fn test_list1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -565,7 +565,7 @@ cmd.list().forEach((name) => {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -610,7 +610,7 @@ async fn test_get1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -627,7 +627,7 @@ cmd.echo(`name:${def.name}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -672,7 +672,7 @@ async fn test_get_failed1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -689,7 +689,7 @@ cmd.echo(`name:${def}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -734,7 +734,7 @@ async fn test_remove1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -751,7 +751,7 @@ cmd.echo(prev.name);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -783,7 +783,7 @@ async fn test_remove2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -800,7 +800,7 @@ cmd.echo(`${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -841,7 +841,7 @@ async fn test_create_failed1() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -857,7 +857,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -888,7 +888,7 @@ async fn test_create_failed2() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -904,7 +904,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -935,7 +935,7 @@ async fn test_create_failed3() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -951,7 +951,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -982,7 +982,7 @@ async fn test_create_failed4() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -998,7 +998,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1031,7 +1031,7 @@ async fn test_create_failed5() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -1047,7 +1047,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1081,7 +1081,7 @@ async fn test_create_failed6() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -1097,7 +1097,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1130,7 +1130,7 @@ async fn test_create_failed7() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -1146,7 +1146,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1179,7 +1179,7 @@ async fn test_create_failed8() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -1195,7 +1195,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1228,7 +1228,7 @@ async fn test_create_failed9() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -1244,7 +1244,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -1278,7 +1278,7 @@ async fn test_create_failed10() -> IoResult<()> {
 
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
 
   let src: &str = r#"
 import cmd from "rsvim:cmd";
@@ -1294,7 +1294,7 @@ cmd.echo(`Previous command:${prev}`);
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 

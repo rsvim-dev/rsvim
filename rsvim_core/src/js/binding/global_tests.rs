@@ -110,7 +110,7 @@ async fn test_queue_microtask1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   queueMicrotask(() => {
@@ -126,7 +126,7 @@ async fn test_queue_microtask1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -152,7 +152,7 @@ async fn test_queue_microtask2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   import cmd from "rsvim:cmd";
   setTimeout(() => {
@@ -170,7 +170,7 @@ async fn test_queue_microtask2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -196,7 +196,7 @@ async fn test_queue_microtask_failed3() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   queueMicrotask(() => {
     throw Error(3);
@@ -211,7 +211,7 @@ async fn test_queue_microtask_failed3() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -237,7 +237,7 @@ async fn test_queue_microtask_failed4() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   setTimeout(() => {
     queueMicrotask(() => {
@@ -254,7 +254,7 @@ async fn test_queue_microtask_failed4() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -280,7 +280,7 @@ async fn test_report_error1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   reportError();
 "#;
@@ -293,7 +293,7 @@ async fn test_report_error1() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 
@@ -319,7 +319,7 @@ async fn test_report_error2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
 
-  let mocked_events = vec![MockEvent::SleepFor(Duration::from_millis(50))];
+  let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
   setTimeout(() => {
     reportError();
@@ -334,7 +334,7 @@ async fn test_report_error2() -> IoResult<()> {
 
   event_loop.init()?;
   event_loop
-    .run_mock_events(MockEventReader::new(mocked_events))
+    ._run_mock_events(MockEventReader::new(mocked_events))
     .await?;
   event_loop.shutdown()?;
 

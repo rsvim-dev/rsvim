@@ -151,9 +151,29 @@ impl TestJs {
     }
   }
 
-  /// Runs the loop for `duration`.
-  pub async fn run_for(&mut self, duration: Duration) {
-    self.run_until(duration, |_| false).await;
+  /// Whether javascript has nothing left to do: no completion is queued, no
+  /// operation is in flight and no timer is armed. When it is not idle, a
+  /// completion or a due timer is bound to wake [`TestJs::run_until`].
+  pub fn is_idle(&self) -> bool {
+    self.jsrt_rx.is_empty()
+      && self.runtime.ops().pending_len() == 0
+      && self.runtime.ops().timers_len() == 0
+  }
+
+  /// Runs the loop until javascript is idle, see [`TestJs::is_idle`].
+  ///
+  /// Use it instead of running the loop for a guessed duration: it returns as
+  /// soon as nothing can make javascript run again.
+  pub async fn run_until_idle(&mut self) {
+    let idle = self
+      .run_until(Duration::from_secs(5), |js| js.is_idle())
+      .await;
+    assert!(
+      idle,
+      "javascript is not idle: {} operation(s) in flight, {} timer(s) armed",
+      self.runtime.ops().pending_len(),
+      self.runtime.ops().timers_len(),
+    );
   }
 }
 

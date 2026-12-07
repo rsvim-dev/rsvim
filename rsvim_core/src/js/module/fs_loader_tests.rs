@@ -1225,7 +1225,7 @@ mod test_static_import {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(100))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new("rsvim.js");
     let src1: &str = r#"
@@ -1257,7 +1257,7 @@ mod test_static_import {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1278,7 +1278,7 @@ mod test_static_import {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(100))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new("rsvim.js");
     let src1: &str = r#"
@@ -1305,7 +1305,7 @@ mod test_static_import {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1326,7 +1326,7 @@ mod test_static_import {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(100))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new("rsvim.js");
     let src1: &str = r#"
@@ -1387,7 +1387,7 @@ mod test_static_import {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1408,7 +1408,7 @@ mod test_static_import {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(500))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new("rsvim.js");
     let src1: &str = r#"
@@ -1473,7 +1473,7 @@ export function echoD(value) {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1497,7 +1497,7 @@ export function echoD(value) {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(100))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new("rsvim.js");
     let src1: &str = r#"
@@ -1558,7 +1558,7 @@ export function echoD(value) {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1579,7 +1579,7 @@ export function echoD(value) {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(100))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new("rsvim.js");
     let src1: &str = r#"
@@ -1627,7 +1627,7 @@ export function echoD(value) {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1653,7 +1653,7 @@ export function echoD(value) {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(100))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new("rsvim.js");
     let src1: &str = r#"
@@ -1701,7 +1701,7 @@ export function echoD(value) {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1727,7 +1727,7 @@ export function echoD(value) {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(100))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new(".rsvim/rsvim.js");
     let src1: &str = r#"
@@ -1760,7 +1760,7 @@ export function echoD(value) {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1781,7 +1781,7 @@ export function echoD(value) {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(100))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new(".rsvim.js");
     let src1: &str = r#"
@@ -1809,7 +1809,7 @@ export function echoD(value) {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1830,7 +1830,7 @@ export function echoD(value) {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(300))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new(".rsvim/rsvim.js");
     let src1: &str = r#"
@@ -1875,7 +1875,7 @@ export function echoD(value) {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -1902,7 +1902,7 @@ export function echoD(value) {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(300))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new(".rsvim/rsvim.js");
     let src1: &str = r#"
@@ -1974,7 +1974,7 @@ export function echoD(value) {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -2003,7 +2003,7 @@ export function echoD(value) {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(500))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new(".rsvim.js");
     let src1: &str = r#"
@@ -2033,7 +2033,7 @@ export function echoA(value) {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -2060,7 +2060,7 @@ export function echoA(value) {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(300))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new(".rsvim/rsvim.js");
     let src1: &str = r#"
@@ -2130,7 +2130,7 @@ export function echoA(value) {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -2159,7 +2159,7 @@ export function echoA(value) {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(300))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new(".rsvim/rsvim.js");
     let src1: &str = r#"
@@ -2204,7 +2204,7 @@ export function echoA(value) {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -2233,7 +2233,7 @@ export function echoA(value) {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(100))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new(".rsvim.js");
     let src1: &str = r#"
@@ -2294,7 +2294,7 @@ export function echoA(value) {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -2326,7 +2326,7 @@ mod test_import_meta {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(500))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new("rsvim.js");
     let src1: &str = r#"
@@ -2389,7 +2389,7 @@ export function echoMain(value) {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -2503,7 +2503,7 @@ export function echoMain(value) {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(500))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new("rsvim.js");
     let src1: &str = r#"
@@ -2545,7 +2545,7 @@ setTimeout(() => {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
@@ -2588,7 +2588,7 @@ mod test_require {
 
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::SleepFor(Duration::from_millis(100))];
+    let mocked_ops = vec![MockOperation::WaitIdle];
 
     let p1 = Path::new("rsvim.js");
     let src1: &str = r#"
@@ -2614,7 +2614,7 @@ mod test_require {
 
     event_loop.init()?;
     event_loop
-      .run_mock_operations(MockOperationReader::new(mocked_ops))
+      ._run_mock_operations(MockOperationReader::new(mocked_ops))
       .await?;
     event_loop.shutdown()?;
 
