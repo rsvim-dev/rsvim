@@ -541,6 +541,81 @@ async fn test_read_write4() -> IoResult<()> {
   Ok(())
 }
 
+/// A closed `fs.File` throws on every read and write instead of crashing the
+/// editor.
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn test_read_write_after_close() -> IoResult<()> {
+  test_log_init();
+
+  let terminal_cols = 10_u16;
+  let terminal_rows = 10_u16;
+  let mocked_events = vec![MockEvent::WaitIdle];
+  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  tmpfile.write_str("Hello, World!").unwrap();
+
+  let src = format!(
+    r#"
+  import cmd from "rsvim:cmd";
+  import fs from "rsvim:fs";
+  const f = fs.openSync({:?}, {{read:true,write:true}});
+  f.close();
+  const buf = new Uint8Array(4);
+  const attempts = [
+    ["readSync", async () => f.readSync(buf)],
+    ["read", () => f.read(buf)],
+    ["writeSync", async () => f.writeSync(buf)],
+    ["write", () => f.write(buf)],
+    ["close", async () => f.close()],
+  ];
+  for (const [name, attempt] of attempts) {{
+    try {{
+      await attempt();
+      cmd.echo(`${{name}}:no error`);
+    }} catch (e) {{
+      cmd.echo(`${{name}}:${{e.message}}`);
+    }}
+  }}
+    "#,
+    tmpfile.path()
+  );
+  info!("src:{:?}", src);
+
+  // Prepare $RSVIM_CONFIG/rsvim.js
+  let _tp = make_configs(vec![(Path::new("rsvim.js"), &src)]);
+
+  let mut event_loop =
+    make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
+
+  event_loop.init()?;
+  event_loop
+    ._run_mock_events(MockEventReader::new(mocked_events))
+    .await?;
+  event_loop.shutdown()?;
+
+  // After running
+  {
+    let mut contents = lock!(event_loop.editor.cmdline_text);
+    let mut actual = vec![];
+    while let Some(message) = contents.message_history_mut().pop() {
+      actual.push(message);
+    }
+    assert_eq!(
+      actual,
+      vec![
+        "readSync:fs.File.readSync: handle is already closed!",
+        "read:fs.File.read: handle is already closed!",
+        "writeSync:fs.File.writeSync: handle is already closed!",
+        "write:fs.File.write: handle is already closed!",
+        "close:fs.File.close: handle is already closed!",
+      ]
+    );
+  }
+  assert_eq!(std::fs::read_to_string(tmpfile.path())?, "Hello, World!");
+
+  Ok(())
+}
+
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
 async fn test_read_file1() -> IoResult<()> {
@@ -1452,10 +1527,10 @@ fn open_write_read_close_roundtrip() {
   let path = file.path().to_string_lossy().to_string();
   with_state(|ctx, _state| {
     let src = format!(
-        "const rid = __InternalRsvimGlobalObject.fs_open_sync({path:?}, {{create:true,read:true,write:true,truncate:true}});
+        "const file = __InternalRsvimGlobalObject.fs_open_sync({path:?}, {{create:true,read:true,write:true,truncate:true}});
         const buf = new Uint8Array([72, 101, 108, 108, 111]).buffer;
-        const n = __InternalRsvimGlobalObject.fs_write_sync(rid, buf);
-        __InternalRsvimGlobalObject.fs_close(rid);
+        const n = __InternalRsvimGlobalObject.fs_write_sync(file, buf);
+        __InternalRsvimGlobalObject.fs_close(file);
         n;"
       );
     let n: i32 = ctx.eval(src).unwrap();
@@ -1473,10 +1548,10 @@ fn read_sync_fills_the_caller_buffer() {
   let path = file.path().to_string_lossy().to_string();
   with_state(|ctx, _state| {
     let src = format!(
-        "const rid = __InternalRsvimGlobalObject.fs_open_sync({path:?}, {{read:true}});
+        "const file = __InternalRsvimGlobalObject.fs_open_sync({path:?}, {{read:true}});
         const buf = new ArrayBuffer(6);
-        const n = __InternalRsvimGlobalObject.fs_read_sync(rid, buf);
-        __InternalRsvimGlobalObject.fs_close(rid);
+        const n = __InternalRsvimGlobalObject.fs_read_sync(file, buf);
+        __InternalRsvimGlobalObject.fs_close(file);
         const view = new Uint8Array(buf);
         globalThis.__n = n;
         globalThis.__text = Array.from(view).map(c => String.fromCharCode(c)).join('');"
@@ -1544,5 +1619,71 @@ fn missing_file_is_a_javascript_error() {
       "__InternalRsvimGlobalObject.fs_stat_sync('/nonexistent/rsvim/fs')",
     );
     assert!(result.is_err());
+  });
+}
+
+/// The binding itself, not only `fs.min.js`, rejects a closed file.
+#[test]
+#[cfg_attr(miri, ignore)]
+fn closed_file_is_a_javascript_error() {
+  test_log_init();
+  let file = assert_fs::NamedTempFile::new("rqjs-fs-closed.txt").unwrap();
+  std::fs::write(file.path(), "abcdef").unwrap();
+  let path = file.path().to_string_lossy().to_string();
+  with_state(|ctx, _state| {
+    let src = format!(
+      "const file = __InternalRsvimGlobalObject.fs_open_sync({path:?}, {{read:true,write:true}});
+        __InternalRsvimGlobalObject.fs_close(file);
+        const errors = [];
+        const attempt = (f) => {{
+          try {{ f(); errors.push('no error'); }} catch (e) {{ errors.push(e.message); }}
+        }};
+        attempt(() => __InternalRsvimGlobalObject.fs_read_sync(file, new ArrayBuffer(4)));
+        attempt(() => __InternalRsvimGlobalObject.fs_write_sync(file, new ArrayBuffer(4)));
+        attempt(() => __InternalRsvimGlobalObject.fs_read(file, new ArrayBuffer(4)));
+        attempt(() => __InternalRsvimGlobalObject.fs_write(file, new ArrayBuffer(4)));
+        attempt(() => __InternalRsvimGlobalObject.fs_close(file));
+        errors;"
+    );
+    let errors: Vec<String> = ctx.eval(src).unwrap();
+    assert_eq!(
+      errors,
+      vec![
+        "fs.readSync: file is already closed",
+        "fs.writeSync: file is already closed",
+        "fs.read: file is already closed",
+        "fs.write: file is already closed",
+        "fs.close: file is already closed",
+      ]
+    );
+  });
+  assert_eq!(std::fs::read_to_string(file.path()).unwrap(), "abcdef");
+}
+
+/// Anything but a file handle -- a stale resource id, a plain object, the
+/// `null` a closed `fs.File` used to pass -- is a javascript error, not a
+/// panic.
+#[test]
+#[cfg_attr(miri, ignore)]
+fn non_file_argument_is_a_javascript_error() {
+  test_log_init();
+  with_state(|ctx, _state| {
+    let src = "const errors = [];
+        const attempt = (f) => {
+          try { f(); errors.push('no error'); } catch (e) { errors.push(String(e.message)); }
+        };
+        for (const file of [1, {}, null, undefined]) {
+          attempt(() => __InternalRsvimGlobalObject.fs_read_sync(file, new ArrayBuffer(4)));
+          attempt(() => __InternalRsvimGlobalObject.fs_write_sync(file, new ArrayBuffer(4)));
+          attempt(() => __InternalRsvimGlobalObject.fs_read(file, new ArrayBuffer(4)));
+          attempt(() => __InternalRsvimGlobalObject.fs_write(file, new ArrayBuffer(4)));
+          attempt(() => __InternalRsvimGlobalObject.fs_close(file));
+        }
+        errors;";
+    let errors: Vec<String> = ctx.eval(src).unwrap();
+    assert_eq!(errors.len(), 20);
+    for error in errors {
+      assert!(error.contains("FileHandle"), "{error:?}");
+    }
   });
 }

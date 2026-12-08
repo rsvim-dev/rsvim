@@ -8,7 +8,9 @@
 //!
 //! Each binding hands its work to [`spawn_op`]: the future runs as a plain tokio
 //! task and cannot capture a javascript value, and a `reply` closure builds the
-//! javascript result on the main thread once it is done.
+//! javascript result on the main thread once it is done. That is why `fs.read`
+//! and `fs.write` take the file out of its [`FileHandle`] (an `Arc`) before they
+//! spawn, and why `fs.open` wraps the opened file into one only in its `reply`.
 //!
 //! # Which operations the editor waits for on exit
 //!
@@ -22,8 +24,10 @@
 //! (`read`, `readDir`, `readFile`, `stat`, ...) is [`OpKind::Detached`]: nobody
 //! would see its result once the loop is gone, so exit does not wait.
 
+use crate::js::binding::fs::FileHandle;
 use crate::js::binding::fs::dir_entry_to_object;
 use crate::js::binding::fs::internal::FsDirEntry;
+use crate::js::binding::fs::internal::FsFile;
 use crate::js::binding::fs::internal::FsMetadata;
 use crate::js::binding::fs::internal::fs_link_a;
 use crate::js::binding::fs::internal::fs_lstat_a;
@@ -39,6 +43,7 @@ use crate::js::binding::fs::internal::fs_symlink_a;
 use crate::js::binding::fs::internal::fs_write_s;
 use crate::js::binding::fs::metadata_to_object;
 use crate::js::binding::fs::mkdir_options;
+use crate::js::binding::fs::open_file;
 use crate::js::binding::fs::open_options;
 use crate::js::binding::fs::resource_table;
 use crate::js::binding::fs::symlink_options;
@@ -53,6 +58,7 @@ use crate::js::ops::spawn_simple_op;
 use crate::js::resource::ResourceId;
 use crate::prelude::*;
 use rquickjs::ArrayBuffer;
+use rquickjs::Class;
 use rquickjs::Ctx;
 use rquickjs::Exception;
 use rquickjs::FromJs;
@@ -62,25 +68,29 @@ use rquickjs::Promise;
 use rquickjs::Result as JsResult;
 use rquickjs::Value;
 
-/// `fs.open(path, options)` -> `Promise<number>`.
+/// `fs.open(path, options)` -> `Promise<FileHandle>`.
 ///
-/// Resolves to the resource id `fs.min.js` wraps in its `File` class.
+/// Resolves to the [`FileHandle`] `fs.min.js` wraps in its `File` class.
 pub fn open<'js>(
   ctx: Ctx<'js>,
   path: String,
   options: Option<Object<'js>>,
 ) -> JsResult<Promise<'js>> {
-  let table = resource_table(&ctx)?;
   let opts = open_options(&ctx, options)?;
   trace!("fs.open:{:?}", path);
-  spawn_simple_op(&ctx, "fs.open", OpKind::Blocked, async move {
-    fs_open_a(table, Path::new(&path), opts)
-      .await
-      .map(i32::from)
-  })
+  spawn_op(
+    &ctx,
+    "fs.open",
+    OpKind::Blocked,
+    None,
+    async move { fs_open_a(Path::new(&path), opts).await },
+    |ctx, _aux, file: FsFile| {
+      Ok(FileHandle::instance(ctx.clone(), file)?.into_value())
+    },
+  )
 }
 
-/// `fs.read(rid, buffer)` -> `Promise<number>`.
+/// `fs.read(handle, buffer)` -> `Promise<number>`.
 ///
 /// Reads at most `buffer.byteLength` bytes into the caller's array buffer and
 /// resolves to the count.
@@ -90,19 +100,18 @@ pub fn open<'js>(
 /// buffer that was resized while the read was in flight cannot be overrun.
 pub fn read<'js>(
   ctx: Ctx<'js>,
-  rid: i32,
+  handle: Class<'js, FileHandle>,
   buffer: ArrayBuffer<'js>,
 ) -> JsResult<Promise<'js>> {
-  let table = resource_table(&ctx)?;
-  let rid = ResourceId::from(rid);
+  let file = open_file(&ctx, "fs.read", &handle)?;
   let size = buffer.len();
-  trace!("fs.read rid:{:?}, size:{}", rid, size);
+  trace!("fs.read file:{:?}, size:{}", file.path(), size);
   spawn_op(
     &ctx,
     "fs.read",
     OpKind::Detached,
     Some(buffer.into_value()),
-    blocking("fs.read", move || fs_read_s(table, rid, size)),
+    blocking("fs.read", move || fs_read_s(&file, size)),
     |ctx, aux, data: Vec<u8>| {
       let buffer = aux.ok_or_else(|| {
         Exception::throw_message(ctx, "fs.read: buffer is gone")
@@ -116,22 +125,21 @@ pub fn read<'js>(
   )
 }
 
-/// `fs.write(rid, buffer)` -> `Promise<number>`.
+/// `fs.write(handle, buffer)` -> `Promise<number>`.
 pub fn write<'js>(
   ctx: Ctx<'js>,
-  rid: i32,
+  handle: Class<'js, FileHandle>,
   buffer: ArrayBuffer<'js>,
 ) -> JsResult<Promise<'js>> {
-  let table = resource_table(&ctx)?;
-  let rid = ResourceId::from(rid);
+  let file = open_file(&ctx, "fs.write", &handle)?;
   let data = array_buffer_to_vec(&ctx, buffer.into_value())?;
-  trace!("fs.write rid:{:?}, len:{}", rid, data.len());
+  trace!("fs.write file:{:?}, len:{}", file.path(), data.len());
   spawn_simple_op(
     &ctx,
     "fs.write",
     OpKind::Blocked,
     blocking("fs.write", move || {
-      fs_write_s(table, rid, data).map(|n| n as i32)
+      fs_write_s(&file, &data).map(|n| n as i32)
     }),
   )
 }

@@ -15,15 +15,15 @@ async fn open_write_read_close_roundtrip() {
     ))
     .await
     .unwrap();
-  let rid: i32 = js.eval("globalThis.__value");
+  js.run("globalThis.file = globalThis.__value;");
 
-  js.settle(&format!(
-      "__InternalRsvimGlobalObject.fs_write({rid}, new Uint8Array([72, 101, 108, 108, 111]).buffer)"
-    ))
+  js.settle(
+    "__InternalRsvimGlobalObject.fs_write(file, new Uint8Array([72, 101, 108, 108, 111]).buffer)",
+  )
     .await
     .unwrap();
   let written: i32 = js.eval("globalThis.__value");
-  js.run(&format!("__InternalRsvimGlobalObject.fs_close({rid})"));
+  js.run("__InternalRsvimGlobalObject.fs_close(file)");
 
   assert_eq!(written, 5);
   assert_eq!(std::fs::read_to_string(file.path()).unwrap(), "Hello");
@@ -43,17 +43,15 @@ async fn read_fills_the_caller_buffer() {
   ))
   .await
   .unwrap();
-  let rid: i32 = js.eval("globalThis.__value");
+  js.run("globalThis.file = globalThis.__value;");
 
   js.run("globalThis.buf = new Uint8Array(4);");
-  js.settle(&format!(
-    "__InternalRsvimGlobalObject.fs_read({rid}, buf.buffer)"
-  ))
-  .await
-  .unwrap();
+  js.settle("__InternalRsvimGlobalObject.fs_read(file, buf.buffer)")
+    .await
+    .unwrap();
   let n: i32 = js.eval("globalThis.__value");
   let text: String = js.eval("String.fromCharCode(...buf)");
-  js.run(&format!("__InternalRsvimGlobalObject.fs_close({rid})"));
+  js.run("__InternalRsvimGlobalObject.fs_close(file)");
 
   assert_eq!(n, 4);
   assert_eq!(text, "abcd");
@@ -76,18 +74,18 @@ async fn read_into_a_buffer_that_shrank_does_not_overrun() {
   ))
   .await
   .unwrap();
-  let rid: i32 = js.eval("globalThis.__value");
+  js.run("globalThis.file = globalThis.__value;");
 
   // Start the read with an 8 byte buffer and shrink it before the completion
   // is delivered.
-  js.run(&format!(
-    "globalThis.rab = new ArrayBuffer(8, {{ maxByteLength: 8 }});
+  js.run(
+    "globalThis.rab = new ArrayBuffer(8, { maxByteLength: 8 });
        globalThis.__state = 0;
-       __InternalRsvimGlobalObject.fs_read({rid}, rab).then(
-         (n) => {{ globalThis.__value = n; globalThis.__state = 1; }},
-         (e) => {{ globalThis.__value = String(e); globalThis.__state = 2; }});
-       rab.resize(2);"
-  ));
+       __InternalRsvimGlobalObject.fs_read(file, rab).then(
+         (n) => { globalThis.__value = n; globalThis.__state = 1; },
+         (e) => { globalThis.__value = String(e); globalThis.__state = 2; });
+       rab.resize(2);",
+  );
   let done = js
     .run_until(Duration::from_secs(5), |js| {
       js.eval::<i32>("globalThis.__state") != 0
@@ -98,7 +96,76 @@ async fn read_into_a_buffer_that_shrank_does_not_overrun() {
   assert_eq!(state, 1, "the read must still resolve");
   let n: i32 = js.eval("globalThis.__value");
   assert_eq!(n, 2, "only the 2 bytes that still fit are copied");
-  js.run(&format!("__InternalRsvimGlobalObject.fs_close({rid})"));
+  js.run("__InternalRsvimGlobalObject.fs_close(file)");
+}
+
+/// Closing the file does not pull it from under a read already in flight:
+/// the read shares the file, which is released when the read finishes.
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn close_while_a_read_is_in_flight() {
+  test_log_init();
+  let file =
+    assert_fs::NamedTempFile::new("rqjs-fs-async-close-read.txt").unwrap();
+  std::fs::write(file.path(), "abcdef").unwrap();
+  let path = file.path().to_string_lossy().to_string();
+  let mut js = make_js_runtime();
+
+  js.settle(&format!(
+    "__InternalRsvimGlobalObject.fs_open({path:?}, {{read:true}})"
+  ))
+  .await
+  .unwrap();
+  js.run("globalThis.file = globalThis.__value;");
+
+  js.settle(
+    "(() => {
+        globalThis.buf = new Uint8Array(6);
+        const read = __InternalRsvimGlobalObject.fs_read(file, buf.buffer);
+        __InternalRsvimGlobalObject.fs_close(file);
+        return read;
+      })()",
+  )
+  .await
+  .unwrap();
+  let n: i32 = js.eval("globalThis.__value");
+  let text: String = js.eval("String.fromCharCode(...buf)");
+
+  assert_eq!(n, 6);
+  assert_eq!(text, "abcdef");
+}
+
+/// Same for a write: the bytes still land after the file is closed.
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn close_while_a_write_is_in_flight() {
+  test_log_init();
+  let file =
+    assert_fs::NamedTempFile::new("rqjs-fs-async-close-write.txt").unwrap();
+  let path = file.path().to_string_lossy().to_string();
+  let mut js = make_js_runtime();
+
+  js.settle(&format!(
+    "__InternalRsvimGlobalObject.fs_open({path:?}, {{create:true,write:true}})"
+  ))
+  .await
+  .unwrap();
+  js.run("globalThis.file = globalThis.__value;");
+
+  js.settle(
+    "(() => {
+        const write = __InternalRsvimGlobalObject.fs_write(
+          file, new Uint8Array([72, 101, 108, 108, 111]).buffer);
+        __InternalRsvimGlobalObject.fs_close(file);
+        return write;
+      })()",
+  )
+  .await
+  .unwrap();
+  let written: i32 = js.eval("globalThis.__value");
+
+  assert_eq!(written, 5);
+  assert_eq!(std::fs::read_to_string(file.path()).unwrap(), "Hello");
 }
 
 #[tokio::test]

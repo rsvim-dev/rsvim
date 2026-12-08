@@ -724,11 +724,11 @@ export namespace fs {
    */
   export class File {
     /** @hidden */
-    #rid: number | null | undefined;
+    #handle: object | null;
 
     /** @hidden */
-    constructor(rid: number) {
-      this.#rid = rid;
+    constructor(handle: object) {
+      this.#handle = handle;
     }
 
     /**
@@ -749,10 +749,10 @@ export namespace fs {
      * ```
      */
     close(): void {
-      assert(!isNil(this.#rid), "fs.File is already closed!");
+      assert(!isNil(this.#handle), "fs.File.close: handle is already closed!");
       // @ts-ignore Ignore warning
-      __InternalRsvimGlobalObject.fs_close(this.#rid);
-      this.#rid = null;
+      __InternalRsvimGlobalObject.fs_close(this.#handle);
+      this.#handle = null;
     }
 
     /**
@@ -782,7 +782,7 @@ export namespace fs {
      * ```
      */
     get isDisposed(): boolean {
-      return isNil(this.#rid);
+      return isNil(this.#handle);
     }
 
     /**
@@ -795,7 +795,7 @@ export namespace fs {
      * @param {Uint8Array} buf - Read bytes into buffer.
      * @returns {Promise<number>} It resolves to either the number of bytes read during the operation or `0`(EOF) if there was no more to read.
      *
-     * @throws Throws {@link !Error} if buf is not a Uint8Array.
+     * @throws Throws {@link !Error} if buf is not a Uint8Array, or the file is already closed.
      *
      * @example
      * ```javascript
@@ -810,10 +810,11 @@ export namespace fs {
         buf instanceof Uint8Array,
         `fs.File.read: buf must be a Uint8Array, got ${typeof buf}`,
       );
+      assert(!isNil(this.#handle), "fs.File.read: handle is already closed!");
 
       // @ts-ignore Ignore warning
       const n = await __InternalRsvimGlobalObject.fs_read(
-        this.#rid,
+        this.#handle,
         buf.buffer,
       );
       return n;
@@ -835,9 +836,13 @@ export namespace fs {
         buf instanceof Uint8Array,
         `fs.File.readSync: buf must be a Uint8Array, got ${typeof buf}`,
       );
+      assert(
+        !isNil(this.#handle),
+        "fs.File.readSync: handle is already closed!",
+      );
 
       // @ts-ignore Ignore warning
-      return __InternalRsvimGlobalObject.fs_read_sync(this.#rid, buf.buffer);
+      return __InternalRsvimGlobalObject.fs_read_sync(this.#handle, buf.buffer);
     }
 
     /**
@@ -850,7 +855,7 @@ export namespace fs {
      * @param {Uint8Array} buf - Read bytes into buffer.
      * @returns {Promise<number>} It resolves to either the number of bytes written during the operation or `0` if there was nothing to write.
      *
-     * @throws Throws {@link !Error} if buf is not a Uint8Array.
+     * @throws Throws {@link !Error} if buf is not a Uint8Array, or the file is already closed.
      *
      * @example
      * ```javascript
@@ -864,10 +869,11 @@ export namespace fs {
         buf instanceof Uint8Array,
         `fs.File.write: buf must be a Uint8Array, got ${typeof buf}`,
       );
+      assert(!isNil(this.#handle), "fs.File.write: handle is already closed!");
 
       // @ts-ignore Ignore warning
       const n = await __InternalRsvimGlobalObject.fs_write(
-        this.#rid,
+        this.#handle,
         buf.buffer,
       );
       return n;
@@ -888,9 +894,16 @@ export namespace fs {
         buf instanceof Uint8Array,
         `fs.File.writeSync: buf must be a Uint8Array, got ${typeof buf}`,
       );
+      assert(
+        !isNil(this.#handle),
+        "fs.File.writeSync: handle is already closed!",
+      );
 
       // @ts-ignore Ignore warning
-      return __InternalRsvimGlobalObject.fs_write_sync(this.#rid, buf.buffer);
+      return __InternalRsvimGlobalObject.fs_write_sync(
+        this.#handle,
+        buf.buffer,
+      );
     }
   }
 

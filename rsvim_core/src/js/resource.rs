@@ -53,12 +53,10 @@ pub type ChildProcessStdoutResource =
   ResourceContainer<std::process::ChildStdout>;
 pub type ChildProcessStderrResource =
   ResourceContainer<std::process::ChildStderr>;
-pub type FileResource = ResourceContainer<std::fs::File>;
 pub type ReadDirResource = ResourceContainer<std::fs::ReadDir>;
 
 #[derive(Debug, Clone)]
 pub enum Resource {
-  File(FileResource),
   ChildProcess(ChildProcessResource),
   ChildProcessStdin(ChildProcessStdinResource),
   ChildProcessStdout(ChildProcessStdoutResource),
@@ -83,13 +81,6 @@ impl ResourceTable {
     Self {
       resources: FoldMap::new(),
     }
-  }
-
-  pub fn add_file(&mut self, data: std::fs::File) -> ResourceId {
-    let res = FileResource::new(data);
-    let rid = res.id();
-    self.resources.insert(res.id(), Resource::File(res));
-    rid
   }
 
   pub fn add_child_process(&mut self, data: std::process::Child) -> ResourceId {
