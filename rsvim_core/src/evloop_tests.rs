@@ -727,7 +727,13 @@ fn key(c: char) -> IoResult<Event> {
 /// The callback used to run inside a future's `poll`, where the loop could not
 /// see it: `cmd.echo("fired")` landed in the message history, but nothing asked
 /// for a repaint, so the line did not appear until the next key press.
-#[tokio::test]
+///
+/// The timer must come due during the tick's wait, not before it. On a slow
+/// machine, more than 5ms can pass between `init` and the tick; the settle step
+/// then runs the timer, the paint clears `dirty`, and the wait has nothing left
+/// to wake it. The clock is paused so the timer is never due before the wait,
+/// and the paused clock auto-advances to it once the loop is waiting.
+#[tokio::test(start_paused = true)]
 #[cfg_attr(miri, ignore)]
 async fn timer_callback_marks_the_editor_dirty() -> IoResult<()> {
   test_log_init();
