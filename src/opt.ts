@@ -9,7 +9,7 @@ import { assert } from "es-toolkit/util";
  * sidebar_position: 6
  * ---
  *
- * The `opt` module for editor options.
+ * The `Rsvim.opt` object for editor options.
  *
  * @packageDocumentation
  *
@@ -35,7 +35,7 @@ export namespace opt {
 }
 
 /**
- * The `opt` module for editor options. These options will change the editor's behavior
+ * The `Rsvim.opt` object for editor options. These options will change the editor's behavior
  * and suit user's personal habits.
  *
  * There are 3 kinds of editor option:
@@ -51,7 +51,7 @@ export namespace opt {
  *
  * @example
  * ```javascript
- * import opt from "rsvim:opt";
+ * const opt = Rsvim.opt;
  *
  * opt.wrap = true;
  * ```
@@ -502,11 +502,11 @@ export class Opt {
 }
 
 /**
- * The `opt` module singleton, use it to read or write editor options.
+ * The `Rsvim.opt` singleton, use it to read or write editor options.
  *
  * @example
  * ```javascript
- * import opt from "rsvim:opt";
+ * const opt = Rsvim.opt;
  *
  * opt.wrap = true;
  * ```
@@ -514,5 +514,3 @@ export class Opt {
  * @category Editor APIs
  */
 export const opt = new Opt();
-
-export default opt;

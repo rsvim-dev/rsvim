@@ -165,7 +165,7 @@ export class TextDecoder {
    *
    * @example
    * ```javascript
-   * import cmd from "rsvim:cmd";
+   * const cmd = Rsvim.cmd;
    *
    * const bytes = new Uint8Array([
    *   0xf0, 0x9d, 0x93, 0xbd,

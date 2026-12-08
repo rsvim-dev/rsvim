@@ -1,23 +1,19 @@
 //! Module loading and host-provided metadata.
 //!
-//! The loaders live in the submodules: [`core_loader`] holds the sources baked
-//! into the binary and hands them to the engine, [`fs_loader`] does the same for
-//! files on disk.
+//! The loader lives in the submodule: [`fs_loader`] hands the files on disk to
+//! the engine. The editor APIs are not modules, they are installed on the
+//! `Rsvim` global object, see
+//! [`install_rsvim_global`](crate::js::binding::install_rsvim_global).
 
-pub mod core_loader;
 pub mod fs_loader;
 use crate::evloop::path_cfg::PathConfig;
 use crate::js::binding::set_function_to;
 use crate::prelude::*;
 use crate::util::paths;
-pub use core_loader::CORE_MODULES;
-pub use core_loader::CoreLoader;
-pub use core_loader::CoreResolver;
 pub use fs_loader::FsLoader;
 pub use fs_loader::FsResolver;
 use rquickjs::Coerced;
 use rquickjs::Ctx;
-use rquickjs::Error as JsError;
 use rquickjs::Exception;
 use rquickjs::Module;
 use rquickjs::Result as JsResult;
@@ -27,8 +23,6 @@ use rquickjs::loader::Loader;
 use rquickjs::loader::Resolver;
 use rquickjs::module::Declared;
 
-#[cfg(test)]
-mod core_loader_tests;
 #[cfg(test)]
 mod fs_loader_tests;
 
@@ -73,9 +67,7 @@ impl ModuleLoader {
   ) -> JsResult<()> {
     let meta = module.meta()?;
     let path = Path::new(name);
-    if CORE_MODULES.contains_key(name)
-      || (name.starts_with('<') && name.ends_with('>'))
-    {
+    if name.starts_with('<') && name.ends_with('>') {
       meta.set("url", name)?;
     } else {
       // Inline source and files removed after loading may lack a real path.
@@ -118,8 +110,8 @@ impl ModuleLoader {
 }
 
 impl Resolver for ModuleLoader {
-  /// Resolves built-in `rsvim:*` modules first, then falls back to the
-  /// filesystem. Shared by the engine and `import.meta.resolve`.
+  /// Resolves modules on the filesystem. Shared by the engine and
+  /// `import.meta.resolve`.
   fn resolve<'js>(
     &mut self,
     ctx: &Ctx<'js>,
@@ -127,12 +119,7 @@ impl Resolver for ModuleLoader {
     name: &str,
     attributes: Option<ImportAttributes<'js>>,
   ) -> JsResult<String> {
-    match CoreResolver.resolve(ctx, base, name, attributes.clone()) {
-      Err(JsError::Resolving { .. }) => {
-        Resolver::resolve(&mut self.fs_resolver, ctx, base, name, attributes)
-      }
-      result => result,
-    }
+    Resolver::resolve(&mut self.fs_resolver, ctx, base, name, attributes)
   }
 }
 
@@ -143,7 +130,7 @@ impl Loader for ModuleLoader {
     name: &str,
     attributes: Option<ImportAttributes<'js>>,
   ) -> JsResult<Module<'js, Declared>> {
-    let module = (CoreLoader, FsLoader).load(ctx, name, attributes)?;
+    let module = Loader::load(&mut FsLoader, ctx, name, attributes)?;
     self.set_import_meta(&module, name)?;
     Ok(module)
   }

@@ -18,9 +18,7 @@ async fn test_js_echo1() -> IoResult<()> {
   let mocked_ops = vec![
     MockOperation::Operation(Operation::GotoCmdlineExMode),
     MockOperation::Operation(Operation::CursorInsert(
-      CursorInsertPayload::Text(
-        r#"js import cmd from "rsvim:cmd"; cmd.echo(1);"#.to_compact_string(),
-      ),
+      CursorInsertPayload::Text(r#"js Rsvim.cmd.echo(1);"#.to_compact_string()),
     )),
     MockOperation::Operation(Operation::ConfirmExCommandAndGotoNormalMode),
     MockOperation::WaitIdle,
@@ -151,8 +149,8 @@ async fn test_buf_write1() -> IoResult<()> {
   ];
 
   let src: &str = r#"
-import buf from "rsvim:buf";
-import cmd from "rsvim:cmd";
+const buf = Rsvim.buf;
+const cmd = Rsvim.cmd;
 function write(ctx) {
   const bufId = buf.current();
   try {
@@ -214,8 +212,8 @@ async fn test_buf_write2() -> IoResult<()> {
   ];
 
   let src: &str = r#"
-import buf from "rsvim:buf";
-import cmd from "rsvim:cmd";
+const buf = Rsvim.buf;
+const cmd = Rsvim.cmd;
 function write(ctx) {
   const bufId = ctx.currentBufferId;
   try {
@@ -277,8 +275,8 @@ async fn test_buf_write_failed1() -> IoResult<()> {
   ];
 
   let src: &str = r#"
-import buf from "rsvim:buf";
-import cmd from "rsvim:cmd";
+const buf = Rsvim.buf;
+const cmd = Rsvim.cmd;
 function write() {
   const bufId = buf.current();
   try {
@@ -342,8 +340,8 @@ async fn test_async_command() -> IoResult<()> {
 
   let src = format!(
     r#"
-import cmd from "rsvim:cmd";
-import fs from "rsvim:fs";
+const cmd = Rsvim.cmd;
+const fs = Rsvim.fs;
 async function msg() {{
   try {{
     const f = await fs.open({:?});

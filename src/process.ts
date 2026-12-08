@@ -10,7 +10,7 @@ import { assert } from "es-toolkit/util";
  * sidebar_position: 8
  * ---
  *
- * The `process` module for child process and editor process control.
+ * The `Rsvim.process` object for child process and editor process control.
  *
  * @packageDocumentation
  *
@@ -22,11 +22,11 @@ import { assert } from "es-toolkit/util";
  */
 
 /**
- * The `process` module for child process and editor process control.
+ * The `Rsvim.process` object for child process and editor process control.
  *
  * @example
  * ```javascript
- * import process from "rsvim:process";
+ * const process = Rsvim.process;
  *
  * const child = new process.Command("ls");
  * ```
@@ -421,7 +421,7 @@ export namespace process {
    *
    * @example
    * ```javascript
-   * import process from "rsvim:process";
+   * const process = Rsvim.process;
    *
    * // Exit with default exit code `0`.
    * process.exit();
@@ -444,5 +444,3 @@ export namespace process {
     __InternalRsvimGlobalObject.process_exit(exitCode);
   }
 }
-
-export default process;
