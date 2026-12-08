@@ -27,7 +27,7 @@ export declare namespace fs {
     };
     class File {
         #private;
-        constructor(rid: number);
+        constructor(handle: object);
         close(): void;
         [Symbol.dispose](): void;
         get isDisposed(): boolean;

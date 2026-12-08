@@ -7,27 +7,56 @@ use assert_fs::prelude::*;
 fn open_read_write_close_round_trip() {
   crate::tests::log::init();
   let tmpfile = assert_fs::NamedTempFile::new("fs-neutral.txt").unwrap();
-  let resource_table = ResourceTable::to_arc(ResourceTable::new());
 
-  let rid = fs_open_s(
-    resource_table.clone(),
+  let file = fs_open_s(
     tmpfile.path(),
     FsOpenOptionsBuilder::default()
       .create(true)
       .write(true)
-      .read(true)
+      .build()
+      .unwrap(),
+  )
+  .unwrap();
+  assert_eq!(file.path(), tmpfile.path());
+  let written = fs_write_s(&file, b"hello").unwrap();
+  assert_eq!(written, 5);
+  drop(file);
+
+  // Re-open for reading: the handle above is positioned at the end.
+  let file = fs_open_s(
+    tmpfile.path(),
+    FsOpenOptionsBuilder::default().read(true).build().unwrap(),
+  )
+  .unwrap();
+  assert_eq!(fs_read_s(&file, 3).unwrap(), b"hel".to_vec());
+  assert_eq!(fs_read_s(&file, 16).unwrap(), b"lo".to_vec());
+  assert!(
+    fs_read_s(&file, 16).unwrap().is_empty(),
+    "EOF reads nothing"
+  );
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn read_error_names_the_path() {
+  crate::tests::log::init();
+  let tmpfile = assert_fs::NamedTempFile::new("fs-write-only.txt").unwrap();
+  let file = fs_open_s(
+    tmpfile.path(),
+    FsOpenOptionsBuilder::default()
+      .create(true)
+      .write(true)
       .build()
       .unwrap(),
   )
   .unwrap();
 
-  let written =
-    fs_write_s(resource_table.clone(), rid, b"hello".to_vec()).unwrap();
-  assert_eq!(written, 5);
-
-  // Re-open for reading: the handle above is positioned at the end.
-  fs_close_s(resource_table.clone(), rid);
-  assert_eq!(fs_read_file_s(tmpfile.path()).unwrap(), b"hello".to_vec());
+  // The file is not opened for reading.
+  let err = fs_read_s(&file, 4).unwrap_err();
+  assert!(
+    matches!(&err, TheErr::ReadFileByPathFailed(path, _) if path == tmpfile.path()),
+    "{err:?}"
+  );
 }
 
 #[test]

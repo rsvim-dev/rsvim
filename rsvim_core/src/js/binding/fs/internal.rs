@@ -10,7 +10,31 @@ use crate::js::resource::ResourceId;
 use crate::js::resource::ResourceTableArc;
 use crate::prelude::*;
 use std::fs::Metadata;
+use std::io::Read;
+use std::io::Write;
 use std::time::SystemTime;
+
+/// A file opened by `fs.open`/`fs.openSync`.
+///
+/// The javascript `fs.File` owns it (see [`crate::js::binding::fs::FileHandle`]),
+/// and an in-flight `fs.read`/`fs.write` shares it with the blocking thread it
+/// runs on. The file is closed when the last owner drops it.
+#[derive(Debug)]
+pub struct FsFile {
+  path: PathBuf,
+  file: std::fs::File,
+}
+
+impl FsFile {
+  pub fn new(path: PathBuf, file: std::fs::File) -> Self {
+    Self { path, file }
+  }
+
+  /// The path the file was opened with.
+  pub fn path(&self) -> &Path {
+    &self.path
+  }
+}
 
 /// File metadata, as `fs.stat`/`fs.lstat` report it.
 ///
@@ -183,15 +207,6 @@ pub enum FsSymlinkOptions {
   Junction,
 }
 
-/// `fs.close` body: dropping the entry closes the handle.
-pub fn fs_close_s(resource_table: ResourceTableArc, rid: ResourceId) {
-  let mut resource_table = lock!(resource_table);
-  let mut handle = resource_table.remove(&rid);
-  debug_assert!(handle.is_some());
-  // Drop file handle, i.e. close the file
-  handle.take();
-}
-
 /// `fs.linkSync` body.
 pub fn fs_link_s(oldpath: &Path, newpath: &Path) -> TheResult<()> {
   match std::fs::hard_link(oldpath, newpath) {
@@ -247,11 +262,7 @@ pub async fn fs_mkdir_a(path: &Path, options: FsMkdirOptions) -> TheResult<()> {
 }
 
 /// `fs.openSync` body.
-pub fn fs_open_s(
-  resource_table: ResourceTableArc,
-  path: &Path,
-  opts: FsOpenOptions,
-) -> TheResult<ResourceId> {
+pub fn fs_open_s(path: &Path, opts: FsOpenOptions) -> TheResult<FsFile> {
   match std::fs::OpenOptions::new()
     .append(opts.append)
     .create(opts.create)
@@ -261,20 +272,13 @@ pub fn fs_open_s(
     .write(opts.write)
     .open(path)
   {
-    Ok(file) => {
-      let mut resource_table = lock!(resource_table);
-      Ok(resource_table.add_file(file))
-    }
+    Ok(file) => Ok(FsFile::new(path.to_path_buf(), file)),
     Err(e) => Err(TheErr::OpenFileFailed(path.to_path_buf(), e)),
   }
 }
 
 /// `fs.open` body.
-pub async fn fs_open_a(
-  resource_table: ResourceTableArc,
-  path: &Path,
-  opts: FsOpenOptions,
-) -> TheResult<ResourceId> {
+pub async fn fs_open_a(path: &Path, opts: FsOpenOptions) -> TheResult<FsFile> {
   match tokio::fs::OpenOptions::new()
     .append(opts.append)
     .create(opts.create)
@@ -285,46 +289,28 @@ pub async fn fs_open_a(
     .open(path)
     .await
   {
-    Ok(file) => {
-      let file = file.into_std().await;
-      let mut resource_table = lock!(resource_table);
-      Ok(resource_table.add_file(file))
-    }
+    Ok(file) => Ok(FsFile::new(path.to_path_buf(), file.into_std().await)),
     Err(e) => Err(TheErr::OpenFileFailed(path.to_path_buf(), e)),
   }
 }
 
 /// `fs.readSync`/`fs.read` body.
-pub fn fs_read_s(
-  resource_table: ResourceTableArc,
-  rid: ResourceId,
-  bufsize: usize,
-) -> TheResult<Vec<u8>> {
-  use std::io::Read;
-
-  let res = lock!(resource_table).get(&rid).cloned();
-  debug_assert!(res.is_some());
-  match res.unwrap() {
-    Resource::File(res) => {
-      let handle = res.data();
-      let mut handle = lock!(handle);
-      let mut buf: Vec<u8> = vec![0; bufsize];
-      let n = match handle.read(&mut buf) {
-        Ok(n) => n,
-        Err(e) => {
-          return Err(TheErr::ReadFileByRidFailed(rid, e));
-        }
-      };
-      debug_assert!(n <= buf.capacity());
-      unsafe {
-        buf.set_len(n);
-      }
-      trace!("|fs_read| bufsize:{},n:{},buf:{:?}", bufsize, n, buf);
-
-      Ok(buf)
+///
+/// Reads through `&std::fs::File`, so reads and writes that share one file do
+/// not need a lock: each is a single system call on the same descriptor.
+pub fn fs_read_s(file: &FsFile, bufsize: usize) -> TheResult<Vec<u8>> {
+  let mut buf: Vec<u8> = vec![0; bufsize];
+  let n = match (&file.file).read(&mut buf) {
+    Ok(n) => n,
+    Err(e) => {
+      return Err(TheErr::ReadFileByPathFailed(file.path.clone(), e));
     }
-    _ => unreachable!(),
-  }
+  };
+  debug_assert!(n <= buf.len());
+  buf.truncate(n);
+  trace!("|fs_read| bufsize:{},n:{},buf:{:?}", bufsize, n, buf);
+
+  Ok(buf)
 }
 
 /// `fs.readDirSync`/`fs.readDir` body.
@@ -417,30 +403,17 @@ pub async fn fs_read_text_file_a(path: &Path) -> TheResult<String> {
 }
 
 /// `fs.writeSync`/`fs.write` body.
-pub fn fs_write_s(
-  resource_table: ResourceTableArc,
-  rid: ResourceId,
-  buf: Vec<u8>,
-) -> TheResult<usize> {
-  use std::io::Write;
-
-  let res = lock!(resource_table).get(&rid).cloned();
-  debug_assert!(res.is_some());
-  match res.unwrap() {
-    Resource::File(res) => {
-      let handle = res.data();
-      let mut handle = lock!(handle);
-      let n = match handle.write(&buf) {
-        Ok(n) => n,
-        Err(e) => return Err(TheErr::WriteFileByRidFailed(rid, e)),
-      };
-      debug_assert!(n <= buf.len());
-      trace!("|fs_write| n:{},buf:{:?}", n, buf);
-
-      Ok(n)
+pub fn fs_write_s(file: &FsFile, buf: &[u8]) -> TheResult<usize> {
+  let n = match (&file.file).write(buf) {
+    Ok(n) => n,
+    Err(e) => {
+      return Err(TheErr::WriteFileByPathFailed(file.path.clone(), e));
     }
-    _ => unreachable!(),
-  }
+  };
+  debug_assert!(n <= buf.len());
+  trace!("|fs_write| n:{},buf:{:?}", n, buf);
+
+  Ok(n)
 }
 
 /// `lstat` does not follow a symlink.

@@ -5,17 +5,21 @@
 //! argument parsing, turning a `TheErr` into a javascript exception, and boxing
 //! results into the shapes `fs.min.js` expects.
 //!
+//! An open file is a [`FileHandle`] class instance, not a resource id: the
+//! javascript `fs.File` holds it, and the garbage collector closes a file the
+//! script forgot to close.
+//!
 //! The promise-returning counterparts are in [`super::fs_async`].
 
 pub mod internal;
 use crate::js::binding::fs::internal::FsDirEntry;
+use crate::js::binding::fs::internal::FsFile;
 use crate::js::binding::fs::internal::FsMetadata;
 use crate::js::binding::fs::internal::FsMkdirOptions;
 use crate::js::binding::fs::internal::FsMkdirOptionsBuilder;
 use crate::js::binding::fs::internal::FsOpenOptions;
 use crate::js::binding::fs::internal::FsOpenOptionsBuilder;
 use crate::js::binding::fs::internal::FsSymlinkOptions;
-use crate::js::binding::fs::internal::fs_close_s;
 use crate::js::binding::fs::internal::fs_link_s;
 use crate::js::binding::fs::internal::fs_lstat_s;
 use crate::js::binding::fs::internal::fs_mkdir_s;
@@ -38,12 +42,16 @@ use crate::js::resource::ResourceTableArc;
 use crate::js::state;
 use crate::prelude::*;
 use rquickjs::ArrayBuffer;
+use rquickjs::Class;
 use rquickjs::Coerced;
 use rquickjs::Ctx;
 use rquickjs::Exception;
+use rquickjs::JsLifetime;
 use rquickjs::Object;
 use rquickjs::Result as JsResult;
+use rquickjs::class::Trace;
 use std::str::FromStr;
+use std::sync::Arc;
 
 #[cfg(test)]
 mod internal_tests;
@@ -51,6 +59,45 @@ mod internal_tests;
 /// The editor's resource table.
 pub fn resource_table(ctx: &Ctx<'_>) -> JsResult<ResourceTableArc> {
   Ok(state(ctx)?.borrow().editor.resource_table.clone())
+}
+
+/// Native state of a javascript `fs.File`.
+///
+/// `file` is `None` once the file is closed. It is shared through an [`Arc`]
+/// because `fs.read`/`fs.write` run on a blocking thread, which cannot borrow a
+/// javascript value: they clone the [`Arc`] on the main thread instead. So
+/// closing a file while such an operation is in flight is safe, the descriptor
+/// is released when the operation finishes.
+#[derive(Trace, JsLifetime)]
+#[rquickjs::class]
+pub struct FileHandle {
+  #[qjs(skip_trace)]
+  file: Option<Arc<FsFile>>,
+}
+
+impl FileHandle {
+  pub fn instance<'js>(
+    ctx: Ctx<'js>,
+    file: FsFile,
+  ) -> JsResult<Class<'js, FileHandle>> {
+    Class::instance(
+      ctx,
+      FileHandle {
+        file: Some(Arc::new(file)),
+      },
+    )
+  }
+}
+
+/// The open file of `handle`, or a javascript error if it is already closed.
+pub fn open_file<'js>(
+  ctx: &Ctx<'js>,
+  api: &str,
+  handle: &Class<'js, FileHandle>,
+) -> JsResult<Arc<FsFile>> {
+  handle.try_borrow()?.file.clone().ok_or_else(|| {
+    Exception::throw_message(ctx, &format!("{api}: file is already closed"))
+  })
 }
 
 /// Turns a `TheErr` into a javascript exception.
@@ -132,38 +179,49 @@ pub fn open_sync<'js>(
   ctx: Ctx<'js>,
   path: String,
   options: Option<Object<'js>>,
-) -> JsResult<i32> {
+) -> JsResult<Class<'js, FileHandle>> {
   let options = open_options(&ctx, options)?;
   trace!("fs.openSync path:{:?}, options:{:?}", path, options);
-  let resource_table = resource_table(&ctx)?;
-  let rid = fs_open_s(resource_table, Path::new(&path), options)
-    .map_err(|e| throw(&ctx, e))?;
-  Ok(rid.into())
+  let file =
+    fs_open_s(Path::new(&path), options).map_err(|e| throw(&ctx, e))?;
+  FileHandle::instance(ctx, file)
 }
 
-/// `fs.close(rid)`.
-pub fn close<'js>(ctx: Ctx<'js>, rid: Coerced<i32>) -> JsResult<()> {
-  let rid = ResourceId::from(rid.0);
-  trace!("fs.close:{:?}", rid);
-  fs_close_s(resource_table(&ctx)?, rid);
-  Ok(())
+/// `fs.close(handle)`.
+///
+/// Drops the handle's share of the file. An `fs.read`/`fs.write` still in
+/// flight keeps its own share, so the descriptor is closed when it finishes.
+pub fn close<'js>(
+  ctx: Ctx<'js>,
+  handle: Class<'js, FileHandle>,
+) -> JsResult<()> {
+  let file = handle.try_borrow_mut()?.file.take();
+  match file {
+    Some(file) => {
+      trace!("fs.close:{:?}", file.path());
+      Ok(())
+    }
+    None => Err(Exception::throw_message(
+      &ctx,
+      "fs.close: file is already closed",
+    )),
+  }
 }
 
-/// `fs.readSync(rid, buffer)`.
+/// `fs.readSync(handle, buffer)`.
 ///
 /// Reads at most `buffer.byteLength` bytes into the caller's array buffer and
 /// returns the count.
 pub fn read_sync<'js>(
   ctx: Ctx<'js>,
-  rid: Coerced<i32>,
+  handle: Class<'js, FileHandle>,
   buffer: ArrayBuffer<'js>,
 ) -> JsResult<i32> {
-  let rid = ResourceId::from(rid.0);
+  let file = open_file(&ctx, "fs.readSync", &handle)?;
   let size = buffer.len();
-  trace!("fs.readSync rid:{:?}, size:{}", rid, size);
+  trace!("fs.readSync file:{:?}, size:{}", file.path(), size);
 
-  let data =
-    fs_read_s(resource_table(&ctx)?, rid, size).map_err(|e| throw(&ctx, e))?;
+  let data = fs_read_s(&file, size).map_err(|e| throw(&ctx, e))?;
 
   let n = copy_into_array_buffer(&buffer, &data).ok_or_else(|| {
     Exception::throw_message(&ctx, "fs.readSync: detached buffer")
@@ -171,17 +229,16 @@ pub fn read_sync<'js>(
   Ok(n as i32)
 }
 
-/// `fs.writeSync(rid, buffer)`.
+/// `fs.writeSync(handle, buffer)`.
 pub fn write_sync<'js>(
   ctx: Ctx<'js>,
-  rid: Coerced<i32>,
+  handle: Class<'js, FileHandle>,
   buffer: ArrayBuffer<'js>,
 ) -> JsResult<i32> {
-  let rid = ResourceId::from(rid.0);
+  let file = open_file(&ctx, "fs.writeSync", &handle)?;
   let data = array_buffer_to_vec(&ctx, buffer.into_value())?;
-  trace!("fs.writeSync rid:{:?}, len:{}", rid, data.len());
-  let n =
-    fs_write_s(resource_table(&ctx)?, rid, data).map_err(|e| throw(&ctx, e))?;
+  trace!("fs.writeSync file:{:?}, len:{}", file.path(), data.len());
+  let n = fs_write_s(&file, &data).map_err(|e| throw(&ctx, e))?;
   Ok(n as i32)
 }
 

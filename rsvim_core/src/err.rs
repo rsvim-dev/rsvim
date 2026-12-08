@@ -84,14 +84,11 @@ pub enum TheErr {
   #[error("Failed to open file `{0}`: {1}.")]
   OpenFileFailed(PathBuf, IoErr),
 
-  #[error("Failed to read file `rid:{0}`: {1}.")]
-  ReadFileByRidFailed(ResourceId, IoErr),
-
   #[error("Failed to read file `{0}`: {1}.")]
   ReadFileByPathFailed(PathBuf, IoErr),
 
-  #[error("Failed to write file `rid:{0}`: {1}.")]
-  WriteFileByRidFailed(ResourceId, IoErr),
+  #[error("Failed to write file `{0}`: {1}.")]
+  WriteFileByPathFailed(PathBuf, IoErr),
 
   #[error("Failed to create symbolic link `{0}` pointing to `{1}`: {2}.")]
   CreateSymlinkFailed(PathBuf, PathBuf, IoErr),
