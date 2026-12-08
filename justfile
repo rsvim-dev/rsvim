@@ -5,7 +5,7 @@
 #
 # Run `just --usage RECIPE` for a recipe's usage plus parameter details.
 
-msrv := "1.90.0"
+msrv := "1.95.0"
 
 # `v8` prebuilt static libraries use the static CRT (`/MT`), so Rust has to link
 # it too. `RUSTFLAGS` replaces the target rustflags in `.cargo/config.toml`,
@@ -52,12 +52,12 @@ Use `build-msrv` for the minimal rustc version.
 build *args: _env
     cargo build {{ args }}
 
-[arg("args", help="extra arguments passed to `cargo +1.90 build`")]
+[arg("args", help="extra arguments passed to `cargo +1.95 build`")]
 [doc("""
 cargo build with the minimal rustc version
 
-Same as `build` but compiles with the minimum supported Rust version 1.90.0,
-i.e. `cargo +1.90 build`, to verify the MSRV declared in Cargo.toml.
+Same as `build` but compiles with the minimum supported Rust version 1.95.0,
+i.e. `cargo +1.95 build`, to verify the MSRV declared in Cargo.toml.
 """)]
 build-msrv *args: _env
     cargo +{{ msrv }} build {{ args }}
@@ -73,12 +73,12 @@ Use `clippy-msrv` for the minimal rustc version.
 clippy *args: _env
     cargo clippy --workspace --all-targets {{ args }}
 
-[arg("args", help="extra arguments passed to `cargo +1.90 clippy`")]
+[arg("args", help="extra arguments passed to `cargo +1.95 clippy`")]
 [doc("""
 cargo clippy with the minimal rustc version
 
-Same as `clippy` but lints with the minimum supported Rust version 1.90.0, i.e.
-`cargo +1.90 clippy --workspace --all-targets`.
+Same as `clippy` but lints with the minimum supported Rust version 1.95.0, i.e.
+`cargo +1.95 clippy --workspace --all-targets`.
 """)]
 clippy-msrv *args: _env
     cargo +{{ msrv }} clippy --workspace --all-targets {{ args }}
@@ -100,8 +100,8 @@ test *args: _env
 [doc("""
 cargo nextest run with the minimal rustc version
 
-Same as `test` but runs with the minimum supported Rust version 1.90.0, i.e.
-`cargo +1.90 nextest run`.
+Same as `test` but runs with the minimum supported Rust version 1.95.0, i.e.
+`cargo +1.95 nextest run`.
 """)]
 test-msrv *args: _env
     cargo +{{ msrv }} nextest run --no-capture {{ if args == "" { "--all" } else { args } }}

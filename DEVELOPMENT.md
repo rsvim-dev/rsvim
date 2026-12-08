@@ -27,11 +27,11 @@ Extra arguments are forwarded to the underlying tool, for example
 | Command            | Description                                                        |
 | ------------------ | ------------------------------------------------------------------ |
 | `just build`       | `cargo build`, extra arguments are forwarded.                      |
-| `just build-msrv`  | `cargo +1.90 build`, builds with the minimum supported Rust.       |
+| `just build-msrv`  | `cargo +1.95 build`, builds with the minimum supported Rust.       |
 | `just clippy`      | `cargo clippy --workspace --all-targets`.                          |
-| `just clippy-msrv` | `cargo +1.90 clippy --workspace --all-targets`.                    |
+| `just clippy-msrv` | `cargo +1.95 clippy --workspace --all-targets`.                    |
 | `just test`        | `cargo nextest run`, runs all tests when no filter is given.       |
-| `just test-msrv`   | `cargo +1.90 nextest run`.                                         |
+| `just test-msrv`   | `cargo +1.95 nextest run`.                                         |
 | `just test-list`   | `cargo nextest list`, lists tests without running them.            |
 | `just miri`        | `cargo +nightly miri nextest run` for `rsvim_core`.                |
 | `just bench NAME`  | `cargo bench -p rsvim_core --bench NAME`.                          |
