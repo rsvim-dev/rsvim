@@ -110,3 +110,19 @@ pub fn install_web_globals<'js>(ctx: &Ctx<'js>) -> JsResult<()> {
   promise.finish::<()>()?;
   Ok(())
 }
+
+/// Loads the bootstrap module that installs the `Rsvim` global object, which
+/// contains all the editor APIs: `Rsvim.buf`, `Rsvim.cmd`, `Rsvim.fs`,
+/// `Rsvim.opt`, `Rsvim.process` and `Rsvim.syn`.
+///
+/// The module is self-contained (`rollup` inlines everything it imports), so
+/// it needs no module loader.
+pub fn install_rsvim_global<'js>(ctx: &Ctx<'js>) -> JsResult<()> {
+  let promise = Module::evaluate(
+    ctx.clone(),
+    "01__rsvim.js",
+    include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/js/01__rsvim.min.js")),
+  )?;
+  promise.finish::<()>()?;
+  Ok(())
+}

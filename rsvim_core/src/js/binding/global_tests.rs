@@ -112,7 +112,7 @@ async fn test_queue_microtask1() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   queueMicrotask(() => {
     cmd.echo(1);
   });
@@ -154,7 +154,7 @@ async fn test_queue_microtask2() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   setTimeout(() => {
     queueMicrotask(() => {
       cmd.echo(2);

@@ -7,7 +7,7 @@ import { assert } from "es-toolkit/util";
  * sidebar_position: 9
  * ---
  *
- * The `syn` module for tree-sitter syntax highlighting.
+ * The `Rsvim.syn` object for tree-sitter syntax highlighting.
  *
  * @packageDocumentation
  *
@@ -19,11 +19,11 @@ import { assert } from "es-toolkit/util";
  */
 
 /**
- * The `syn` module for tree-sitter syntax highlighting.
+ * The `Rsvim.syn` object for tree-sitter syntax highlighting.
  *
  * @example
  * ```javascript
- * import syn from "rsvim:syn";
+ * const syn = Rsvim.syn;
  *
  * await syn.loadParser({ grammarPath: "./tree-sitter-c" });
  * ```
@@ -221,5 +221,3 @@ export namespace syn {
     injectionRegex?: string;
   };
 }
-
-export default syn;

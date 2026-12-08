@@ -181,7 +181,7 @@ and `terser` minifies the bundles into rsvim_core/js/*.min.js.
 bundle: _env
     npx tsc
     npx rollup -c
-    for name in 00__web cmd fs opt process syn buf; do \
+    for name in 00__web 01__rsvim; do \
       npx terser ./build/$name.bundle.js --config-file terser.config.json -o ./rsvim_core/js/$name.min.js ; \
     done
 

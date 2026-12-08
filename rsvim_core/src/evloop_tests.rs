@@ -149,7 +149,7 @@ async fn a_due_timer_runs_without_anyone_sending_a_message() -> IoResult<()> {
   test_log_init();
 
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   setTimeout(() => { cmd.echo("fired"); }, 1);
 "#;
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
@@ -335,7 +335,7 @@ async fn multi_thread_runtime_smoke() -> IoResult<()> {
   test_log_init();
 
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   cmd.echo('hello from multi-thread');
 "#;
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
@@ -380,7 +380,7 @@ async fn write_survives_immediate_exit() -> IoResult<()> {
     assert_fs::NamedTempFile::new("write-survives-exit.txt").unwrap();
   let src = format!(
     r#"
-  import fs from "rsvim:fs";
+  const fs = Rsvim.fs;
   const f = fs.openSync({:?}, {{create:true,write:true}});
   const buf = new TextEncoder().encode("Hello World");
   f.write(buf);
@@ -410,7 +410,7 @@ async fn write_survives_immediate_exit() -> IoResult<()> {
 #[cfg_attr(miri, ignore)]
 async fn mock_event_exit_leaves_commands_queued() -> IoResult<()> {
   let src = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   cmd.create("x", () => { cmd.echo("last command ran"); });
 "#;
   let _config = make_configs(vec![(Path::new("rsvim.js"), src)]);
@@ -450,8 +450,8 @@ async fn mock_event_exit_leaves_commands_queued() -> IoResult<()> {
 #[cfg_attr(miri, ignore)]
 async fn mock_operation_exit_leaves_commands_queued() -> IoResult<()> {
   let src = r#"
-  import cmd from "rsvim:cmd";
-  import process from "rsvim:process";
+  const cmd = Rsvim.cmd;
+  const process = Rsvim.process;
   cmd.create("x", () => { process.exit(7); });
 "#;
   let _config = make_configs(vec![(Path::new("rsvim.js"), src)]);
@@ -542,7 +542,7 @@ async fn bounded_chain_runs_to_completion_in_one_tick() -> IoResult<()> {
   const LIMIT: usize = 1000;
 
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   let runs = 0;
   function step() {
     runs += 1;
@@ -618,7 +618,7 @@ async fn master_request_is_served_in_the_same_tick() -> IoResult<()> {
   }
 
   let src: &str = r#"
-  import process from "rsvim:process";
+  const process = Rsvim.process;
   process.exit(7);
   "#;
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
@@ -672,7 +672,7 @@ async fn timer_fires_while_the_loop_waits() -> IoResult<()> {
   test_log_init();
 
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   setTimeout(() => { cmd.echo("timer"); }, 20);
   cmd.echo("armed");
 "#;
@@ -727,13 +727,19 @@ fn key(c: char) -> IoResult<Event> {
 /// The callback used to run inside a future's `poll`, where the loop could not
 /// see it: `cmd.echo("fired")` landed in the message history, but nothing asked
 /// for a repaint, so the line did not appear until the next key press.
-#[tokio::test]
+///
+/// The timer must come due during the tick's wait, not before it. On a slow
+/// machine, more than 5ms can pass between `init` and the tick; the settle step
+/// then runs the timer, the paint clears `dirty`, and the wait has nothing left
+/// to wake it. The clock is paused so the timer is never due before the wait,
+/// and the paused clock auto-advances to it once the loop is waiting.
+#[tokio::test(start_paused = true)]
 #[cfg_attr(miri, ignore)]
 async fn timer_callback_marks_the_editor_dirty() -> IoResult<()> {
   test_log_init();
 
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   setTimeout(() => { cmd.echo("fired"); }, 5);
 "#;
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
@@ -779,8 +785,8 @@ async fn finished_operation_marks_the_editor_dirty() -> IoResult<()> {
   std::fs::write(data.path(), "payload").unwrap();
   let src = format!(
     r#"
-  import cmd from "rsvim:cmd";
-  import fs from "rsvim:fs";
+  const cmd = Rsvim.cmd;
+  const fs = Rsvim.fs;
   fs.readTextFile({:?}).then((text) => cmd.echo("read:" + text));
 "#,
     data.path()
@@ -825,7 +831,7 @@ async fn an_ex_command_costs_one_frame() -> IoResult<()> {
   test_log_init();
 
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   cmd.create("probe", () => { cmd.echo("probe ran"); });
 "#;
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
@@ -1027,7 +1033,7 @@ async fn dropping_the_loop_with_a_registered_command_does_not_abort()
   test_log_init();
 
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   cmd.create("probe", () => {});
   setTimeout(() => {}, 60000);
 "#;
@@ -1167,7 +1173,7 @@ async fn wait_idle_ends_when_the_settle_runs_the_last_timer() -> IoResult<()> {
   test_log_init();
 
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   setTimeout(() => { cmd.echo("fired"); }, 1);
 "#;
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);

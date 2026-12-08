@@ -155,7 +155,7 @@ async fn test_encode1() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   const encoder = new TextEncoder();
   const s1 = "This is some data";
   const s2 = "你好，世界！";
@@ -207,7 +207,7 @@ async fn test_encode2() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   const encoder = new TextEncoder();
   const s1 = "This is some data";
   const s2 = "你好，世界！";
@@ -257,7 +257,7 @@ async fn test_encode3() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   const encoder = new TextEncoder();
   const s1 = "This is some data";
   const s2 = "你好，世界！";
@@ -307,7 +307,7 @@ async fn test_encode_into_view() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   const encoder = new TextEncoder();
 
   // The destination is the view, not its backing buffer: only `back[2..4]` may
@@ -369,7 +369,7 @@ async fn test_encode_into_char_boundary() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   const encoder = new TextEncoder();
 
   // "±" is 2 UTF-8 bytes but 1 UTF-16 code unit.
@@ -437,7 +437,7 @@ async fn test_encode_lone_surrogate() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   const encoder = new TextEncoder();
 
   // U+FFFD is EF BF BD: a lone surrogate cannot be encoded, so it is replaced
@@ -506,7 +506,7 @@ async fn test_decode1() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   const s1 = "This is some data";
   const s2 = "你好，世界！";
   const encoder = new TextEncoder();
@@ -572,7 +572,7 @@ async fn test_decode2() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   const s1 = "This is some data";
   const s2 = "你好，世界！";
   const encoder = new TextEncoder();
@@ -638,7 +638,7 @@ async fn test_decode3() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   const fixture = new Uint8Array([
     0xf0, 0x9d, 0x93, 0xbd,
     0xf0, 0x9d, 0x93, 0xae,
@@ -683,7 +683,7 @@ async fn test_decode4() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   const fixture1 = new Uint8Array([
     0xf0, 0x9d,
   ]);
@@ -774,7 +774,7 @@ async fn test_decode5() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   const fixture = new Uint8Array([0x89, 0x95, 0x9f, 0xbf]);
   const decoder = new TextDecoder("ascii");
   if (decoder.decode(fixture) !== "‰•Ÿ¿") {
@@ -814,7 +814,7 @@ async fn test_decode_view() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
 
   // Only the bytes the view covers are decoded, not the whole buffer.
   const utf8 = new Uint8Array([0x41, 0xe4, 0xbd, 0xa0, 0x42]);
@@ -875,7 +875,7 @@ async fn test_decoder_encoding_name() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
 
   // The encoding getter reports the canonical name, not the caller's label.
   const cases = [

@@ -10,7 +10,7 @@ import { assert } from "es-toolkit/util";
  * sidebar_position: 4
  * ---
  *
- * The `cmd` module for Ex commands.
+ * The `Rsvim.cmd` object for Ex commands.
  *
  * @packageDocumentation
  *
@@ -22,11 +22,11 @@ import { assert } from "es-toolkit/util";
  */
 
 /**
- * The `cmd` module for Ex commands.
+ * The `Rsvim.cmd` object for Ex commands.
  *
  * @example
  * ```javascript
- * import cmd from "rsvim:cmd";
+ * const cmd = Rsvim.cmd;
  *
  * cmd.echo("Hello, rsvim!");
  * ```
@@ -51,8 +51,8 @@ export namespace cmd {
    *
    * @example
    * ```javascript
-   * import buf from "rsvim:buf";
-   * import fs from "rsvim:fs";
+   * const buf = Rsvim.buf;
+   * const fs = Rsvim.fs;
    *
    * async function write(ctx: cmd.CommandContext): void {
    *   try {
@@ -325,5 +325,3 @@ export namespace cmd {
     currentWindowId: number;
   };
 }
-
-export default cmd;

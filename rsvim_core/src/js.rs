@@ -68,7 +68,6 @@ use crate::js::timers::DueTimer;
 use crate::prelude::*;
 pub use ids::TaskId;
 pub use ids::TimerId;
-pub use module::CORE_MODULES;
 use rquickjs::Context;
 use rquickjs::Ctx;
 use rquickjs::Exception;
@@ -292,8 +291,8 @@ impl JsRuntime {
       dirty: false,
     };
 
-    // Bootstrapping is a javascript entry like any other: the web globals are a
-    // module, and it can leave jobs behind.
+    // Bootstrapping is a javascript entry like any other: the web globals and the
+    // `Rsvim` global object are modules, and they can leave jobs behind.
     runtime
       .enter(|ctx| -> rquickjs::Result<()> {
         set_state(&ctx, state)?;
@@ -302,6 +301,7 @@ impl JsRuntime {
           .map_err(|_| Exception::throw_message(&ctx, "op table is taken"))?;
         binding::install_bindings(&ctx)?;
         binding::install_web_globals(&ctx)?;
+        binding::install_rsvim_global(&ctx)?;
         Ok(())
       })
       .map_err(to_io_error)?;

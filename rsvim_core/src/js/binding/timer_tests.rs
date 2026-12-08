@@ -14,7 +14,7 @@ async fn test_timeout1() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import opt from "rsvim:opt";
+  const opt = Rsvim.opt;
   // Set timeout to update global options.
   const timerId = setTimeout(() => {
     opt.wrap = false;
@@ -63,7 +63,7 @@ async fn test_timeout2() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import opt from "rsvim:opt";
+  const opt = Rsvim.opt;
   // Set timeout to update global options.
   const timerId = setTimeout(() => {
     opt.wrap = false;
@@ -115,8 +115,8 @@ async fn test_timeout3() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
-  import opt from "rsvim:opt";
+  const cmd = Rsvim.cmd;
+  const opt = Rsvim.opt;
   // Set timeout to update global options.
   const timerId = setTimeout((arg1, arg2, arg3) => {
     cmd.echo(arg1);
@@ -185,8 +185,8 @@ async fn test_timeout4() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
-  import opt from "rsvim:opt";
+  const cmd = Rsvim.cmd;
+  const opt = Rsvim.opt;
   // Set timeout to update global options.
   const timerId = setTimeout((arg1, arg2, arg3) => {
     opt.wrap = false;
@@ -244,7 +244,7 @@ async fn test_timeout5() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import opt from "rsvim:opt";
+  const opt = Rsvim.opt;
   // Set timeout to update global options.
   const timerId = setTimeout(() => {
     opt.wrap = false;
@@ -293,7 +293,7 @@ async fn test_interval1() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   var a = 1;
   var timerId;
   timerId = setInterval(() => {
@@ -342,7 +342,7 @@ async fn test_interval2() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   var n = 0;
   const timerId = setInterval(() => {
     cmd.echo("a");
@@ -399,7 +399,7 @@ async fn test_interval3() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   var n = 0;
   const timerId = setInterval(() => {
     cmd.echo("a");
@@ -456,7 +456,7 @@ async fn test_timeout6() -> IoResult<()> {
 
   let mocked_events = vec![MockEvent::WaitIdle];
   let src: &str = r#"
-  import cmd from "rsvim:cmd";
+  const cmd = Rsvim.cmd;
   // A fractional delay is truncated into an integer before it reaches the
   // binding.
   setTimeout(() => {

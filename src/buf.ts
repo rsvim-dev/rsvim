@@ -4,7 +4,7 @@
  * sidebar_position: 7
  * ---
  *
- * The `buf` module for Vim buffers.
+ * The `Rsvim.buf` object for Vim buffers.
  *
  * @packageDocumentation
  *
@@ -19,11 +19,11 @@ import { isNumber } from "es-toolkit/predicate/isNumber";
 import { assert } from "es-toolkit/util";
 
 /**
- * The `buf` module for Vim buffers.
+ * The `Rsvim.buf` object for Vim buffers.
  *
  * @example
  * ```javascript
- * import buf from "rsvim:buf";
+ * const buf = Rsvim.buf;
  *
  * const bufId = buf.current();
  * ```
@@ -115,5 +115,3 @@ export namespace buf {
     return __InternalRsvimGlobalObject.buf_write_sync(bufId);
   }
 }
-
-export default buf;

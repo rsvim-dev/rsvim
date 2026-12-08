@@ -9,7 +9,7 @@ import { assert } from "es-toolkit/util";
  * sidebar_position: 5
  * ---
  *
- * The `fs` module for file system and file IO.
+ * The `Rsvim.fs` object for file system and file IO.
  *
  * @packageDocumentation
  *
@@ -21,11 +21,11 @@ import { assert } from "es-toolkit/util";
  */
 
 /**
- * The `fs` module for file system and file IO.
+ * The `Rsvim.fs` object for file system and file IO.
  *
  * @example
  * ```javascript
- * import fs from "rsvim:fs";
+ * const fs = Rsvim.fs;
  *
  * const file = await fs.open("README.md");
  * ```
@@ -1194,5 +1194,3 @@ export namespace fs {
     mode?: number;
   };
 }
-
-export default fs;

@@ -1,5 +1,6 @@
 // Export all types
 export * from "./00__web";
+export * from "./01__rsvim";
 export * from "./buf";
 export * from "./cmd";
 export * from "./fs";
