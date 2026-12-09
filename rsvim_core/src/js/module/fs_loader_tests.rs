@@ -1054,6 +1054,118 @@ export function sayHello() {
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
+async fn npm_package_exports_conditions1() {
+  test_log_init();
+
+  let cases: Vec<(&str, &str)> = vec![
+    // Only `import` condition.
+    (r#"{"exports": {"import": "./esm.js"}}"#, "esm.js"),
+    // Dual package, `import` before `require`/`default`.
+    (
+      r#"{"exports": {"import": "./esm.js", "require": "./cjs.js", "default": "./cjs.js"}}"#,
+      "esm.js",
+    ),
+    // Nested under subpath ".".
+    (
+      r#"{"exports": {".": {"import": "./esm.js", "default": "./d.js"}}}"#,
+      "esm.js",
+    ),
+  ];
+
+  for (pkg, expect_file) in cases {
+    let _tp = make_configs(vec![
+      (Path::new("rsvim.js"), ""),
+      (Path::new("node_modules/dual/package.json"), pkg),
+      (Path::new("node_modules/dual/esm.js"), "export default 1;"),
+      (Path::new("node_modules/dual/cjs.js"), "module.exports = 1;"),
+      (Path::new("node_modules/dual/d.js"), "export default 2;"),
+    ]);
+
+    let config_home = make_path_config(&_tp).config_home().clone();
+    let resolver = FsResolver::new(&make_path_config(&_tp));
+    let actual = resolver.resolve(&config_home.to_string_lossy(), "dual");
+    assert!(actual.is_ok(), "pkg:{pkg}, actual:{actual:?}");
+    let expect = config_home.join("node_modules/dual").join(expect_file);
+    assert_eq!(
+      Path::new(&actual.unwrap()).normalize().unwrap(),
+      expect.normalize().unwrap(),
+      "pkg:{pkg}"
+    );
+  }
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn npm_package_imports_conditions1() {
+  test_log_init();
+
+  let _tp = make_configs(vec![
+    (Path::new("rsvim.js"), ""),
+    (
+      Path::new("node_modules/host/package.json"),
+      r##"{"imports": {"#alias": {"import": "./esm.js", "default": "./cjs.js"}}}"##,
+    ),
+    (Path::new("node_modules/host/index.js"), ""),
+    (Path::new("node_modules/host/esm.js"), "export default 1;"),
+    (Path::new("node_modules/host/cjs.js"), "module.exports = 1;"),
+  ]);
+
+  let config_home = make_path_config(&_tp).config_home().clone();
+  let base = config_home.join("node_modules/host");
+  let resolver = FsResolver::new(&make_path_config(&_tp));
+  let actual = resolver.resolve(&base.to_string_lossy(), "#alias");
+  assert!(actual.is_ok(), "actual:{actual:?}");
+  assert_eq!(
+    Path::new(&actual.unwrap()).normalize().unwrap(),
+    base.join("esm.js").normalize().unwrap()
+  );
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn npm_package_nested_dependency1() {
+  test_log_init();
+
+  // `node_modules/host/node_modules/dep` (v1) shadows `node_modules/dep` (v2)
+  // for imports coming from inside `host`.
+  let _tp = make_configs(vec![
+    (Path::new("rsvim.js"), ""),
+    (Path::new("node_modules/host/index.js"), ""),
+    (
+      Path::new("node_modules/host/node_modules/dep/index.js"),
+      "// v1",
+    ),
+    (Path::new("node_modules/dep/index.js"), "// v2"),
+  ]);
+
+  let config_home = make_path_config(&_tp).config_home().clone();
+  let resolver = FsResolver::new(&make_path_config(&_tp));
+
+  let from_host = config_home.join("node_modules/host");
+  let actual = resolver.resolve(&from_host.to_string_lossy(), "dep");
+  assert!(actual.is_ok(), "actual:{actual:?}");
+  assert_eq!(
+    Path::new(&actual.unwrap()).normalize().unwrap(),
+    config_home
+      .join("node_modules/host/node_modules/dep/index.js")
+      .normalize()
+      .unwrap()
+  );
+
+  // From config home, falls back to top level `node_modules`.
+  let actual = resolver.resolve(&config_home.to_string_lossy(), "dep");
+  assert!(actual.is_ok(), "actual:{actual:?}");
+  assert_eq!(
+    Path::new(&actual.unwrap()).normalize().unwrap(),
+    config_home
+      .join("node_modules/dep/index.js")
+      .normalize()
+      .unwrap()
+  );
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
 async fn node_builtin_module1() {
   test_log_init();
 

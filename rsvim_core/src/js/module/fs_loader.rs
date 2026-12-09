@@ -65,14 +65,21 @@ fn create_resolve_opts(path_config: &PathConfig) -> OxcResolveOptions {
   OxcResolveOptions {
     extensions: vec![".js".into()],
     extension_alias: vec![(".js".into(), vec![".js".into()])],
+    // Match the `import` condition (ESM semantics) so that `exports` and
+    // `imports` maps select the ES module entry, not the `require`/`default`
+    // (usually CommonJS) one. We deliberately don't match `node`, because
+    // Rsvim is not Node.js and such entries may depend on `node:*` builtins.
+    condition_names: vec!["import".into(), "module-sync".into()],
+    // The relative "node_modules" must come first, so a package always finds
+    // its own nested dependencies before the ones installed in config home.
     modules: vec![
-      path_config.config_home().to_string_lossy().to_string(),
+      "node_modules".to_string(),
       path_config
         .config_home()
         .join("node_modules")
         .to_string_lossy()
         .to_string(),
-      "node_modules".to_string(),
+      path_config.config_home().to_string_lossy().to_string(),
     ],
     // builtin_modules: false,
     ..OxcResolveOptions::default()
