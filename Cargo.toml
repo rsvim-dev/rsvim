@@ -56,7 +56,7 @@ log = { version = "0.4", features = [
 lru = "0.19"
 normpath = "1.5"
 num-traits = "0.2"
-oxc_resolver = "11.21"
+oxc_resolver = "11"
 path-absolutize = "4.0"
 proc-macro2 = "1"
 quote = "1"
@@ -94,6 +94,7 @@ tree-sitter-md = "0.5"
 tree-sitter-rust = "0.24"
 tree-sitter-toml-ng = "0.7"
 unicode-width = "0.2"
+url = "2"
 
 # js engine
 rquickjs = { version = "0.15", default-features = false, features = [
