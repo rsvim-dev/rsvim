@@ -54,9 +54,15 @@ impl ModuleLoader {
     let url = if name.starts_with('<') && name.ends_with('>') {
       None
     } else {
-      // Inline source may have a filename but no file on disk.
-      let path =
-        std::fs::canonicalize(name).or_else(|_| std::path::absolute(name))?;
+      // Inline source may have a filename but no file on disk, so fall back to
+      // a lexical absolute path. It must also drop `.` and `..`, which
+      // `std::path::absolute` keeps on Unix: `Url::from_file_path` copies
+      // `/a/../b.js` into `file:///a/../b.js` as is, while parsing that URL
+      // normalizes it to `file:///b.js`. The module name would then differ
+      // from the URL that a relative import of the same file resolves to.
+      let path = std::fs::canonicalize(name).or_else(|_| {
+        Path::new(name).absolutize().map(|path| path.into_owned())
+      })?;
       Some(Url::from_file_path(path).map_err(|_| {
         rquickjs::Error::new_loading_message(name, "invalid module path")
       })?)

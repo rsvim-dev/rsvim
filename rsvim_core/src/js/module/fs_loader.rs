@@ -13,6 +13,7 @@ use rquickjs::loader::ImportAttributes;
 use rquickjs::loader::Loader;
 use rquickjs::loader::Resolver;
 use rquickjs::module::Declared;
+use std::path::Component;
 use std::sync::Arc;
 use url::Url;
 
@@ -130,13 +131,13 @@ impl FsResolver {
       Url::parse(base).map_err(|_| missing())?
     };
     let directory = file_path(&base.join(".").map_err(|_| missing())?)?;
-    let url = if name.starts_with(['/', '?'])
-      || matches!(name, "." | "..")
-      || name.starts_with("./")
-      || name.starts_with("../")
-      || (cfg!(windows)
-        && (name.starts_with(".\\") || name.starts_with("..\\")))
-    {
+    // `components()` treats `.\` and `..\` as relative on Windows only.
+    let is_relative = name.starts_with(['/', '?'])
+      || matches!(
+        Path::new(name).components().next(),
+        Some(Component::CurDir | Component::ParentDir)
+      );
+    let url = if is_relative {
       base.join(name).map_err(|_| missing())?
     } else {
       // A native absolute Windows path can look like a URL with a one-letter scheme.

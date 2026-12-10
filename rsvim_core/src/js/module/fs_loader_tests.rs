@@ -2437,6 +2437,27 @@ Rsvim.cmd.echo(import.meta.resolve('./utils/a%20%23%25.js'));
 
   #[tokio::test]
   #[cfg_attr(miri, ignore)]
+  async fn inline_module_url_drops_dot_segments() {
+    test_log_init();
+
+    // `missing/` does not exist, so the name cannot be canonicalized and
+    // `declare` falls back to a lexical absolute path.
+    let mut js = crate::tests::js::make_js_runtime();
+    let result = js.runtime.execute_module(
+      "missing/./../inline.js",
+      Some("throw new Error(import.meta.url);"),
+    );
+    let Err(TheErr::JsError(err)) = result else {
+      panic!("expected a javascript error, got {result:?}");
+    };
+    let expected =
+      Url::from_file_path(std::env::current_dir().unwrap().join("inline.js"))
+        .unwrap();
+    assert_eq!(err.message, format!("Error: {expected}"));
+  }
+
+  #[tokio::test]
+  #[cfg_attr(miri, ignore)]
   async fn resolve_missing_relative_file_without_loading_it() -> IoResult<()> {
     test_log_init();
 
