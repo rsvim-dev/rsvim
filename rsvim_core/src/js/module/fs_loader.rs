@@ -199,6 +199,12 @@ enum ResolveFor {
 
 fn file_path(url: &Url) -> TheResult<PathBuf> {
   let invalid = || TheErr::ModuleNotFound(url.as_str().into());
+  // Reject:
+  // - A non-`file:///` URL, which has no path on disk.
+  // - An encoded separator in the path, `%2F`, plus `%5C` on Windows (any
+  //   case). Decoded, it splits one URL segment into several, e.g. `..%2Fx.js`
+  //   survives URL `..` normalization and then reads `../x.js`.
+  // - An encoded NUL, `%00`, which no filesystem path can contain.
   if url.scheme() != "file"
     || url.path().as_bytes().windows(3).any(|s| {
       s.eq_ignore_ascii_case(b"%2f")
