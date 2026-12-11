@@ -118,6 +118,12 @@ impl FsResolver {
     purpose: ResolveFor,
   ) -> TheResult<Url> {
     let missing = || TheErr::ModuleNotFound(name.into());
+    // TODO: The '<>' and 'eval_script' is to detect whether current js file
+    // name is a user input `:js` command, or a js file on local file system.
+    // For user input `:js`, we will also create a mock js file name
+    // <:command-js>, and create a js module for it with this fake file name.
+    // Investigate whether we can directly evaluate the js string, instead of
+    // create a js module first, so avoid such ugly '<>' detection.
     let base = if (base.starts_with('<') && base.ends_with('>'))
       || base == "eval_script"
     {
