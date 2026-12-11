@@ -98,9 +98,6 @@ impl FsResolver {
   }
 
   fn lookup(&self, directory: &Path, name: &str) -> TheResult<Resolution> {
-    if name.contains('\0') {
-      return Err(TheErr::ModuleNotFound(name.into()));
-    }
     self
       .resolver
       .resolve(directory, name)
