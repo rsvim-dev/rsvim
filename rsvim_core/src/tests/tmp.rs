@@ -42,6 +42,11 @@ impl TempDir {
   pub fn path(&self) -> &Path {
     self.0.path()
   }
+
+  /// Returns a child path without creating it on disk.
+  pub fn child<P: AsRef<Path>>(&self, path: P) -> ChildPath {
+    PathChild::child(self, path)
+  }
 }
 
 impl AsRef<Path> for TempDir {
