@@ -11,6 +11,7 @@ use crate::state::ops::CursorInsertPayload;
 use crate::state::ops::Operation;
 use crate::tests::evloop::*;
 use crate::tests::log::init as test_log_init;
+use crate::tests::tmp::NamedTempFile;
 use crate::tests::tmp::TempDir;
 use crate::ui::tree::internal::inode::Inodify;
 use assert_fs::prelude::*;
@@ -377,8 +378,7 @@ async fn multi_thread_runtime_smoke() -> IoResult<()> {
 async fn write_survives_immediate_exit() -> IoResult<()> {
   test_log_init();
 
-  let tmpfile =
-    assert_fs::NamedTempFile::new("write-survives-exit.txt").unwrap();
+  let tmpfile = NamedTempFile::new("write-survives-exit.txt").unwrap();
   let src = format!(
     r#"
   const fs = Rsvim.fs;
@@ -782,7 +782,7 @@ async fn timer_callback_marks_the_editor_dirty() -> IoResult<()> {
 async fn finished_operation_marks_the_editor_dirty() -> IoResult<()> {
   test_log_init();
 
-  let data = assert_fs::NamedTempFile::new("loop-completion.txt").unwrap();
+  let data = NamedTempFile::new("loop-completion.txt").unwrap();
   std::fs::write(data.path(), "payload").unwrap();
   let src = format!(
     r#"

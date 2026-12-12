@@ -1,5 +1,6 @@
 use super::*;
 use crate::js::resource::ResourceTable;
+use crate::tests::tmp::NamedTempFile;
 use crate::tests::tmp::TempDir;
 use assert_fs::prelude::*;
 
@@ -7,7 +8,7 @@ use assert_fs::prelude::*;
 #[cfg_attr(miri, ignore)]
 fn open_read_write_close_round_trip() {
   crate::tests::log::init();
-  let tmpfile = assert_fs::NamedTempFile::new("fs-neutral.txt").unwrap();
+  let tmpfile = NamedTempFile::new("fs-neutral.txt").unwrap();
 
   let file = fs_open_s(
     tmpfile.path(),
@@ -41,7 +42,7 @@ fn open_read_write_close_round_trip() {
 #[cfg_attr(miri, ignore)]
 fn read_error_names_the_path() {
   crate::tests::log::init();
-  let tmpfile = assert_fs::NamedTempFile::new("fs-write-only.txt").unwrap();
+  let tmpfile = NamedTempFile::new("fs-write-only.txt").unwrap();
   let file = fs_open_s(
     tmpfile.path(),
     FsOpenOptionsBuilder::default()

@@ -15,7 +15,7 @@ use crate::syntax::Syntax;
 use crate::syntax::SyntaxEdit;
 use crate::syntax::SyntaxEditNew;
 use crate::syntax::SyntaxManager;
-use assert_fs::NamedTempFile;
+use crate::tests::tmp::NamedTempFile;
 use compact_str::ToCompactString;
 use ropey::Rope;
 use ropey::RopeBuilder;

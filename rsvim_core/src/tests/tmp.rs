@@ -1,10 +1,14 @@
 //! Temporary filesystem fixtures for tests.
 
+#[cfg(not(windows))]
+pub use assert_fs::NamedTempFile;
 use assert_fs::fixture::ChildPath;
 use assert_fs::fixture::FixtureError;
 #[cfg(windows)]
 use assert_fs::fixture::FixtureKind;
 use assert_fs::prelude::PathChild;
+#[cfg(windows)]
+use std::ffi::OsStr;
 use std::ops::Deref;
 use std::path::Path;
 
@@ -57,5 +61,61 @@ impl Deref for TempDir {
 impl PathChild for TempDir {
   fn child<P: AsRef<Path>>(&self, path: P) -> ChildPath {
     self.0.child(path)
+  }
+}
+
+/// A named file fixture in a unique directory under `./.tmp`.
+#[cfg(windows)]
+pub struct NamedTempFile {
+  dir: assert_fs::TempDir,
+  file: ChildPath,
+}
+
+#[cfg(windows)]
+impl NamedTempFile {
+  /// Creates the parent directory, leaving the file absent until written.
+  ///
+  /// # Errors
+  /// Returns a fixture error if the directory cannot be created.
+  pub fn new<S: AsRef<OsStr>>(name: S) -> Result<Self, FixtureError> {
+    let dir = TempDir::new()?.0;
+    let file = dir.child(Path::new(name.as_ref()));
+    Ok(Self { dir, file })
+  }
+
+  /// Returns the path to the temporary file.
+  pub fn path(&self) -> &Path {
+    self.file.path()
+  }
+
+  /// Removes the file and its temporary directory.
+  ///
+  /// # Errors
+  /// Returns a fixture error if cleanup fails.
+  pub fn close(self) -> Result<(), FixtureError> {
+    self.dir.close()
+  }
+}
+
+#[cfg(windows)]
+impl std::fmt::Debug for NamedTempFile {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    f.debug_tuple("NamedTempFile").field(&self.path()).finish()
+  }
+}
+
+#[cfg(windows)]
+impl AsRef<Path> for NamedTempFile {
+  fn as_ref(&self) -> &Path {
+    self.path()
+  }
+}
+
+#[cfg(windows)]
+impl Deref for NamedTempFile {
+  type Target = ChildPath;
+
+  fn deref(&self) -> &Self::Target {
+    &self.file
   }
 }

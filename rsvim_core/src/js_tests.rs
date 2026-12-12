@@ -8,6 +8,7 @@ use crate::prelude::*;
 use crate::tests::js::make_editor;
 use crate::tests::js::make_js_runtime;
 use crate::tests::log::init as test_log_init;
+use crate::tests::tmp::NamedTempFile;
 use rquickjs::Context;
 use rquickjs::Module;
 use rquickjs::Result as JsResult;
@@ -106,7 +107,7 @@ async fn running_javascript_marks_the_runtime_dirty() {
 async fn a_finished_operation_marks_the_runtime_dirty() {
   test_log_init();
   let mut js = make_js_runtime();
-  let file = assert_fs::NamedTempFile::new("runtime-dirty.txt").unwrap();
+  let file = NamedTempFile::new("runtime-dirty.txt").unwrap();
   std::fs::write(file.path(), "x").unwrap();
   let path = file.path().to_string_lossy().to_string();
 
@@ -360,7 +361,7 @@ async fn a_failing_operation_rejects_with_its_message() {
 async fn a_completion_for_a_dropped_operation_is_ignored() {
   test_log_init();
   let mut js = make_js_runtime();
-  let file = assert_fs::NamedTempFile::new("runtime-dropped.txt").unwrap();
+  let file = NamedTempFile::new("runtime-dropped.txt").unwrap();
   std::fs::write(file.path(), "x").unwrap();
   let path = file.path().to_string_lossy().to_string();
 
@@ -393,7 +394,7 @@ async fn a_completion_for_a_dropped_operation_is_ignored() {
 async fn in_flight_operations_are_counted() {
   test_log_init();
   let mut js = make_js_runtime();
-  let file = assert_fs::NamedTempFile::new("runtime-count.txt").unwrap();
+  let file = NamedTempFile::new("runtime-count.txt").unwrap();
   std::fs::write(file.path(), "x").unwrap();
   let path = file.path().to_string_lossy().to_string();
 
@@ -418,7 +419,7 @@ async fn in_flight_operations_are_counted() {
 async fn dropping_a_runtime_with_pending_state_does_not_abort() {
   test_log_init();
   let mut js = make_js_runtime();
-  let file = assert_fs::NamedTempFile::new("runtime-drop.txt").unwrap();
+  let file = NamedTempFile::new("runtime-drop.txt").unwrap();
   std::fs::write(file.path(), "x").unwrap();
   let path = file.path().to_string_lossy().to_string();
 
