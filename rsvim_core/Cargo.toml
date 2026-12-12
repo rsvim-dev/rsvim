@@ -82,6 +82,7 @@ tokio-util = { workspace = true, features = ["full"] }
 toml = { workspace = true, features = ["fast_hash"] }
 tree-sitter = { workspace = true }
 tree-sitter-loader = { workspace = true }
+url = { workspace = true }
 
 # js engine
 rquickjs = { workspace = true }

@@ -4,6 +4,7 @@ use crate::state::ops::CursorInsertPayload;
 use crate::state::ops::Operation;
 use crate::tests::evloop::*;
 use crate::tests::log::init as test_log_init;
+use crate::tests::tmp::NamedTempFile;
 use assert_fs::prelude::FileTouch;
 use assert_fs::prelude::FileWriteStr;
 use compact_str::ToCompactString;
@@ -333,7 +334,7 @@ async fn test_async_command() -> IoResult<()> {
     MockOperation::WaitIdle,
   ];
 
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   tmpfile.touch().unwrap();
   tmpfile.write_str("Hello, World").unwrap();
   info!("tmpfile:{:?}", tmpfile.path());

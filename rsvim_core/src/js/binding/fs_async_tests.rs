@@ -1,12 +1,14 @@
 use crate::prelude::*;
 use crate::tests::js::make_js_runtime;
 use crate::tests::log::init as test_log_init;
+use crate::tests::tmp::NamedTempFile;
+use crate::tests::tmp::TempDir;
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
 async fn open_write_read_close_roundtrip() {
   test_log_init();
-  let file = assert_fs::NamedTempFile::new("rqjs-fs-async.txt").unwrap();
+  let file = NamedTempFile::new("rqjs-fs-async.txt").unwrap();
   let path = file.path().to_string_lossy().to_string();
   let mut js = make_js_runtime();
 
@@ -33,7 +35,7 @@ async fn open_write_read_close_roundtrip() {
 #[cfg_attr(miri, ignore)]
 async fn read_fills_the_caller_buffer() {
   test_log_init();
-  let file = assert_fs::NamedTempFile::new("rqjs-fs-async-read.txt").unwrap();
+  let file = NamedTempFile::new("rqjs-fs-async-read.txt").unwrap();
   std::fs::write(file.path(), "abcdef").unwrap();
   let path = file.path().to_string_lossy().to_string();
   let mut js = make_js_runtime();
@@ -64,7 +66,7 @@ async fn read_fills_the_caller_buffer() {
 #[cfg_attr(miri, ignore)]
 async fn read_into_a_buffer_that_shrank_does_not_overrun() {
   test_log_init();
-  let file = assert_fs::NamedTempFile::new("rqjs-fs-async-shrink.txt").unwrap();
+  let file = NamedTempFile::new("rqjs-fs-async-shrink.txt").unwrap();
   std::fs::write(file.path(), "abcdef").unwrap();
   let path = file.path().to_string_lossy().to_string();
   let mut js = make_js_runtime();
@@ -105,8 +107,7 @@ async fn read_into_a_buffer_that_shrank_does_not_overrun() {
 #[cfg_attr(miri, ignore)]
 async fn close_while_a_read_is_in_flight() {
   test_log_init();
-  let file =
-    assert_fs::NamedTempFile::new("rqjs-fs-async-close-read.txt").unwrap();
+  let file = NamedTempFile::new("rqjs-fs-async-close-read.txt").unwrap();
   std::fs::write(file.path(), "abcdef").unwrap();
   let path = file.path().to_string_lossy().to_string();
   let mut js = make_js_runtime();
@@ -140,8 +141,7 @@ async fn close_while_a_read_is_in_flight() {
 #[cfg_attr(miri, ignore)]
 async fn close_while_a_write_is_in_flight() {
   test_log_init();
-  let file =
-    assert_fs::NamedTempFile::new("rqjs-fs-async-close-write.txt").unwrap();
+  let file = NamedTempFile::new("rqjs-fs-async-close-write.txt").unwrap();
   let path = file.path().to_string_lossy().to_string();
   let mut js = make_js_runtime();
 
@@ -172,7 +172,7 @@ async fn close_while_a_write_is_in_flight() {
 #[cfg_attr(miri, ignore)]
 async fn read_text_file_resolves_to_the_contents() {
   test_log_init();
-  let file = assert_fs::NamedTempFile::new("rqjs-fs-async-text.txt").unwrap();
+  let file = NamedTempFile::new("rqjs-fs-async-text.txt").unwrap();
   std::fs::write(file.path(), "hello world").unwrap();
   let path = file.path().to_string_lossy().to_string();
   let mut js = make_js_runtime();
@@ -190,7 +190,7 @@ async fn read_text_file_resolves_to_the_contents() {
 #[cfg_attr(miri, ignore)]
 async fn read_file_resolves_to_an_array_buffer() {
   test_log_init();
-  let file = assert_fs::NamedTempFile::new("rqjs-fs-async-bytes.txt").unwrap();
+  let file = NamedTempFile::new("rqjs-fs-async-bytes.txt").unwrap();
   std::fs::write(file.path(), "xyz").unwrap();
   let path = file.path().to_string_lossy().to_string();
   let mut js = make_js_runtime();
@@ -208,7 +208,7 @@ async fn read_file_resolves_to_an_array_buffer() {
 #[cfg_attr(miri, ignore)]
 async fn stat_resolves_to_a_metadata_object() {
   test_log_init();
-  let file = assert_fs::NamedTempFile::new("rqjs-fs-async-stat.txt").unwrap();
+  let file = NamedTempFile::new("rqjs-fs-async-stat.txt").unwrap();
   std::fs::write(file.path(), "12345").unwrap();
   let path = file.path().to_string_lossy().to_string();
   let mut js = make_js_runtime();
@@ -239,7 +239,7 @@ async fn missing_file_rejects_the_promise() {
 #[cfg_attr(miri, ignore)]
 async fn mkdir_and_read_dir_roundtrip() {
   test_log_init();
-  let dir = assert_fs::TempDir::new().unwrap();
+  let dir = TempDir::new().unwrap();
   let target = dir.path().join("nested");
   let target = target.to_string_lossy().to_string();
   let mut js = make_js_runtime();
@@ -282,7 +282,7 @@ async fn mkdir_and_read_dir_roundtrip() {
 #[cfg_attr(miri, ignore)]
 async fn only_mutations_are_tracked_as_blocked() {
   test_log_init();
-  let dir = assert_fs::TempDir::new().unwrap();
+  let dir = TempDir::new().unwrap();
   let target = dir.path().join("made");
   let target = target.to_string_lossy().to_string();
   let mut js = make_js_runtime();

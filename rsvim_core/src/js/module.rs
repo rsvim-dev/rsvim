@@ -22,15 +22,10 @@ use rquickjs::loader::ImportAttributes;
 use rquickjs::loader::Loader;
 use rquickjs::loader::Resolver;
 use rquickjs::module::Declared;
+use url::Url;
 
 #[cfg(test)]
 mod fs_loader_tests;
-
-/// The identity of a loaded module.
-pub type ModulePath = String;
-
-/// The source text of a loaded module.
-pub type ModuleSource = String;
 
 /// Initializes the same metadata for entry modules and imported dependencies.
 #[derive(Clone)]
@@ -55,8 +50,26 @@ impl ModuleLoader {
     name: &str,
     source: String,
   ) -> JsResult<Module<'js, Declared>> {
+    let is_main = self.config_entry.as_deref() == Some(Path::new(name));
+    let url = if name.starts_with('<') && name.ends_with('>') {
+      None
+    } else {
+      // Inline source may have a filename but no file on disk, so fall back to
+      // a lexical absolute path. It must also drop `.` and `..`, which
+      // `std::path::absolute` keeps on Unix: `Url::from_file_path` copies
+      // `/a/../b.js` into `file:///a/../b.js` as is, while parsing that URL
+      // normalizes it to `file:///b.js`. The module name would then differ
+      // from the URL that a relative import of the same file resolves to.
+      let path = std::fs::canonicalize(name).or_else(|_| {
+        Path::new(name).absolutize().map(|path| path.into_owned())
+      })?;
+      Some(Url::from_file_path(path).map_err(|_| {
+        rquickjs::Error::new_loading_message(name, "invalid module path")
+      })?)
+    };
+    let name = url.as_ref().map_or(name, Url::as_str);
     let module = Module::declare(ctx.clone(), name, source)?;
-    self.set_import_meta(&module, name)?;
+    self.set_import_meta(&module, name, url.as_ref(), is_main)?;
     Ok(module)
   }
 
@@ -64,26 +77,25 @@ impl ModuleLoader {
     &self,
     module: &Module<'js, Declared>,
     name: &str,
+    url: Option<&Url>,
+    is_main: bool,
   ) -> JsResult<()> {
     let meta = module.meta()?;
-    let path = Path::new(name);
-    if name.starts_with('<') && name.ends_with('>') {
-      meta.set("url", name)?;
-    } else {
-      // Inline source and files removed after loading may lack a real path.
-      let filepath = path
-        .normalize()
-        .or_else(|_| path.absolutize().map(|path| path.into_owned()))
-        .unwrap_or_else(|_| path.to_path_buf());
-      let dirname = paths::maybe_parent(&filepath).to_string_lossy();
-      meta.set("filename", name)?;
-      meta.set("dirname", dirname.as_ref())?;
-      meta.set("url", format!("file://{}", filepath.to_string_lossy()))?;
+    meta.set("url", name)?;
+    meta.set("main", is_main)?;
+    if let Some(url) = url {
+      let path = url.to_file_path().map_err(|_| {
+        rquickjs::Error::new_loading_message(name, "invalid module URL")
+      })?;
+      meta.set("filename", path.to_string_lossy().as_ref())?;
+      meta.set(
+        "dirname",
+        paths::maybe_parent(&path).to_string_lossy().as_ref(),
+      )?;
     }
-    meta.set("main", self.config_entry.as_deref() == Some(path))?;
 
     let importer = name.to_owned();
-    let resolver = self.clone();
+    let resolver = self.fs_resolver.clone();
     set_function_to(
       module.ctx(),
       &meta,
@@ -95,23 +107,19 @@ impl ModuleLoader {
             &TheErr::ArgumentsNotEnough.to_string(),
           ));
         };
-        resolver
-          .clone()
-          .resolve(&ctx, &importer, &specifier, None)
-          .map_err(|_| {
-            Exception::throw_type(
-              &ctx,
-              &TheErr::ModuleNotFound(specifier).to_string(),
-            )
-          })
+        resolver.resolve_meta(&importer, &specifier).map_err(|_| {
+          Exception::throw_type(
+            &ctx,
+            &TheErr::ModuleNotFound(specifier).to_string(),
+          )
+        })
       },
     )
   }
 }
 
 impl Resolver for ModuleLoader {
-  /// Resolves modules on the filesystem. Shared by the engine and
-  /// `import.meta.resolve`.
+  /// Resolves module identities for the engine.
   fn resolve<'js>(
     &mut self,
     ctx: &Ctx<'js>,
@@ -128,10 +136,12 @@ impl Loader for ModuleLoader {
     &mut self,
     ctx: &Ctx<'js>,
     name: &str,
-    attributes: Option<ImportAttributes<'js>>,
+    _attributes: Option<ImportAttributes<'js>>,
   ) -> JsResult<Module<'js, Declared>> {
-    let module = Loader::load(&mut FsLoader, ctx, name, attributes)?;
-    self.set_import_meta(&module, name)?;
+    let url = Url::parse(name)
+      .map_err(|e| rquickjs::Error::new_loading_message(name, e.to_string()))?;
+    let module = FsLoader.load_url(ctx, &url)?;
+    self.set_import_meta(&module, name, Some(&url), false)?;
     Ok(module)
   }
 }

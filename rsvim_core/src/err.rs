@@ -2,7 +2,6 @@
 
 use crate::buf::BufferId;
 use crate::js::err::JsError;
-use crate::js::module::ModulePath;
 use crate::js::resource::ResourceId;
 use compact_str::CompactString;
 use std::path::PathBuf;
@@ -67,10 +66,10 @@ pub enum TheErr {
   JsError(Box<JsError>),
 
   #[error("Failed to load module `{0}`: {1}.")]
-  LoadModuleFailed(ModulePath, IoErr),
+  LoadModuleFailed(String, IoErr),
 
   #[error("Module `{0}` not found.")]
-  ModuleNotFound(ModulePath),
+  ModuleNotFound(String),
 
   #[error("Failed to compile typescript: {0}.")]
   CompileTypeScriptFailed(CompactString),

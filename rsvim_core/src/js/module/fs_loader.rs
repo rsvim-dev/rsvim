@@ -1,10 +1,8 @@
 //! Fs (filesystem) module loader.
 
 use crate::evloop::path_cfg::PathConfig;
-use crate::js::module::ModulePath;
-use crate::js::module::ModuleSource;
 use crate::prelude::*;
-use crate::util::paths;
+use oxc_resolver::Resolution;
 use oxc_resolver::ResolveOptions as OxcResolveOptions;
 use oxc_resolver::Resolver as OxcResolver;
 use rquickjs::Ctx;
@@ -15,7 +13,9 @@ use rquickjs::loader::ImportAttributes;
 use rquickjs::loader::Loader;
 use rquickjs::loader::Resolver;
 use rquickjs::module::Declared;
+use std::path::Component;
 use std::sync::Arc;
+use url::Url;
 
 /// Checks if path is a JSON file.
 fn is_json_import(path: &Path) -> bool {
@@ -31,7 +31,7 @@ fn wrap_json(source: &str) -> String {
 }
 
 /// Loads contents from a file.
-fn load_source(path: &Path) -> TheResult<ModuleSource> {
+fn load_source(path: &Path) -> TheResult<String> {
   match std::fs::read_to_string(path) {
     Ok(source) => {
       let source = if is_json_import(path) {
@@ -46,19 +46,6 @@ fn load_source(path: &Path) -> TheResult<ModuleSource> {
       e,
     )),
   }
-}
-
-/// Loads import as file.
-fn load_as_file(path: &Path) -> TheResult<(PathBuf, ModuleSource)> {
-  // If path is a file.
-  if path.is_file() {
-    return match load_source(path) {
-      Ok(source) => Ok((path.to_path_buf(), source)),
-      Err(e) => Err(e),
-    };
-  }
-
-  Err(TheErr::ModuleNotFound(path.to_string_lossy().to_string()))
 }
 
 fn create_resolve_opts(path_config: &PathConfig) -> OxcResolveOptions {
@@ -110,28 +97,124 @@ impl FsResolver {
     }
   }
 
-  /// Resolve module path by specifier in local filesystem.
-  pub fn resolve(&self, base: &str, specifier: &str) -> TheResult<ModulePath> {
-    self.resolve_impl(&self.resolver, base, specifier)
+  fn lookup(&self, directory: &Path, name: &str) -> TheResult<Resolution> {
+    self
+      .resolver
+      .resolve(directory, name)
+      .map_err(|_| TheErr::ModuleNotFound(name.into()))
   }
 
-  fn resolve_impl(
+  /// Resolve a module identity without requiring a URL-relative file to exist.
+  pub fn resolve_meta(&self, base: &str, name: &str) -> TheResult<String> {
+    self
+      .resolve_url(base, name, ResolveFor::Metadata)
+      .map(Into::into)
+  }
+
+  fn resolve_url(
     &self,
-    resolver: &OxcResolver,
     base: &str,
-    specifier: &str,
-  ) -> TheResult<ModulePath> {
-    let base = Path::new(base).to_path_buf();
-    trace!(
-      "|FsResolver::resolve| base:{:?}, specifier:{:?}",
-      base, specifier
-    );
-
-    match resolver.resolve(&base, specifier) {
-      Ok(resolution) => Ok(resolution.path().to_string_lossy().to_string()),
-      Err(_) => Err(TheErr::ModuleNotFound(specifier.to_string())),
-    }
+    name: &str,
+    purpose: ResolveFor,
+  ) -> TheResult<Url> {
+    let missing = || TheErr::ModuleNotFound(name.into());
+    // TODO: The '<>' and 'eval_script' is to detect whether current js file
+    // name is a user input `:js` command, or a js file on local file system.
+    // For user input `:js`, we will also create a mock js file name
+    // <:command-js>, and create a js module for it with this fake file name.
+    // Investigate whether we can directly evaluate the js string, instead of
+    // create a js module first, so avoid such ugly '<>' detection.
+    let base = if (base.starts_with('<') && base.ends_with('>'))
+      || base == "eval_script"
+    {
+      // Synthetic scripts have no importer on disk; resolve from cwd.
+      Url::from_directory_path(std::env::current_dir().map_err(|_| missing())?)
+        .map_err(|_| missing())?
+    } else {
+      Url::parse(base).map_err(|_| missing())?
+    };
+    let directory = file_path(&base.join(".").map_err(|_| missing())?)?;
+    // `components()` treats `.\` and `..\` as relative on Windows only.
+    let is_relative = name.starts_with(['/', '?'])
+      || matches!(
+        Path::new(name).components().next(),
+        Some(Component::CurDir | Component::ParentDir)
+      );
+    let url = if is_relative {
+      base.join(name).map_err(|_| missing())?
+    } else {
+      // A native absolute Windows path can look like a URL with a one-letter scheme.
+      if cfg!(windows) && Path::new(name).is_absolute() {
+        return self.resolve_package_or_path(&directory, name);
+      }
+      match Url::parse(name) {
+        Ok(url) => url,
+        Err(url::ParseError::RelativeUrlWithoutBase) => {
+          // Bare package names and #imports are package requests, not URL references.
+          return self.resolve_package_or_path(&directory, name);
+        }
+        Err(_) => return Err(missing()),
+      }
+    };
+    let path = file_path(&url)?;
+    let pathname_url = &url[..url::Position::AfterPath];
+    // Hand oxc the encoded file URL, not a decoded path containing literal
+    // `?` or `#` that its specifier parser would reinterpret as a suffix.
+    let path = if path.is_file() {
+      path.canonicalize().map_err(|_| missing())?
+    } else {
+      match self.lookup(&directory, pathname_url) {
+        Ok(r) => r.into_path_buf(),
+        Err(_) if matches!(purpose, ResolveFor::Metadata) && !path.exists() => {
+          return Ok(url);
+        }
+        Err(err) => return Err(err),
+      }
+    };
+    let mut result = Url::from_file_path(path).map_err(|_| missing())?;
+    result.set_query(url.query());
+    result.set_fragment(url.fragment());
+    Ok(result)
   }
+
+  fn resolve_package_or_path(
+    &self,
+    directory: &Path,
+    name: &str,
+  ) -> TheResult<Url> {
+    let resolution = self.lookup(directory, name)?;
+    let mut url = Url::from_file_path(resolution.path())
+      .map_err(|_| TheErr::ModuleNotFound(name.into()))?;
+    url.set_query(resolution.query().and_then(|q| q.strip_prefix('?')));
+    url.set_fragment(resolution.fragment().and_then(|f| f.strip_prefix('#')));
+    Ok(url)
+  }
+}
+
+#[derive(Clone, Copy)]
+enum ResolveFor {
+  Import,
+  Metadata,
+}
+
+fn file_path(url: &Url) -> TheResult<PathBuf> {
+  let invalid = || TheErr::ModuleNotFound(url.as_str().into());
+  // Reject:
+  // - A non-`file:///` URL, which has no path on disk.
+  // - An encoded separator in the path, `%2F`, plus `%5C` on Windows (any
+  //   case). Decoded, it splits one URL segment into several, e.g. `..%2Fx.js`
+  //   survives URL `..` normalization and then reads `../x.js`.
+  // - An encoded NUL, `%00`, which no filesystem path can contain.
+  if url.scheme() != "file"
+    || url.path().as_bytes().windows(3).any(|s| {
+      s.eq_ignore_ascii_case(b"%2f")
+        || (cfg!(windows) && s.eq_ignore_ascii_case(b"%5c"))
+        || s == b"%00"
+    })
+  {
+    return Err(invalid());
+  }
+  url.to_file_path().map_err(|()| invalid())
 }
 
 // The two traits below are the resolution and loading half of the filesystem
@@ -153,13 +236,9 @@ impl Resolver for FsResolver {
     name: &str,
     _attributes: Option<ImportAttributes<'js>>,
   ) -> JsResult<String> {
-    // QuickJS hands the resolver the importing module's *file path* (the name
-    // it knows the module by), while `oxc_resolver` resolves a specifier
-    // against a *directory*. Without the `maybe_parent` hop every relative
-    // import would resolve against `<importer>.js/` and fail.
-    let base = paths::maybe_parent(base).to_string_lossy().to_string();
     self
-      .resolve_impl(&self.resolver, &base, name)
+      .resolve_url(base, name, ResolveFor::Import)
+      .map(Into::into)
       .map_err(|_| JsError::new_resolving(base, name))
   }
 }
@@ -178,12 +257,15 @@ impl FsLoader {
     Self
   }
 
-  /// Load module source by its module path, which must be a file path.
-  pub fn load(&self, specifier: &str) -> TheResult<ModuleSource> {
-    // Load source.
-    let path = Path::new(specifier);
-    let maybe_source = load_as_file(path)?;
-    Ok(maybe_source.1)
+  pub fn load_url<'js>(
+    &self,
+    ctx: &Ctx<'js>,
+    url: &Url,
+  ) -> JsResult<Module<'js, Declared>> {
+    let source = file_path(url)
+      .and_then(|p| load_source(&p))
+      .map_err(|e| JsError::new_loading_message(url.as_str(), e.to_string()))?;
+    Module::declare(ctx.clone(), url.as_str(), source)
   }
 }
 
@@ -194,8 +276,8 @@ impl Loader for FsLoader {
     name: &str,
     _attributes: Option<ImportAttributes<'js>>,
   ) -> JsResult<Module<'js, Declared>> {
-    let source = load_as_file(Path::new(name))
+    let url = Url::parse(name)
       .map_err(|e| JsError::new_loading_message(name, e.to_string()))?;
-    Module::declare(ctx.clone(), name.to_string(), source.1)
+    self.load_url(ctx, &url)
   }
 }

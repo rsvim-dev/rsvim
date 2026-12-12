@@ -69,3 +69,4 @@ A few tips:
   (`#[cfg(test)] mod xxx_tests;`). Within each section, there should be no blank lines.
 - Never import through `super` (`use super::xxx;` / `pub use super::xxx;`)
   outside unit test files (`xxx_tests.rs`).
+- Never use `pub(...)` such as `pub(super)`, `pub(crate)`, etc, just `pub`.

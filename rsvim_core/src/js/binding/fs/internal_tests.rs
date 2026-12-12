@@ -1,12 +1,14 @@
 use super::*;
 use crate::js::resource::ResourceTable;
+use crate::tests::tmp::NamedTempFile;
+use crate::tests::tmp::TempDir;
 use assert_fs::prelude::*;
 
 #[test]
 #[cfg_attr(miri, ignore)]
 fn open_read_write_close_round_trip() {
   crate::tests::log::init();
-  let tmpfile = assert_fs::NamedTempFile::new("fs-neutral.txt").unwrap();
+  let tmpfile = NamedTempFile::new("fs-neutral.txt").unwrap();
 
   let file = fs_open_s(
     tmpfile.path(),
@@ -40,7 +42,7 @@ fn open_read_write_close_round_trip() {
 #[cfg_attr(miri, ignore)]
 fn read_error_names_the_path() {
   crate::tests::log::init();
-  let tmpfile = assert_fs::NamedTempFile::new("fs-write-only.txt").unwrap();
+  let tmpfile = NamedTempFile::new("fs-write-only.txt").unwrap();
   let file = fs_open_s(
     tmpfile.path(),
     FsOpenOptionsBuilder::default()
@@ -63,7 +65,7 @@ fn read_error_names_the_path() {
 #[cfg_attr(miri, ignore)]
 fn read_dir_lists_the_temporary_directory() {
   crate::tests::log::init();
-  let dir = assert_fs::TempDir::new().unwrap();
+  let dir = TempDir::new().unwrap();
   dir.child("a.txt").touch().unwrap();
   let resource_table = ResourceTable::to_arc(ResourceTable::new());
 
@@ -83,7 +85,7 @@ fn read_dir_lists_the_temporary_directory() {
 #[cfg_attr(miri, ignore)]
 fn stat_reports_a_directory() {
   crate::tests::log::init();
-  let dir = assert_fs::TempDir::new().unwrap();
+  let dir = TempDir::new().unwrap();
   let meta = fs_stat_s(dir.path()).unwrap();
   assert!(meta.is_dir);
   assert!(!meta.is_file);
@@ -101,7 +103,7 @@ fn lstat_on_a_missing_path_is_an_error() {
 #[cfg_attr(miri, ignore)]
 fn mkdir_then_remove() {
   crate::tests::log::init();
-  let dir = assert_fs::TempDir::new().unwrap();
+  let dir = TempDir::new().unwrap();
   let nested = dir.path().join("a").join("b");
   fs_mkdir_s(
     &nested,
@@ -118,7 +120,7 @@ fn mkdir_then_remove() {
 #[cfg_attr(miri, ignore)]
 fn link_and_symlink() {
   crate::tests::log::init();
-  let dir = assert_fs::TempDir::new().unwrap();
+  let dir = TempDir::new().unwrap();
   let target = dir.child("target.txt");
   target.write_str("x").unwrap();
   let hard = dir.path().join("hard.txt");

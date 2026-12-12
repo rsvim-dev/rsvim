@@ -6,6 +6,7 @@ use crate::state::ops::Operation;
 use crate::tests::evloop::*;
 use crate::tests::js::with_state;
 use crate::tests::log::init as test_log_init;
+use crate::tests::tmp::NamedTempFile;
 use compact_str::ToCompactString;
 use regex::Regex;
 
@@ -142,7 +143,7 @@ mod tests_current1 {
     let terminal_cols = 10_u16;
     let terminal_rows = 10_u16;
 
-    let f1 = assert_fs::NamedTempFile::new("write_sync1.txt").unwrap();
+    let f1 = NamedTempFile::new("write_sync1.txt").unwrap();
 
     let src: &str = r#"
   const buf = Rsvim.buf;

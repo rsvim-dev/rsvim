@@ -2,6 +2,8 @@ use crate::cli::CliOptions;
 use crate::prelude::*;
 use crate::tests::evloop::*;
 use crate::tests::log::init as test_log_init;
+use crate::tests::tmp::NamedTempFile;
+use crate::tests::tmp::TempDir;
 use assert_fs::prelude::FileTouch;
 use assert_fs::prelude::FileWriteStr;
 use assert_fs::prelude::PathChild;
@@ -15,7 +17,7 @@ async fn test_open_close1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   tmpfile.touch().unwrap();
   info!("tmpfile:{:?}", tmpfile.path());
 
@@ -70,7 +72,7 @@ async fn test_open_close2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   tmpfile.touch().unwrap();
   info!("tmpfile:{:?}", tmpfile.path());
 
@@ -118,7 +120,7 @@ async fn test_open_close3() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
 
   let src = format!(
@@ -168,7 +170,7 @@ async fn test_open_close4() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
 
   let src = format!(
@@ -218,7 +220,7 @@ async fn test_open_close_failed1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
 
   let src = format!(
@@ -271,7 +273,7 @@ async fn test_open_close_failed2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
 
   let src = format!(
@@ -324,7 +326,7 @@ async fn test_read_write1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
   tmpfile.write_str("Hello, World!").unwrap();
@@ -380,7 +382,7 @@ async fn test_read_write2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
   tmpfile.write_str("Hello, World!").unwrap();
@@ -435,7 +437,7 @@ async fn test_read_write3() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
 
   let src = format!(
@@ -492,7 +494,7 @@ async fn test_read_write4() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
 
   let src = format!(
@@ -551,7 +553,7 @@ async fn test_read_write_after_close() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   tmpfile.write_str("Hello, World!").unwrap();
 
   let src = format!(
@@ -624,7 +626,7 @@ async fn test_read_file1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
   tmpfile.write_str("Hello, World!").unwrap();
@@ -677,7 +679,7 @@ async fn test_read_file2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
   tmpfile.write_str("Hello, World!").unwrap();
@@ -730,7 +732,7 @@ async fn test_read_text_file1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
   tmpfile.write_str("Hello, World!").unwrap();
@@ -778,7 +780,7 @@ async fn test_read_text_file2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
   tmpfile.write_str("Hello, World!").unwrap();
@@ -826,7 +828,7 @@ async fn test_fs_stat1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
   tmpfile.write_str("Hello, World!").unwrap();
@@ -879,7 +881,7 @@ async fn test_fs_stat2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
   tmpfile.write_str("Hello, World!").unwrap();
@@ -936,7 +938,7 @@ async fn test_fs_stat3() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmpfile = assert_fs::NamedTempFile::new("README.md").unwrap();
+  let tmpfile = NamedTempFile::new("README.md").unwrap();
   info!("tmpfile:{:?}", tmpfile);
   tmpfile.touch().unwrap();
   tmpfile.write_str("Hello, World!").unwrap();
@@ -993,7 +995,7 @@ async fn test_fs_symlink1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmp = assert_fs::TempDir::new().unwrap();
+  let tmp = TempDir::new().unwrap();
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
   original.write_str("Hello, World!").unwrap();
@@ -1060,7 +1062,7 @@ async fn test_fs_symlink2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmp = assert_fs::TempDir::new().unwrap();
+  let tmp = TempDir::new().unwrap();
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
   original.write_str("Hello, World!").unwrap();
@@ -1127,7 +1129,7 @@ async fn test_fs_symlink3() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmp = assert_fs::TempDir::new().unwrap();
+  let tmp = TempDir::new().unwrap();
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
   original.write_str("Hello, World!").unwrap();
@@ -1185,7 +1187,7 @@ async fn test_fs_link1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmp = assert_fs::TempDir::new().unwrap();
+  let tmp = TempDir::new().unwrap();
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
   original.write_str("Hello, World!").unwrap();
@@ -1251,7 +1253,7 @@ async fn test_fs_mkdir1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmp = assert_fs::TempDir::new().unwrap();
+  let tmp = TempDir::new().unwrap();
   let target1 = tmp.child("hello");
   let target2 = tmp.child("world");
 
@@ -1298,7 +1300,7 @@ async fn test_fs_mkdir2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmp = assert_fs::TempDir::new().unwrap();
+  let tmp = TempDir::new().unwrap();
   let target1 = tmp.child("hello").child("world");
   let target2 = tmp.child("good").child("bye");
 
@@ -1523,7 +1525,7 @@ use crate::tests::js::with_state;
 #[cfg_attr(miri, ignore)]
 fn open_write_read_close_roundtrip() {
   test_log_init();
-  let file = assert_fs::NamedTempFile::new("rqjs-fs.txt").unwrap();
+  let file = NamedTempFile::new("rqjs-fs.txt").unwrap();
   let path = file.path().to_string_lossy().to_string();
   with_state(|ctx, _state| {
     let src = format!(
@@ -1543,7 +1545,7 @@ fn open_write_read_close_roundtrip() {
 #[cfg_attr(miri, ignore)]
 fn read_sync_fills_the_caller_buffer() {
   test_log_init();
-  let file = assert_fs::NamedTempFile::new("rqjs-fs-read.txt").unwrap();
+  let file = NamedTempFile::new("rqjs-fs-read.txt").unwrap();
   std::fs::write(file.path(), "abcdef").unwrap();
   let path = file.path().to_string_lossy().to_string();
   with_state(|ctx, _state| {
@@ -1568,7 +1570,7 @@ fn read_sync_fills_the_caller_buffer() {
 #[cfg_attr(miri, ignore)]
 fn stat_sync_reports_a_file() {
   test_log_init();
-  let file = assert_fs::NamedTempFile::new("rqjs-fs-stat.txt").unwrap();
+  let file = NamedTempFile::new("rqjs-fs-stat.txt").unwrap();
   std::fs::write(file.path(), "1234").unwrap();
   let path = file.path().to_string_lossy().to_string();
   with_state(|ctx, _state| {
@@ -1590,7 +1592,7 @@ fn stat_sync_reports_a_file() {
 #[cfg_attr(miri, ignore)]
 fn read_dir_sync_lists_entries() {
   test_log_init();
-  let dir = assert_fs::TempDir::new().unwrap();
+  let dir = TempDir::new().unwrap();
   std::fs::write(dir.path().join("a.txt"), "").unwrap();
   let path = dir.path().to_string_lossy().to_string();
   with_state(|ctx, _state| {
@@ -1627,7 +1629,7 @@ fn missing_file_is_a_javascript_error() {
 #[cfg_attr(miri, ignore)]
 fn closed_file_is_a_javascript_error() {
   test_log_init();
-  let file = assert_fs::NamedTempFile::new("rqjs-fs-closed.txt").unwrap();
+  let file = NamedTempFile::new("rqjs-fs-closed.txt").unwrap();
   std::fs::write(file.path(), "abcdef").unwrap();
   let path = file.path().to_string_lossy().to_string();
   with_state(|ctx, _state| {
