@@ -11,6 +11,7 @@ use crate::state::ops::CursorInsertPayload;
 use crate::state::ops::Operation;
 use crate::tests::evloop::*;
 use crate::tests::log::init as test_log_init;
+use crate::tests::tmp::TempDir;
 use crate::ui::tree::internal::inode::Inodify;
 use assert_fs::prelude::*;
 use crossterm::event::Event;
@@ -262,7 +263,7 @@ async fn shutdown_waits_for_write() -> IoResult<()> {
   let mut event_loop = make_event_loop(10, 10, CliOptions::empty(), &_tp);
   event_loop.init()?;
 
-  let temp_dir = assert_fs::TempDir::new().unwrap();
+  let temp_dir = TempDir::new().unwrap();
   let path = temp_dir.child("written.txt").path().to_path_buf();
   let payload = "rsvim";
 

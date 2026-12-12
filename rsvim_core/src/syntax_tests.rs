@@ -7,6 +7,7 @@ use crate::prelude::*;
 use crate::state::ops as state_ops;
 use crate::tests::evloop::*;
 use crate::tests::log::init as test_log_init;
+use crate::tests::tmp::TempDir;
 use crate::ui::canvas::ShaderCommand;
 use assert_fs::NamedTempFile;
 use assert_fs::prelude::FileTouch;
@@ -1203,7 +1204,7 @@ mod tests_grammar_loader {
     let grammar_path = Path::new(grammar_path);
     // Compile into a temporary parser directory: the real config home belongs
     // to the user.
-    let _tp = assert_fs::TempDir::new().unwrap();
+    let _tp = TempDir::new().unwrap();
     let syntax_manager =
       SyntaxManager::to_arc(SyntaxManager::new(&make_path_config(&_tp)));
     let req = SyntaxLoadGrammarRequest {
@@ -1264,9 +1265,9 @@ mod tests_grammar_loader {
   fn failed1() {
     test_log_init();
 
-    let grammar_path = assert_fs::TempDir::new().unwrap();
+    let grammar_path = TempDir::new().unwrap();
 
-    let _tp = assert_fs::TempDir::new().unwrap();
+    let _tp = TempDir::new().unwrap();
     let syntax_loader = SyntaxLoader::new(&make_path_config(&_tp));
     let opts = SyntaxLoadGrammarRequest {
       grammar_path: grammar_path.to_path_buf(),
@@ -1289,7 +1290,7 @@ mod tests_grammar_loader {
   fn failed2() {
     test_log_init();
 
-    let grammar_path = assert_fs::TempDir::new().unwrap();
+    let grammar_path = TempDir::new().unwrap();
     let grammar_json_path = grammar_path.child("src").child("grammar.json");
     grammar_json_path.touch().unwrap();
     grammar_json_path.write_str(r###"{
@@ -1298,7 +1299,7 @@ mod tests_grammar_loader {
   "word": "identifier"
 }"###).unwrap();
 
-    let _tp = assert_fs::TempDir::new().unwrap();
+    let _tp = TempDir::new().unwrap();
     let syntax_loader = SyntaxLoader::new(&make_path_config(&_tp));
     let opts = SyntaxLoadGrammarRequest {
       grammar_path: grammar_path.to_path_buf(),

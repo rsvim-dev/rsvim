@@ -7,5 +7,6 @@ pub mod evloop;
 pub mod fsm;
 pub mod js;
 pub mod log;
+pub mod tmp;
 pub mod tree;
 pub mod viewport;

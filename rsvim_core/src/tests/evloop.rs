@@ -4,7 +4,7 @@ use crate::evloop::EvloopInput;
 use crate::evloop::path_cfg::PathConfig;
 use crate::prelude::*;
 use crate::state::ops::Operation;
-use assert_fs::TempDir;
+use crate::tests::tmp::TempDir;
 use assert_fs::prelude::*;
 use crossterm::event::Event;
 use futures::Stream;

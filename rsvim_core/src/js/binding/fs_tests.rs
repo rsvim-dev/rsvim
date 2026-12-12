@@ -2,6 +2,7 @@ use crate::cli::CliOptions;
 use crate::prelude::*;
 use crate::tests::evloop::*;
 use crate::tests::log::init as test_log_init;
+use crate::tests::tmp::TempDir;
 use assert_fs::prelude::FileTouch;
 use assert_fs::prelude::FileWriteStr;
 use assert_fs::prelude::PathChild;
@@ -993,7 +994,7 @@ async fn test_fs_symlink1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmp = assert_fs::TempDir::new().unwrap();
+  let tmp = TempDir::new().unwrap();
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
   original.write_str("Hello, World!").unwrap();
@@ -1060,7 +1061,7 @@ async fn test_fs_symlink2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmp = assert_fs::TempDir::new().unwrap();
+  let tmp = TempDir::new().unwrap();
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
   original.write_str("Hello, World!").unwrap();
@@ -1127,7 +1128,7 @@ async fn test_fs_symlink3() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmp = assert_fs::TempDir::new().unwrap();
+  let tmp = TempDir::new().unwrap();
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
   original.write_str("Hello, World!").unwrap();
@@ -1185,7 +1186,7 @@ async fn test_fs_link1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmp = assert_fs::TempDir::new().unwrap();
+  let tmp = TempDir::new().unwrap();
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
   original.write_str("Hello, World!").unwrap();
@@ -1251,7 +1252,7 @@ async fn test_fs_mkdir1() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmp = assert_fs::TempDir::new().unwrap();
+  let tmp = TempDir::new().unwrap();
   let target1 = tmp.child("hello");
   let target2 = tmp.child("world");
 
@@ -1298,7 +1299,7 @@ async fn test_fs_mkdir2() -> IoResult<()> {
   let terminal_cols = 10_u16;
   let terminal_rows = 10_u16;
   let mocked_events = vec![MockEvent::WaitIdle];
-  let tmp = assert_fs::TempDir::new().unwrap();
+  let tmp = TempDir::new().unwrap();
   let target1 = tmp.child("hello").child("world");
   let target2 = tmp.child("good").child("bye");
 
@@ -1590,7 +1591,7 @@ fn stat_sync_reports_a_file() {
 #[cfg_attr(miri, ignore)]
 fn read_dir_sync_lists_entries() {
   test_log_init();
-  let dir = assert_fs::TempDir::new().unwrap();
+  let dir = TempDir::new().unwrap();
   std::fs::write(dir.path().join("a.txt"), "").unwrap();
   let path = dir.path().to_string_lossy().to_string();
   with_state(|ctx, _state| {

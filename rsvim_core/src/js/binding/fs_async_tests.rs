@@ -1,6 +1,7 @@
 use crate::prelude::*;
 use crate::tests::js::make_js_runtime;
 use crate::tests::log::init as test_log_init;
+use crate::tests::tmp::TempDir;
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
@@ -239,7 +240,7 @@ async fn missing_file_rejects_the_promise() {
 #[cfg_attr(miri, ignore)]
 async fn mkdir_and_read_dir_roundtrip() {
   test_log_init();
-  let dir = assert_fs::TempDir::new().unwrap();
+  let dir = TempDir::new().unwrap();
   let target = dir.path().join("nested");
   let target = target.to_string_lossy().to_string();
   let mut js = make_js_runtime();
@@ -282,7 +283,7 @@ async fn mkdir_and_read_dir_roundtrip() {
 #[cfg_attr(miri, ignore)]
 async fn only_mutations_are_tracked_as_blocked() {
   test_log_init();
-  let dir = assert_fs::TempDir::new().unwrap();
+  let dir = TempDir::new().unwrap();
   let target = dir.path().join("made");
   let target = target.to_string_lossy().to_string();
   let mut js = make_js_runtime();

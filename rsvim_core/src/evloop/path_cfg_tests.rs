@@ -1,6 +1,6 @@
 use crate::evloop::path_cfg::PathConfig;
 use crate::tests::log::init as test_log_init;
-use assert_fs::TempDir;
+use crate::tests::tmp::TempDir;
 use std::io::Write;
 
 #[test]
