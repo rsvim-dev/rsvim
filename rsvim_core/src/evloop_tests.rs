@@ -14,7 +14,6 @@ use crate::tests::log::init as test_log_init;
 use crate::tests::tmp::NamedTempFile;
 use crate::tests::tmp::TempDir;
 use crate::ui::tree::internal::inode::Inodify;
-use assert_fs::prelude::*;
 use crossterm::event::Event;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
