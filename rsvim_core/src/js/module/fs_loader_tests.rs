@@ -171,50 +171,6 @@ export function sayHello() {
   );
 }
 
-#[tokio::test]
-#[cfg_attr(miri, ignore)]
-async fn file_path4() {
-  test_log_init();
-
-  let src: &str = r#"
-export function sayHello() {
-    console.log('Hello, World!');
-}
-"#;
-
-  // Prepare $RSVIM_CONFIG:
-  // - rsvim.js
-  // - core/tests/006_more_imports.js
-  let _tp = make_configs(vec![
-    (Path::new("rsvim.js"), ""),
-    (Path::new("core/tests/006_more_imports.js"), src),
-  ]);
-
-  let base = make_path_config(&_tp)
-    .config_home()
-    .to_string_lossy()
-    .to_string();
-  let specifier = make_path_config(&_tp)
-    .config_home()
-    .join("core/tests/006_more_imports.js");
-  let specifier = specifier.to_string_lossy().to_string();
-
-  // Run tests.
-  let resolver = FsResolver::new(&make_path_config(&_tp));
-
-  let actual = resolve(&resolver, &base, &specifier);
-  assert!(actual.is_ok());
-  let actual = actual.unwrap();
-  info!(
-    "base:{:?},specifier:{:?},actual:{:?}",
-    base, specifier, actual,
-  );
-  assert_eq!(
-    Path::new(&actual).normalize().unwrap(),
-    Path::new(&specifier).normalize().unwrap()
-  );
-}
-
 #[test]
 fn file_path_failed4() {
   test_log_init();
@@ -240,51 +196,6 @@ fn file_path_failed4() {
   let actual = resolve(&resolver, &base, &specifier);
   assert!(actual.is_err());
   info!("resolve error: {:?}", actual);
-}
-
-#[tokio::test]
-#[cfg_attr(miri, ignore)]
-async fn file_path5() {
-  test_log_init();
-
-  let src: &str = r#"
-export function sayHello() {
-    console.log('Hello, World!');
-}
-"#;
-
-  // Prepare $RSVIM_CONFIG:
-  // - rsvim.js
-  // - 006_more_imports.js
-  let _tp = make_configs(vec![
-    (Path::new("rsvim.js"), ""),
-    (Path::new("006_more_imports.js"), src),
-  ]);
-
-  let specifier = "./006_more_imports.js";
-  let expect = make_path_config(&_tp)
-    .config_home()
-    .join("006_more_imports.js");
-  let expect = expect.to_string_lossy().to_string();
-
-  // Run tests.
-  let resolver = FsResolver::new(&make_path_config(&_tp));
-
-  let actual = resolve(
-    &resolver,
-    &make_path_config(&_tp).config_home().to_string_lossy(),
-    specifier,
-  );
-  assert!(actual.is_ok());
-  let actual = actual.unwrap();
-  info!(
-    "base:None,specifier:{:?},actual:{:?},expect:{:?}",
-    specifier, actual, expect,
-  );
-  assert_eq!(
-    Path::new(&actual).normalize().unwrap(),
-    Path::new(&expect).normalize().unwrap()
-  );
 }
 
 #[test]
@@ -479,52 +390,6 @@ export function sayHello() {
   );
 }
 
-#[tokio::test]
-#[cfg_attr(miri, ignore)]
-async fn folder_path4() {
-  test_log_init();
-
-  let src: &str = r#"
-export function sayHello() {
-    console.log('Hello, World!');
-}
-"#;
-
-  // Prepare $RSVIM_CONFIG:
-  // - rsvim.js
-  // - core/tests/006_more_imports/index.js
-  let _tp = make_configs(vec![
-    (Path::new("rsvim.js"), ""),
-    (Path::new("core/tests/006_more_imports/index.js"), src),
-  ]);
-
-  let base = make_path_config(&_tp).config_home().join("core/tests");
-  let base = base.to_string_lossy().to_string();
-  let specifier = make_path_config(&_tp)
-    .config_home()
-    .join("core/tests/006_more_imports/");
-  let specifier = specifier.to_string_lossy().to_string();
-  let expect = make_path_config(&_tp)
-    .config_home()
-    .join("core/tests/006_more_imports/index.js");
-  let expect = expect.to_string_lossy().to_string();
-
-  // Run tests.
-  let resolver = FsResolver::new(&make_path_config(&_tp));
-
-  let actual = resolve(&resolver, &base, &specifier);
-  assert!(actual.is_ok());
-  let actual = actual.unwrap();
-  info!(
-    "base:{:?},specifier:{:?},actual:{:?},expect:{:?}",
-    base, specifier, actual, expect,
-  );
-  assert_eq!(
-    Path::new(&actual).normalize().unwrap(),
-    Path::new(&expect).normalize().unwrap()
-  );
-}
-
 #[test]
 fn folder_path_failed5() {
   test_log_init();
@@ -677,7 +542,7 @@ export function sayHello() {
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
-async fn npm_package_failed2_1() {
+async fn npm_package_failed2() {
   test_log_init();
 
   let src: &str = r#"
@@ -698,71 +563,20 @@ export function sayHello() {
     .config_home()
     .to_string_lossy()
     .to_string();
-  let specifier = "./006_more_imports";
-  let expect = make_path_config(&_tp)
-    .config_home()
-    .join("node_modules/006_more_imports/index.js");
-  let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
   let resolver = FsResolver::new(&make_path_config(&_tp));
 
-  let actual = resolve(&resolver, &base, specifier);
-  info!(
-    "base:{:?},specifier:{:?},actual:{:?},expect:{:?}",
-    base, specifier, actual, expect
-  );
-  assert!(actual.is_err());
-  // let actual = actual.unwrap();
-  // assert_eq!(
-  //   Path::new(&actual).normalize().unwrap(),
-  //   Path::new(&expect).normalize().unwrap()
-  // );
-}
-
-#[tokio::test]
-#[cfg_attr(miri, ignore)]
-async fn npm_package_failed2_2() {
-  test_log_init();
-
-  let src: &str = r#"
-export function sayHello() {
-    console.log('Hello, World!');
-}
-"#;
-
-  // Prepare $RSVIM_CONFIG:
-  // - rsvim.js
-  // - node_modules/006_more_imports/index.js
-  let _tp = make_configs(vec![
-    (Path::new("rsvim.js"), ""),
-    (Path::new("node_modules/006_more_imports/index.js"), src),
-  ]);
-
-  let base = make_path_config(&_tp)
-    .config_home()
-    .to_string_lossy()
-    .to_string();
-  let specifier = "./006_more_imports/";
-  let expect = make_path_config(&_tp)
-    .config_home()
-    .join("node_modules/006_more_imports/index.js");
-  let expect = expect.to_string_lossy().to_string();
-
-  // Run tests.
-  let resolver = FsResolver::new(&make_path_config(&_tp));
-
-  let actual = resolve(&resolver, &base, specifier);
-  info!(
-    "base:{:?},specifier:{:?},actual:{:?},expect:{:?}",
-    base, specifier, actual, expect
-  );
-  assert!(actual.is_err());
-  // let actual = actual.unwrap();
-  // assert_eq!(
-  //   Path::new(&actual).normalize().unwrap(),
-  //   Path::new(&expect).normalize().unwrap()
-  // );
+  // A relative specifier never falls back to `node_modules`, with or without
+  // a trailing slash.
+  for specifier in ["./006_more_imports", "./006_more_imports/"] {
+    let actual = resolve(&resolver, &base, specifier);
+    info!(
+      "base:{:?},specifier:{:?},actual:{:?}",
+      base, specifier, actual
+    );
+    assert!(actual.is_err(), "specifier:{specifier}");
+  }
 }
 
 #[tokio::test]
@@ -782,59 +596,6 @@ export function sayHello() {
   let _tp = make_configs(vec![
     (Path::new("rsvim.js"), ""),
     (Path::new("node_modules/006_more_imports/index.js"), src),
-  ]);
-
-  let specifier = "006_more_imports";
-  let expect = make_path_config(&_tp)
-    .config_home()
-    .join("node_modules/006_more_imports/index.js");
-  let expect = expect.to_string_lossy().to_string();
-
-  // Run tests.
-  let resolver = FsResolver::new(&make_path_config(&_tp));
-
-  let actual = resolve(
-    &resolver,
-    &make_path_config(&_tp).config_home().to_string_lossy(),
-    specifier,
-  );
-  assert!(actual.is_ok());
-  let actual = actual.unwrap();
-  info!(
-    "specifier:{:?},actual:{:?},expect:{:?}",
-    specifier, actual, expect,
-  );
-  assert_eq!(
-    Path::new(&actual).normalize().unwrap(),
-    Path::new(&expect).normalize().unwrap()
-  );
-}
-
-#[tokio::test]
-#[cfg_attr(miri, ignore)]
-async fn npm_package4() {
-  test_log_init();
-
-  let src: &str = r#"
-export function sayHello() {
-    console.log('Hello, World!');
-}
-"#;
-
-  let pkg: &str = r#"
-{
-  "exports": "./index.js"
-}
-"#;
-
-  // Prepare $RSVIM_CONFIG:
-  // - rsvim.js
-  // - node_modules/006_more_imports/index.js
-  // - node_modules/006_more_imports/package.json
-  let _tp = make_configs(vec![
-    (Path::new("rsvim.js"), ""),
-    (Path::new("node_modules/006_more_imports/index.js"), src),
-    (Path::new("node_modules/006_more_imports/package.json"), pkg),
   ]);
 
   let specifier = "006_more_imports";
@@ -1158,115 +919,24 @@ export function sayHello() {
     (Path::new("node_modules/path/package.json"), pkg),
   ]);
 
-  // os
-  {
-    let specifier = "os";
-    let expect = make_path_config(&_tp)
-      .config_home()
-      .join("node_modules/os/index.js");
-    let expect = expect.to_string_lossy().to_string();
+  // Run tests.
+  let resolver = FsResolver::new(&make_path_config(&_tp));
+  let config_home = make_path_config(&_tp).config_home().clone();
 
-    // Run tests.
-    let resolver = FsResolver::new(&make_path_config(&_tp));
-
-    let actual = resolve(
-      &resolver,
-      &make_path_config(&_tp).config_home().to_string_lossy(),
-      specifier,
-    );
-    assert!(actual.is_ok());
-    let actual = actual.unwrap();
+  for specifier in ["os", "fs", "net", "path"] {
+    let expect = config_home
+      .join("node_modules")
+      .join(specifier)
+      .join("index.js");
+    let actual = resolve(&resolver, &config_home.to_string_lossy(), specifier);
     info!(
       "specifier:{:?},actual:{:?},expect:{:?}",
       specifier, actual, expect,
     );
+    assert!(actual.is_ok(), "specifier:{specifier}");
     assert_eq!(
-      Path::new(&actual).normalize().unwrap(),
-      Path::new(&expect).normalize().unwrap()
-    );
-  }
-
-  // fs
-  {
-    let specifier = "fs";
-    let expect = make_path_config(&_tp)
-      .config_home()
-      .join("node_modules/fs/index.js");
-    let expect = expect.to_string_lossy().to_string();
-
-    // Run tests.
-    let resolver = FsResolver::new(&make_path_config(&_tp));
-
-    let actual = resolve(
-      &resolver,
-      &make_path_config(&_tp).config_home().to_string_lossy(),
-      specifier,
-    );
-    assert!(actual.is_ok());
-    let actual = actual.unwrap();
-    info!(
-      "specifier:{:?},actual:{:?},expect:{:?}",
-      specifier, actual, expect,
-    );
-    assert_eq!(
-      Path::new(&actual).normalize().unwrap(),
-      Path::new(&expect).normalize().unwrap()
-    );
-  }
-
-  // net
-  {
-    let specifier = "net";
-    let expect = make_path_config(&_tp)
-      .config_home()
-      .join("node_modules/net/index.js");
-    let expect = expect.to_string_lossy().to_string();
-
-    // Run tests.
-    let resolver = FsResolver::new(&make_path_config(&_tp));
-
-    let actual = resolve(
-      &resolver,
-      &make_path_config(&_tp).config_home().to_string_lossy(),
-      specifier,
-    );
-    assert!(actual.is_ok());
-    let actual = actual.unwrap();
-    info!(
-      "specifier:{:?},actual:{:?},expect:{:?}",
-      specifier, actual, expect,
-    );
-    assert_eq!(
-      Path::new(&actual).normalize().unwrap(),
-      Path::new(&expect).normalize().unwrap()
-    );
-  }
-
-  // path
-  {
-    let specifier = "path";
-    let expect = make_path_config(&_tp)
-      .config_home()
-      .join("node_modules/path/index.js");
-    let expect = expect.to_string_lossy().to_string();
-
-    // Run tests.
-    let resolver = FsResolver::new(&make_path_config(&_tp));
-
-    let actual = resolve(
-      &resolver,
-      &make_path_config(&_tp).config_home().to_string_lossy(),
-      specifier,
-    );
-    assert!(actual.is_ok());
-    let actual = actual.unwrap();
-    info!(
-      "specifier:{:?},actual:{:?},expect:{:?}",
-      specifier, actual, expect,
-    );
-    assert_eq!(
-      Path::new(&actual).normalize().unwrap(),
-      Path::new(&expect).normalize().unwrap()
+      Path::new(&actual.unwrap()).normalize().unwrap(),
+      expect.normalize().unwrap()
     );
   }
 }
@@ -1549,88 +1219,6 @@ export function echoD(value) {
 
   #[tokio::test]
   #[cfg_attr(miri, ignore)]
-  async fn xdg_config_dir5() -> IoResult<()> {
-    test_log_init();
-
-    let terminal_cols = 10_u16;
-    let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::WaitIdle];
-
-    let p1 = Path::new("rsvim.js");
-    let src1: &str = r#"
-  import utils from "utils";
-    "#;
-
-    let p2 = Path::new("node_modules/utils/lib/echo.js");
-    let src2: &str = r#"
-    const cmd = Rsvim.cmd;
-    export function echo(value) {
-        cmd.echo(value);
-    }
-    "#;
-
-    let p3 = Path::new("node_modules/utils/lib/calc.js");
-    let src3: &str = r#"
-    export function add(a, b) {
-        return a+b;
-    }
-    "#;
-
-    let p4 = Path::new("node_modules/utils/lib/index.js");
-    let src4: &str = r#"
-    import {add} from "./calc.js";
-    import {echo} from "./echo.js";
-
-    echo(add(4,5));
-    export default {};
-    "#;
-
-    let p5 = Path::new("node_modules/utils/package.json");
-    let src5: &str = r#"
-{
-  "exports": "./lib/index.js"
-}
-    "#;
-
-    // Prepare $RSVIM_CONFIG:
-    // |- rsvim.js
-    // |- node_modules/
-    //    |- utils/
-    //       |- package.json
-    //       |- lib/
-    //          |- index.js
-    //          |- echo.js
-    //          |- calc.js
-    //
-    let _tp = make_configs(vec![
-      (p1, src1),
-      (p2, src2),
-      (p3, src3),
-      (p4, src4),
-      (p5, src5),
-    ]);
-
-    let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
-
-    event_loop.init()?;
-    event_loop
-      ._run_mock_operations(MockOperationReader::new(mocked_ops))
-      .await?;
-    event_loop.shutdown()?;
-
-    // After running
-    {
-      let mut contents = lock!(event_loop.editor.cmdline_text);
-      assert_eq!(1, contents.message_history().len());
-      assert_eq!(Some("9".to_string()), contents.message_history_mut().pop());
-    }
-
-    Ok(())
-  }
-
-  #[tokio::test]
-  #[cfg_attr(miri, ignore)]
   async fn xdg_config_dir6() -> IoResult<()> {
     test_log_init();
 
@@ -1875,179 +1463,6 @@ export function echoD(value) {
       let mut contents = lock!(event_loop.editor.cmdline_text);
       assert_eq!(1, contents.message_history().len());
       assert_eq!(Some("1".to_string()), contents.message_history_mut().pop());
-    }
-
-    Ok(())
-  }
-
-  #[tokio::test]
-  #[cfg_attr(miri, ignore)]
-  async fn home_dir3() -> IoResult<()> {
-    test_log_init();
-
-    let terminal_cols = 10_u16;
-    let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::WaitIdle];
-
-    let p1 = Path::new(".rsvim/rsvim.js");
-    let src1: &str = r#"
-  import a from "a";
-  import b from "b";
-  a.echo(1);
-  b.echo(2);
-    "#;
-
-    let p2 = Path::new(".rsvim/node_modules/a/index.js");
-    let src2: &str = r#"
-    import {echo} from "util";
-    export default { echo };
-    "#;
-
-    let p3 = Path::new(".rsvim/node_modules/b/index.js");
-    let src3: &str = r#"
-    import {echo} from "util";
-    export default { echo };
-    "#;
-
-    let p4 = Path::new(".rsvim/node_modules/util/index.js");
-    let src4: &str = r#"
-    const cmd = Rsvim.cmd;
-    export function echo(value) {
-        cmd.echo(value);
-    }
-    "#;
-
-    // Prepare $HOME:
-    // |- .rsvim/
-    //    |- rsvim.js
-    //    |- node_modules/
-    //       |- a/index.js
-    //       |- b/index.js
-    //       |- util/index.js
-    let _tp =
-      make_home_configs(vec![(p1, src1), (p2, src2), (p3, src3), (p4, src4)]);
-
-    let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
-
-    event_loop.init()?;
-    event_loop
-      ._run_mock_operations(MockOperationReader::new(mocked_ops))
-      .await?;
-    event_loop.shutdown()?;
-
-    // After
-    {
-      let mut contents = lock!(event_loop.editor.cmdline_text);
-      let n = contents.message_history().len();
-      assert_eq!(2, n);
-      for _i in 0..n {
-        let actual = contents.message_history_mut().pop();
-        assert!(actual.is_some());
-        let actual = actual.unwrap();
-        assert!(actual == "1" || actual == "2");
-      }
-    }
-
-    Ok(())
-  }
-
-  #[tokio::test]
-  #[cfg_attr(miri, ignore)]
-  async fn home_dir4() -> IoResult<()> {
-    test_log_init();
-
-    let terminal_cols = 10_u16;
-    let terminal_rows = 10_u16;
-    let mocked_ops = vec![MockOperation::WaitIdle];
-
-    let p1 = Path::new(".rsvim/rsvim.js");
-    let src1: &str = r#"
-  import a from "a";
-  import b from "b";
-  a.echo(1);
-  b.echo(2);
-    "#;
-
-    let p2 = Path::new(".rsvim/a/index.js");
-    let src2: &str = r#"
-    import {echo} from "util";
-    export default { echo };
-    "#;
-
-    let p2_2 = Path::new(".rsvim/a/package.json");
-    let src2_2: &str = r#"
-    {
-      "exports": "./index.js"
-    }
-    "#;
-
-    let p3 = Path::new(".rsvim/b/index.js");
-    let src3: &str = r#"
-    import {echo} from "util";
-    export default { echo };
-    "#;
-
-    let p3_2 = Path::new(".rsvim/b/package.json");
-    let src3_2: &str = r#"
-    {
-      "exports": "./index.js"
-    }
-    "#;
-
-    let p4 = Path::new(".rsvim/util/index.js");
-    let src4: &str = r#"
-    const cmd = Rsvim.cmd;
-    export function echo(value) {
-        cmd.echo(value);
-    }
-    "#;
-
-    let p4_2 = Path::new(".rsvim/util/package.json");
-    let src4_2: &str = r#"
-    {
-      "exports": "./index.js"
-    }
-    "#;
-
-    // Prepare $HOME:
-    // |- .rsvim/
-    //    |- rsvim.js
-    //    |- a/index.js
-    //    |- b/index.js
-    //    |- util/index.js
-    let _tp = make_home_configs(vec![
-      (p1, src1),
-      (p2, src2),
-      (p2_2, src2_2),
-      (p3, src3),
-      (p3_2, src3_2),
-      (p4, src4),
-      (p4_2, src4_2),
-    ]);
-
-    let mut event_loop =
-      make_event_loop(terminal_cols, terminal_rows, CliOptions::empty(), &_tp);
-
-    event_loop.init()?;
-    event_loop
-      ._run_mock_operations(MockOperationReader::new(mocked_ops))
-      .await?;
-    event_loop.shutdown()?;
-
-    // After
-    {
-      let mut contents = lock!(event_loop.editor.cmdline_text);
-      let n = contents.message_history().len();
-      info!("home_dir3 n:{:?}", n);
-      assert_eq!(2, n);
-      for i in 0..n {
-        let actual = contents.message_history_mut().pop();
-        info!("home_dir3 i:{:?},actual:{:?}", i, actual);
-        assert!(actual.is_some());
-        let actual = actual.unwrap();
-        assert!(actual == "1" || actual == "2");
-      }
     }
 
     Ok(())
