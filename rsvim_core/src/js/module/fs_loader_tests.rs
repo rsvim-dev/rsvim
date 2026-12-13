@@ -2180,3 +2180,68 @@ mod test_require {
     Ok(())
   }
 }
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn json_module_escapes1() {
+  test_log_init();
+
+  // Escapes, backticks and `${}` must stay data, never become code.
+  let json: &str = r#"{"nl":"a\nb","quote":"say \"hi\"","bs":"C:\\dir","tick":"`","tpl":"${globalThis.pwned = 1}"}"#;
+  let _tp = make_configs(vec![
+    (Path::new("rsvim.js"), ""),
+    (Path::new("data.json"), json),
+  ]);
+  let path = make_path_config(&_tp).config_home().join("data.json");
+  let url = Url::from_file_path(&path).unwrap();
+
+  let runtime = Runtime::new().unwrap();
+  let context = Context::full(&runtime).unwrap();
+  context.with(|ctx| {
+    let module = FsLoader::new().load_url(&ctx, &url).unwrap();
+    let (module, promise) = module.eval().unwrap();
+    promise.finish::<()>().unwrap();
+    let data: rquickjs::Object = module.get("default").unwrap();
+    assert_eq!(data.get::<_, String>("nl").unwrap(), "a\nb");
+    assert_eq!(data.get::<_, String>("quote").unwrap(), "say \"hi\"");
+    assert_eq!(data.get::<_, String>("bs").unwrap(), "C:\\dir");
+    assert_eq!(data.get::<_, String>("tick").unwrap(), "`");
+    assert_eq!(
+      data.get::<_, String>("tpl").unwrap(),
+      "${globalThis.pwned = 1}"
+    );
+    let pwned: rquickjs::Value = ctx.globals().get("pwned").unwrap();
+    assert!(pwned.is_undefined());
+  });
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn json_module_proto1() {
+  test_log_init();
+
+  // `JSON.parse` keeps `__proto__` as an own property. A JS object literal
+  // (`export default {source};`) would set the prototype instead.
+  let json: &str = r#"{"__proto__":{"polluted":1}}"#;
+  let _tp = make_configs(vec![
+    (Path::new("rsvim.js"), ""),
+    (Path::new("data.json"), json),
+  ]);
+  let path = make_path_config(&_tp).config_home().join("data.json");
+  let url = Url::from_file_path(&path).unwrap();
+
+  let runtime = Runtime::new().unwrap();
+  let context = Context::full(&runtime).unwrap();
+  context.with(|ctx| {
+    let module = FsLoader::new().load_url(&ctx, &url).unwrap();
+    let (module, promise) = module.eval().unwrap();
+    promise.finish::<()>().unwrap();
+    let data: rquickjs::Object = module.get("default").unwrap();
+    let object: rquickjs::Object = ctx.globals().get("Object").unwrap();
+    let has_own: rquickjs::Function = object.get("hasOwn").unwrap();
+    let own: bool = has_own.call((data.clone(), "__proto__")).unwrap();
+    assert!(own);
+    let polluted: rquickjs::Value = data.get("polluted").unwrap();
+    assert!(polluted.is_undefined());
+  });
+}

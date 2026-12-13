@@ -27,7 +27,10 @@ fn is_json_import(path: &Path) -> bool {
 
 /// Wraps JSON data into an ES module (using the built-in `JSON.parse`).
 fn wrap_json(source: &str) -> String {
-  format!("export default JSON.parse(`{source}`);")
+  // The source is embedded as a JS string literal (escaped by `serde_json`),
+  // so its content is never interpreted as code.
+  let literal = serde_json::to_string(source).unwrap();
+  format!("export default JSON.parse({literal});")
 }
 
 /// Loads contents from a file.
