@@ -241,12 +241,38 @@ impl Resolver for FsResolver {
     _ctx: &Ctx<'js>,
     base: &str,
     name: &str,
-    _attributes: Option<ImportAttributes<'js>>,
+    attributes: Option<ImportAttributes<'js>>,
   ) -> JsResult<String> {
-    self
+    let url = self
       .resolve_url(base, name, ResolveFor::Import)
-      .map(Into::into)
-      .map_err(|_| JsError::new_resolving(base, name))
+      .map_err(|_| JsError::new_resolving(base, name))?;
+    // Check here instead of in the loader: QuickJS calls the resolver on every
+    // import, but calls the loader only once per module.
+    check_import_type(&url, attributes)
+      .map_err(|msg| JsError::new_resolving_message(base, name, msg))?;
+    Ok(url.into())
+  }
+}
+
+/// Checks the `type` import attribute against the module format, like Node.js:
+/// a JSON module needs `type: "json"`, a JavaScript module must have no type.
+fn check_import_type(
+  url: &Url,
+  attributes: Option<ImportAttributes<'_>>,
+) -> Result<(), String> {
+  let actual = match attributes {
+    Some(attributes) => attributes.get_type().map_err(|e| e.to_string())?,
+    None => None,
+  };
+  let is_json = is_json_import(Path::new(url.path()));
+  match (is_json, actual.as_deref()) {
+    (true, Some("json")) | (false, None) => Ok(()),
+    (true, _) => {
+      Err(r#"a JSON module needs the import attribute `type: "json"`"#.into())
+    }
+    (false, Some(t)) => Err(format!(
+      r#"a JavaScript module does not support the import attribute `type: "{t}"`"#
+    )),
   }
 }
 
