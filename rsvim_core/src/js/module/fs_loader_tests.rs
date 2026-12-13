@@ -2180,3 +2180,191 @@ mod test_require {
     Ok(())
   }
 }
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn json_module_escapes1() {
+  test_log_init();
+
+  // Escapes, backticks and `${}` must stay data, never become code.
+  let json: &str = r#"{"nl":"a\nb","quote":"say \"hi\"","bs":"C:\\dir","tick":"`","tpl":"${globalThis.pwned = 1}"}"#;
+  let _tp = make_configs(vec![
+    (Path::new("rsvim.js"), ""),
+    (Path::new("data.json"), json),
+  ]);
+  let path = make_path_config(&_tp).config_home().join("data.json");
+  let url = Url::from_file_path(&path).unwrap();
+
+  let runtime = Runtime::new().unwrap();
+  let context = Context::full(&runtime).unwrap();
+  context.with(|ctx| {
+    let module = FsLoader::new().load_url(&ctx, &url).unwrap();
+    let (module, promise) = module.eval().unwrap();
+    promise.finish::<()>().unwrap();
+    let data: rquickjs::Object = module.get("default").unwrap();
+    assert_eq!(data.get::<_, String>("nl").unwrap(), "a\nb");
+    assert_eq!(data.get::<_, String>("quote").unwrap(), "say \"hi\"");
+    assert_eq!(data.get::<_, String>("bs").unwrap(), "C:\\dir");
+    assert_eq!(data.get::<_, String>("tick").unwrap(), "`");
+    assert_eq!(
+      data.get::<_, String>("tpl").unwrap(),
+      "${globalThis.pwned = 1}"
+    );
+    let pwned: rquickjs::Value = ctx.globals().get("pwned").unwrap();
+    assert!(pwned.is_undefined());
+  });
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn json_module_proto1() {
+  test_log_init();
+
+  // `JSON.parse` keeps `__proto__` as an own property. A JS object literal
+  // (`export default {source};`) would set the prototype instead.
+  let json: &str = r#"{"__proto__":{"polluted":1}}"#;
+  let _tp = make_configs(vec![
+    (Path::new("rsvim.js"), ""),
+    (Path::new("data.json"), json),
+  ]);
+  let path = make_path_config(&_tp).config_home().join("data.json");
+  let url = Url::from_file_path(&path).unwrap();
+
+  let runtime = Runtime::new().unwrap();
+  let context = Context::full(&runtime).unwrap();
+  context.with(|ctx| {
+    let module = FsLoader::new().load_url(&ctx, &url).unwrap();
+    let (module, promise) = module.eval().unwrap();
+    promise.finish::<()>().unwrap();
+    let data: rquickjs::Object = module.get("default").unwrap();
+    let object: rquickjs::Object = ctx.globals().get("Object").unwrap();
+    let has_own: rquickjs::Function = object.get("hasOwn").unwrap();
+    let own: bool = has_own.call((data.clone(), "__proto__")).unwrap();
+    assert!(own);
+    let polluted: rquickjs::Value = data.get("polluted").unwrap();
+    assert!(polluted.is_undefined());
+  });
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn json_module_invalid1() {
+  test_log_init();
+
+  // Invalid JSON fails at load time, before any JS runs.
+  let json: &str = r#"{"a":1,}"#;
+  let _tp = make_configs(vec![
+    (Path::new("rsvim.js"), ""),
+    (Path::new("data.json"), json),
+  ]);
+  let path = make_path_config(&_tp).config_home().join("data.json");
+  let url = Url::from_file_path(&path).unwrap();
+
+  let runtime = Runtime::new().unwrap();
+  let context = Context::full(&runtime).unwrap();
+  context.with(|ctx| {
+    let err = FsLoader::new().load_url(&ctx, &url).err().unwrap();
+    let message = err.to_string();
+    info!("message:{message:?}");
+    assert!(message.contains("Failed to load module"), "{message}");
+    assert!(message.contains("data.json"), "{message}");
+    assert!(message.contains("line 1 column 8"), "{message}");
+  });
+}
+
+#[cfg(test)]
+mod test_import_attributes {
+  use super::*;
+
+  async fn config_messages(root: &Path) -> IoResult<Vec<String>> {
+    let mut event_loop = make_event_loop(10, 10, CliOptions::empty(), root);
+    event_loop.init()?;
+    event_loop
+      ._run_mock_operations(MockOperationReader::new(vec![
+        MockOperation::WaitIdle,
+      ]))
+      .await?;
+    event_loop.shutdown()?;
+    let mut contents = lock!(event_loop.editor.cmdline_text);
+    Ok(contents.message_history_mut().drain(..).collect())
+  }
+
+  #[tokio::test]
+  #[cfg_attr(miri, ignore)]
+  async fn type_matches_module_format1() -> IoResult<()> {
+    test_log_init();
+
+    // The static import loads `data.json` first, so the dynamic imports after
+    // it also check the attributes of an already loaded module.
+    let entry = r#"
+import data from "./data.json" with { type: "json" };
+Rsvim.cmd.echo(`static ${data.a}`);
+const cases = [
+  ["./data.json", { with: { type: "json" } }],
+  ["./data.json", undefined],
+  ["./data.json", { with: { type: "css" } }],
+  ["./util.js", undefined],
+  ["./util.js", { with: { type: "json" } }],
+];
+(async () => {
+  for (const [spec, opts] of cases) {
+    try {
+      await import(spec, opts);
+      Rsvim.cmd.echo(`ok ${spec}`);
+    } catch (e) {
+      Rsvim.cmd.echo(`err ${spec} ${e.message}`);
+    }
+  }
+})();
+"#;
+    let _tp = make_configs(vec![
+      (Path::new("rsvim.js"), entry),
+      (Path::new("data.json"), r#"{"a":1}"#),
+      (Path::new("util.js"), "export const x = 1;"),
+    ]);
+
+    let messages = config_messages(_tp.path()).await?;
+    info!("messages:{messages:?}");
+    assert_eq!(messages.len(), 6, "{messages:?}");
+    assert_eq!(messages[0], "static 1");
+    assert_eq!(messages[1], "ok ./data.json");
+    assert!(messages[2].starts_with("err ./data.json"), "{messages:?}");
+    assert!(
+      messages[2].contains(r#"needs the import attribute `type: "json"`"#),
+      "{messages:?}"
+    );
+    assert!(messages[3].starts_with("err ./data.json"), "{messages:?}");
+    assert_eq!(messages[4], "ok ./util.js");
+    assert!(messages[5].starts_with("err ./util.js"), "{messages:?}");
+    assert!(
+      messages[5]
+        .contains(r#"does not support the import attribute `type: "json"`"#),
+      "{messages:?}"
+    );
+    Ok(())
+  }
+
+  #[tokio::test]
+  #[cfg_attr(miri, ignore)]
+  async fn static_json_without_type_failed1() -> IoResult<()> {
+    test_log_init();
+
+    let entry = r#"
+import data from "./data.json";
+Rsvim.cmd.echo(`static ${data.a}`);
+"#;
+    let _tp = make_configs(vec![
+      (Path::new("rsvim.js"), entry),
+      (Path::new("data.json"), r#"{"a":1}"#),
+    ]);
+
+    let messages = config_messages(_tp.path()).await?;
+    info!("messages:{messages:?}");
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(
+      messages[0].contains(r#"needs the import attribute `type: "json"`"#),
+      "{messages:?}"
+    );
+    Ok(())
+  }
+}

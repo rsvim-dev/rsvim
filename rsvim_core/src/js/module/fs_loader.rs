@@ -25,17 +25,24 @@ fn is_json_import(path: &Path) -> bool {
     .unwrap_or(false)
 }
 
-/// Wraps JSON data into an ES module (using the built-in `JSON.parse`).
-fn wrap_json(source: &str) -> String {
-  format!("export default JSON.parse(`{source}`);")
-}
-
 /// Loads contents from a file.
 fn load_source(path: &Path) -> TheResult<String> {
   match std::fs::read_to_string(path) {
     Ok(source) => {
       let source = if is_json_import(path) {
-        wrap_json(source.as_str())
+        // Validate first, so invalid JSON fails at load time with a clear
+        // message, instead of a `SyntaxError` thrown by `JSON.parse`.
+        if let Err(e) = serde_json::from_str::<serde::de::IgnoredAny>(&source) {
+          return Err(TheErr::LoadModuleFailed(
+            path.to_string_lossy().to_string(),
+            e.into(),
+          ));
+        }
+        // Wraps JSON data into an ES module (using the built-in `JSON.parse`).
+        // The source is embedded as a JS string literal (escaped by `serde_json`),
+        // so its content is never interpreted as code.
+        let literal = serde_json::to_string(source.as_str()).unwrap();
+        format!("export default JSON.parse({literal});")
       } else {
         source
       };
@@ -234,12 +241,38 @@ impl Resolver for FsResolver {
     _ctx: &Ctx<'js>,
     base: &str,
     name: &str,
-    _attributes: Option<ImportAttributes<'js>>,
+    attributes: Option<ImportAttributes<'js>>,
   ) -> JsResult<String> {
-    self
+    let url = self
       .resolve_url(base, name, ResolveFor::Import)
-      .map(Into::into)
-      .map_err(|_| JsError::new_resolving(base, name))
+      .map_err(|_| JsError::new_resolving(base, name))?;
+    // Check here instead of in the loader: QuickJS calls the resolver on every
+    // import, but calls the loader only once per module.
+    check_import_type(&url, attributes)
+      .map_err(|msg| JsError::new_resolving_message(base, name, msg))?;
+    Ok(url.into())
+  }
+}
+
+/// Checks the `type` import attribute against the module format, like Node.js:
+/// a JSON module needs `type: "json"`, a JavaScript module must have no type.
+fn check_import_type(
+  url: &Url,
+  attributes: Option<ImportAttributes<'_>>,
+) -> Result<(), String> {
+  let actual = match attributes {
+    Some(attributes) => attributes.get_type().map_err(|e| e.to_string())?,
+    None => None,
+  };
+  let is_json = is_json_import(Path::new(url.path()));
+  match (is_json, actual.as_deref()) {
+    (true, Some("json")) | (false, None) => Ok(()),
+    (true, _) => {
+      Err(r#"a JSON module needs the import attribute `type: "json"`"#.into())
+    }
+    (false, Some(t)) => Err(format!(
+      r#"a JavaScript module does not support the import attribute `type: "{t}"`"#
+    )),
   }
 }
 
