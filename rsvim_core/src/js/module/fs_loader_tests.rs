@@ -2245,3 +2245,29 @@ async fn json_module_proto1() {
     assert!(polluted.is_undefined());
   });
 }
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn json_module_invalid1() {
+  test_log_init();
+
+  // Invalid JSON fails at load time, before any JS runs.
+  let json: &str = r#"{"a":1,}"#;
+  let _tp = make_configs(vec![
+    (Path::new("rsvim.js"), ""),
+    (Path::new("data.json"), json),
+  ]);
+  let path = make_path_config(&_tp).config_home().join("data.json");
+  let url = Url::from_file_path(&path).unwrap();
+
+  let runtime = Runtime::new().unwrap();
+  let context = Context::full(&runtime).unwrap();
+  context.with(|ctx| {
+    let err = FsLoader::new().load_url(&ctx, &url).err().unwrap();
+    let message = err.to_string();
+    info!("message:{message:?}");
+    assert!(message.contains("Failed to load module"), "{message}");
+    assert!(message.contains("data.json"), "{message}");
+    assert!(message.contains("line 1 column 8"), "{message}");
+  });
+}

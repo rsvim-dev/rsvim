@@ -25,20 +25,24 @@ fn is_json_import(path: &Path) -> bool {
     .unwrap_or(false)
 }
 
-/// Wraps JSON data into an ES module (using the built-in `JSON.parse`).
-fn wrap_json(source: &str) -> String {
-  // The source is embedded as a JS string literal (escaped by `serde_json`),
-  // so its content is never interpreted as code.
-  let literal = serde_json::to_string(source).unwrap();
-  format!("export default JSON.parse({literal});")
-}
-
 /// Loads contents from a file.
 fn load_source(path: &Path) -> TheResult<String> {
   match std::fs::read_to_string(path) {
     Ok(source) => {
       let source = if is_json_import(path) {
-        wrap_json(source.as_str())
+        // Validate first, so invalid JSON fails at load time with a clear
+        // message, instead of a `SyntaxError` thrown by `JSON.parse`.
+        if let Err(e) = serde_json::from_str::<serde::de::IgnoredAny>(&source) {
+          return Err(TheErr::LoadModuleFailed(
+            path.to_string_lossy().to_string(),
+            e.into(),
+          ));
+        }
+        // Wraps JSON data into an ES module (using the built-in `JSON.parse`).
+        // The source is embedded as a JS string literal (escaped by `serde_json`),
+        // so its content is never interpreted as code.
+        let literal = serde_json::to_string(source.as_str()).unwrap();
+        format!("export default JSON.parse({literal});")
       } else {
         source
       };
