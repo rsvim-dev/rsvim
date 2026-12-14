@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-The VIM editor reinvented in Rust+TypeScript.
+The VIM editor reinvented in Rust+JavaScript.
 </p>
 
 <p align="center">
@@ -22,11 +22,10 @@ The VIM editor reinvented in Rust+TypeScript.
 
 ## About
 
-RSVIM is an open source terminal based text editor, built from scratch with [Rust](https://www.rust-lang.org/), [Tokio](https://tokio.rs/) and [V8](https://v8.dev/) javascript engine. It strives to be highly extensible by following main features, concepts, philosophy of ([Neo](https://neovim.io/))[Vim](https://www.vim.org/), while also to be:
+RSVIM is an open source terminal based text editor, built from scratch with [Rust](https://www.rust-lang.org/), [Tokio](https://tokio.rs/) and [QuickJS](https://github.com/quickjs-ng/quickjs/) javascript engine. It strives to be highly extensible by following main features, concepts, philosophy of ([Neo](https://neovim.io/))[Vim](https://www.vim.org/), while also to be:
 
 - A fast editor that fully utilizes all CPU cores and never freezes.
 - A powerful TUI engine that provides widgets, event handlers, layouts, etc.
-- A consistent JavaScript-based runtime with built-in support for TypeScript.
 - An editing service that allows multiple users to access remotely and work together.
 - A text processing tool that integrates with shell environment.
 
