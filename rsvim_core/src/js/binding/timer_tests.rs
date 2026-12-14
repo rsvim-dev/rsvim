@@ -17,8 +17,8 @@ async fn test_timeout1() -> IoResult<()> {
   const opt = Rsvim.opt;
   // Set timeout to update global options.
   const timerId = setTimeout(() => {
-    opt.wrap = false;
-    opt.lineBreak = true;
+    opt.setWrap(false);
+    opt.setLineBreak(true);
   }, 1);
 "#;
 
@@ -66,8 +66,8 @@ async fn test_timeout2() -> IoResult<()> {
   const opt = Rsvim.opt;
   // Set timeout to update global options.
   const timerId = setTimeout(() => {
-    opt.wrap = false;
-    opt.lineBreak = true;
+    opt.setWrap(false);
+    opt.setLineBreak(true);
   }, 100);
 
   // Cancel the timeout immediately
@@ -122,8 +122,8 @@ async fn test_timeout3() -> IoResult<()> {
     cmd.echo(arg1);
     cmd.echo(arg2);
     cmd.echo(arg3);
-    opt.wrap = false;
-    opt.lineBreak = true;
+    opt.setWrap(false);
+    opt.setLineBreak(true);
   }, 1, "Hello", "World", true);
 "#;
 
@@ -189,8 +189,8 @@ async fn test_timeout4() -> IoResult<()> {
   const opt = Rsvim.opt;
   // Set timeout to update global options.
   const timerId = setTimeout((arg1, arg2, arg3) => {
-    opt.wrap = false;
-    opt.lineBreak = true;
+    opt.setWrap(false);
+    opt.setLineBreak(true);
     cmd.echo(arg1);
     cmd.echo(arg2);
     cmd.echo(arg3);
@@ -247,8 +247,8 @@ async fn test_timeout5() -> IoResult<()> {
   const opt = Rsvim.opt;
   // Set timeout to update global options.
   const timerId = setTimeout(() => {
-    opt.wrap = false;
-    opt.lineBreak = true;
+    opt.setWrap(false);
+    opt.setLineBreak(true);
   }); // by default `delay` is 1
 "#;
 

@@ -104,8 +104,8 @@ mod tests_wrap {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  const val1 = opt.wrap;
-  opt.wrap = false;
+  const val1 = opt.getWrap();
+  opt.setWrap(false);
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -154,8 +154,8 @@ mod tests_tab_stop {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  const v1 = opt.tabStop;
-  opt.tabStop = 4;
+  const v1 = opt.getTabStop();
+  opt.setTabStop(4);
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -202,7 +202,7 @@ mod tests_tab_stop {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  opt.tabStop = -1;
+  opt.setTabStop(-1);
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -249,7 +249,7 @@ mod tests_tab_stop {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  opt.tabStop = undefined;
+  opt.setTabStop(undefined);
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -285,7 +285,7 @@ mod tests_tab_stop {
       let actual = actual.unwrap();
       info!("actual:{:?}", actual);
       assert!(
-        actual.contains(r####"opt.tabStop: value must be a number, got"####)
+        actual.contains(r####"opt.setTabStop: value must be a number, got"####)
       );
     }
 
@@ -308,8 +308,8 @@ mod tests_file_encoding {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  const v2 = opt.fileEncoding;
-  opt.fileEncoding = "utf-8";
+  const v2 = opt.getFileEncoding();
+  opt.setFileEncoding("utf-8");
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -363,7 +363,7 @@ mod tests_file_encoding {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  opt.fileEncoding = "utf-16";
+  opt.setFileEncoding("utf-16");
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -395,7 +395,7 @@ mod tests_file_encoding {
       let actual = contents.message().rope().to_string();
       let actual = actual.trim();
       info!("actual:{actual}");
-      let expect = r####"opt.fileEncoding: value is invalid:"####;
+      let expect = r####"opt.setFileEncoding: value is invalid:"####;
       assert!(actual.contains(expect));
     }
 
@@ -418,8 +418,8 @@ mod tests_file_format {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  const v3 = opt.fileFormat;
-  opt.fileFormat = "mac";
+  const v3 = opt.getFileFormat();
+  opt.setFileFormat("mac");
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -470,7 +470,7 @@ mod tests_file_format {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  opt.fileFormat = "CRLF";
+  opt.setFileFormat("CRLF");
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -502,7 +502,7 @@ mod tests_file_format {
       let actual = contents.message().rope().to_string();
       let actual = actual.trim();
       info!("actual:{actual}");
-      let expect = r####"opt.fileFormat: value is invalid:"####;
+      let expect = r####"opt.setFileFormat: value is invalid:"####;
       assert!(actual.contains(expect));
     }
 
@@ -525,8 +525,8 @@ mod tests_fix_end_of_line {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  const v3 = opt.fixEndOfLine;
-  opt.fixEndOfLine = false;
+  const v3 = opt.getFixEndOfLine();
+  opt.setFixEndOfLine(false);
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -573,7 +573,7 @@ mod tests_fix_end_of_line {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  opt.fixEndOfLine = "LF";
+  opt.setFixEndOfLine("LF");
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -605,7 +605,7 @@ mod tests_fix_end_of_line {
       let actual = contents.message().rope().to_string();
       let actual = actual.trim();
       info!("actual:{actual}");
-      let expect = r####"opt.fixEndOfLine: value must be a boolean"####;
+      let expect = r####"opt.setFixEndOfLine: value must be a boolean"####;
       assert!(actual.contains(expect));
     }
 
@@ -628,8 +628,8 @@ mod tests_expand_tab {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  const value = opt.expandTab;
-  opt.expandTab = true;
+  const value = opt.getExpandTab();
+  opt.setExpandTab(true);
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -676,7 +676,7 @@ mod tests_expand_tab {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  opt.expandTab = null;
+  opt.setExpandTab(null);
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -708,7 +708,7 @@ mod tests_expand_tab {
       let actual = contents.message().rope().to_string();
       let actual = actual.trim();
       info!("actual:{actual}");
-      let expect = r####"opt.expandTab: value must be a boolean, got"####;
+      let expect = r####"opt.setExpandTab: value must be a boolean, got"####;
       assert!(actual.contains(expect));
     }
 
@@ -731,8 +731,8 @@ mod tests_shift_width {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  const value = opt.shiftWidth;
-  opt.shiftWidth = 4;
+  const value = opt.getShiftWidth();
+  opt.setShiftWidth(4);
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -779,7 +779,7 @@ mod tests_shift_width {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  opt.shiftWidth = 10000;
+  opt.setShiftWidth(10000);
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -826,7 +826,7 @@ mod tests_shift_width {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  opt.shiftWidth = 1.123;
+  opt.setShiftWidth(1.123);
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -861,8 +861,9 @@ mod tests_shift_width {
       assert!(actual.is_some());
       let actual = actual.unwrap();
       assert!(
-        actual
-          .contains(r####"opt.shiftWidth: value must be an integer, got"####)
+        actual.contains(
+          r####"opt.setShiftWidth: value must be an integer, got"####
+        )
       );
     }
 
@@ -885,8 +886,8 @@ mod tests_syntax_parser_lib_path {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  const value = opt.syntaxParserLibPath;
-  opt.syntaxParserLibPath = ".";
+  const value = opt.getSyntaxParserLibPath();
+  opt.setSyntaxParserLibPath(".");
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -938,7 +939,7 @@ mod tests_syntax_parser_lib_path {
 
     let src: &str = r#"
   const opt = Rsvim.opt;
-  opt.syntaxParserLibPath = 1.123;
+  opt.setSyntaxParserLibPath(1.123);
     "#;
 
     // Prepare $RSVIM_CONFIG/rsvim.js
@@ -981,7 +982,7 @@ mod tests_syntax_parser_lib_path {
       assert!(actual.is_some());
       let actual = actual.unwrap();
       assert!(actual.contains(
-        r####"opt.syntaxParserLibPath: value must be a string, got"####
+        r####"opt.setSyntaxParserLibPath: value must be a string, got"####
       ));
     }
 
