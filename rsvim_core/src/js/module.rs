@@ -1,19 +1,15 @@
 //! Module loading and host-provided metadata.
 //!
-//! The loaders live in the submodules: [`core_loader`] hands the built-in
-//! `rsvim:*` modules to the engine, [`fs_loader`] does the same for files on
-//! disk. The editor APIs are installed on the `Rsvim` global object, see
-//! [`install_rsvim_global`](crate::js::binding::install_rsvim_global), and the
-//! `rsvim:*` modules re-export them.
+//! The loader lives in the submodule: [`fs_loader`] hands the files on disk to
+//! the engine. The editor APIs are not modules, they are installed on the
+//! `Rsvim` global object, see
+//! [`install_rsvim_global`](crate::js::binding::install_rsvim_global).
 
-pub mod core_loader;
 pub mod fs_loader;
 use crate::evloop::path_cfg::PathConfig;
 use crate::js::binding::set_function_to;
 use crate::prelude::*;
 use crate::util::paths;
-pub use core_loader::CoreLoader;
-pub use core_loader::CoreResolver;
 pub use fs_loader::FsLoader;
 pub use fs_loader::FsResolver;
 use rquickjs::Coerced;
@@ -28,8 +24,6 @@ use rquickjs::loader::Resolver;
 use rquickjs::module::Declared;
 use url::Url;
 
-#[cfg(test)]
-mod core_loader_tests;
 #[cfg(test)]
 mod fs_loader_tests;
 
