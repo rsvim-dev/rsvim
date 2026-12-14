@@ -1,25 +1,22 @@
 export declare namespace opt {
     type FileEncodingOption = "utf-8";
     type FileFormatOption = "dos" | "unix" | "mac";
+    function getExpandTab(): boolean;
+    function setExpandTab(value: boolean): void;
+    function getFileEncoding(): opt.FileEncodingOption;
+    function setFileEncoding(value: opt.FileEncodingOption): void;
+    function getFileFormat(): opt.FileFormatOption;
+    function setFileFormat(value: opt.FileFormatOption): void;
+    function getFixEndOfLine(): boolean;
+    function setFixEndOfLine(value: boolean): void;
+    function getLineBreak(): boolean;
+    function setLineBreak(value: boolean): void;
+    function getShiftWidth(): number;
+    function setShiftWidth(value: number): void;
+    function getSyntaxParserLibPath(): string;
+    function setSyntaxParserLibPath(value: string): void;
+    function getTabStop(): number;
+    function setTabStop(value: number): void;
+    function getWrap(): boolean;
+    function setWrap(value: boolean): void;
 }
-export declare class Opt {
-    get expandTab(): boolean;
-    set expandTab(value: boolean);
-    get fileEncoding(): opt.FileEncodingOption;
-    set fileEncoding(value: opt.FileEncodingOption);
-    get fileFormat(): opt.FileFormatOption;
-    set fileFormat(value: opt.FileFormatOption);
-    get fixEndOfLine(): boolean;
-    set fixEndOfLine(value: boolean);
-    get lineBreak(): boolean;
-    set lineBreak(value: boolean);
-    get shiftWidth(): number;
-    set shiftWidth(value: number);
-    get syntaxParserLibPath(): string;
-    set syntaxParserLibPath(value: string);
-    get tabStop(): number;
-    set tabStop(value: number);
-    get wrap(): boolean;
-    set wrap(value: boolean);
-}
-export declare const opt: Opt;

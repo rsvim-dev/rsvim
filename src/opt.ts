@@ -20,20 +20,6 @@ import { assert } from "es-toolkit/util";
  * These APIs are general for common javascript-based runtime, similar to [Deno APIs](https://docs.deno.com/api/deno/).
  */
 
-export namespace opt {
-  /**
-   * @see {@link opt.fileEncoding}
-   * @inline
-   * */
-  export type FileEncodingOption = "utf-8";
-
-  /**
-   * @see {@link opt.fileFormat}
-   * @inline
-   */
-  export type FileFormatOption = "dos" | "unix" | "mac";
-}
-
 /**
  * The `Rsvim.opt` object for editor options. These options will change the editor's behavior
  * and suit user's personal habits.
@@ -53,20 +39,31 @@ export namespace opt {
  * ```javascript
  * const opt = Rsvim.opt;
  *
- * opt.wrap = true;
+ * opt.setWrap(true);
  * ```
  *
  * @category Editor APIs
- * @hideconstructor
  */
-export class Opt {
+export namespace opt {
+  /**
+   * @see {@link getFileEncoding}
+   * @inline
+   * */
+  export type FileEncodingOption = "utf-8";
+
+  /**
+   * @see {@link getFileFormat}
+   * @inline
+   */
+  export type FileFormatOption = "dos" | "unix" | "mac";
+
   /**
    * Get the _expand-tab_ option. Local to buffer.
    *
    * When in insert mode, inserts [spaces](https://en.wikipedia.org/wiki/Whitespace_character) (ASCII `32`)
    * instead of a [horizontal tab](https://en.wikipedia.org/wiki/Tab_key) (ASCII `9`).
    *
-   * See {@link shiftWidth} to get the number of spaces when inserting.
+   * See {@link getShiftWidth} to get the number of spaces when inserting.
    *
    * @returns {boolean}
    *
@@ -75,10 +72,10 @@ export class Opt {
    * @example
    * ```javascript
    * // Get the 'expand-tab' option.
-   * const value = opt.expandTab;
+   * const value = opt.getExpandTab();
    * ```
    */
-  get expandTab(): boolean {
+  export function getExpandTab(): boolean {
     // @ts-ignore Ignore warning
     return __InternalRsvimGlobalObject.opt_get_expand_tab();
   }
@@ -92,13 +89,13 @@ export class Opt {
    * @example
    * ```javascript
    * // Set the 'expand-tab' option.
-   * opt.expandTab = true;
+   * opt.setExpandTab(true);
    * ```
    */
-  set expandTab(value: boolean) {
+  export function setExpandTab(value: boolean): void {
     assert(
       isBoolean(value),
-      `opt.expandTab: value must be a boolean, got ${typeof value}`,
+      `opt.setExpandTab: value must be a boolean, got ${typeof value}`,
     );
     // @ts-ignore Ignore warning
     __InternalRsvimGlobalObject.opt_set_expand_tab(value);
@@ -121,10 +118,10 @@ export class Opt {
    * @example
    * ```javascript
    * // Get the 'file-encoding' option.
-   * const value = opt.fileEncoding;
+   * const value = opt.getFileEncoding();
    * ```
    */
-  get fileEncoding(): opt.FileEncodingOption {
+  export function getFileEncoding(): opt.FileEncodingOption {
     // @ts-ignore Ignore warning
     return __InternalRsvimGlobalObject.opt_get_file_encoding();
   }
@@ -138,11 +135,14 @@ export class Opt {
    * @example
    * ```javascript
    * // Set the 'file-encoding' option.
-   * opt.fileEncoding = "utf-8";
+   * opt.setFileEncoding("utf-8");
    * ```
    */
-  set fileEncoding(value: opt.FileEncodingOption) {
-    assert(value === "utf-8", `opt.fileEncoding: value is invalid: ${value}`);
+  export function setFileEncoding(value: opt.FileEncodingOption): void {
+    assert(
+      value === "utf-8",
+      `opt.setFileEncoding: value is invalid: ${value}`,
+    );
     // @ts-ignore Ignore warning
     __InternalRsvimGlobalObject.opt_set_file_encoding(value);
   }
@@ -171,10 +171,10 @@ export class Opt {
    * @example
    * ```javascript
    * // Get the 'file-format' option.
-   * const value = opt.fileFormat;
+   * const value = opt.getFileFormat();
    * ```
    */
-  get fileFormat(): opt.FileFormatOption {
+  export function getFileFormat(): opt.FileFormatOption {
     // @ts-ignore Ignore warning
     return __InternalRsvimGlobalObject.opt_get_file_format();
   }
@@ -188,13 +188,13 @@ export class Opt {
    * @example
    * ```javascript
    * // Set the 'file-format' option.
-   * opt.fileFormat = "unix";
+   * opt.setFileFormat("unix");
    * ```
    */
-  set fileFormat(value: opt.FileFormatOption) {
+  export function setFileFormat(value: opt.FileFormatOption): void {
     assert(
       ["dos", "unix", "mac"].includes(value),
-      `opt.fileFormat: value is invalid: ${value}`,
+      `opt.setFileFormat: value is invalid: ${value}`,
     );
     // @ts-ignore Ignore warning
     __InternalRsvimGlobalObject.opt_set_file_format(value);
@@ -205,7 +205,7 @@ export class Opt {
    *
    * WHen writing a file and this options is enabled, `EOL` (`LF`, `CR`, `CRLF`) at the end of file will be restored if missing. Disable this option if you want to preserve the situation from the original file.
    *
-   * @see {@link fileFormat}
+   * @see {@link getFileFormat}
    *
    * @returns {boolean}
    *
@@ -214,10 +214,10 @@ export class Opt {
    * @example
    * ```javascript
    * // Get the 'fix-end-of-line' option.
-   * const value = opt.fixEndOfLine;
+   * const value = opt.getFixEndOfLine();
    * ```
    */
-  get fixEndOfLine(): boolean {
+  export function getFixEndOfLine(): boolean {
     // @ts-ignore Ignore warning
     return __InternalRsvimGlobalObject.opt_get_fix_end_of_line();
   }
@@ -231,13 +231,13 @@ export class Opt {
    * @example
    * ```javascript
    * // Set the 'fix-end-of-line' option.
-   * opt.fixEndOfLine = false;
+   * opt.setFixEndOfLine(false);
    * ```
    */
-  set fixEndOfLine(value: boolean) {
+  export function setFixEndOfLine(value: boolean): void {
     assert(
       isBoolean(value),
-      `opt.fixEndOfLine: value must be a boolean, got ${typeof value}`,
+      `opt.setFixEndOfLine: value must be a boolean, got ${typeof value}`,
     );
     // @ts-ignore Ignore warning
     __InternalRsvimGlobalObject.opt_set_fix_end_of_line(value);
@@ -250,7 +250,7 @@ export class Opt {
    * If `true`, Vim will wrap long lines by a word boundary rather than at the last character that fits on the screen.
    * It only affects the way the file is displayed, not its contents.
    *
-   * This option is not used when the {@link wrap} option is `false`.
+   * This option is not used when the {@link getWrap} option is `false`.
    *
    * @returns {boolean}
    *
@@ -259,10 +259,10 @@ export class Opt {
    * @example
    * ```javascript
    * // Get the 'lineBreak' option.
-   * const value = opt.lineBreak;
+   * const value = opt.getLineBreak();
    * ```
    */
-  get lineBreak(): boolean {
+  export function getLineBreak(): boolean {
     // @ts-ignore Ignore warning
     return __InternalRsvimGlobalObject.opt_get_line_break();
   }
@@ -276,13 +276,13 @@ export class Opt {
    * @example
    * ```javascript
    * // Set the 'lineBreak' option.
-   * opt.lineBreak = true;
+   * opt.setLineBreak(true);
    * ```
    */
-  set lineBreak(value: boolean) {
+  export function setLineBreak(value: boolean): void {
     assert(
       isBoolean(value),
-      `opt.lineBreak: value must be a boolean, got ${typeof value}`,
+      `opt.setLineBreak: value must be a boolean, got ${typeof value}`,
     );
     // @ts-ignore Ignore warning
     __InternalRsvimGlobalObject.opt_set_line_break(value);
@@ -291,10 +291,10 @@ export class Opt {
   /**
    * Get the _shift-width_ option. Local to buffer.
    *
-   * When {@link expandTab} is `true`, the number of spaces that is used when inserts a
+   * When {@link getExpandTab} is `true`, the number of spaces that is used when inserts a
    * [horizontal tab](https://en.wikipedia.org/wiki/Tab_key) (ASCII `9`).
    *
-   * When {@link expandTab} is `false`, this option is not been used.
+   * When {@link getExpandTab} is `false`, this option is not been used.
    *
    *
    * @returns {number}
@@ -304,10 +304,10 @@ export class Opt {
    * @example
    * ```javascript
    * // Get the 'shift-width' option.
-   * const value = opt.shiftWidth;
+   * const value = opt.getShiftWidth();
    * ```
    */
-  get shiftWidth(): number {
+  export function getShiftWidth(): number {
     // @ts-ignore Ignore warning
     return __InternalRsvimGlobalObject.opt_get_shift_width();
   }
@@ -322,17 +322,17 @@ export class Opt {
    * @example
    * ```javascript
    * // Set the 'shift-width' option.
-   * opt.shiftWidth = 4;
+   * opt.setShiftWidth(4);
    * ```
    */
-  set shiftWidth(value: number) {
+  export function setShiftWidth(value: number): void {
     assert(
       isNumber(value),
-      `opt.shiftWidth: value must be a number, got ${typeof value}`,
+      `opt.setShiftWidth: value must be a number, got ${typeof value}`,
     );
     assert(
       Number.isInteger(value),
-      `opt.shiftWidth: value must be an integer, got ${typeof value}`,
+      `opt.setShiftWidth: value must be an integer, got ${typeof value}`,
     );
 
     // Bound the value into the range of `[1, 255]`.
@@ -361,10 +361,10 @@ export class Opt {
    * @example
    * ```javascript
    * // Get the 'syntax-parser-lib-path' option.
-   * const value = opt.syntaxParserLibPath;
+   * const value = opt.getSyntaxParserLibPath();
    * ```
    */
-  get syntaxParserLibPath(): string {
+  export function getSyntaxParserLibPath(): string {
     // @ts-ignore Ignore warning
     return __InternalRsvimGlobalObject.opt_get_syntax_parser_lib_path();
   }
@@ -378,13 +378,13 @@ export class Opt {
    * @example
    * ```javascript
    * // Set the 'syntax-parser-lib-path' option.
-   * opt.syntaxParserLibPath = ".";
+   * opt.setSyntaxParserLibPath(".");
    * ```
    */
-  set syntaxParserLibPath(value: string) {
+  export function setSyntaxParserLibPath(value: string): void {
     assert(
       isString(value),
-      `opt.syntaxParserLibPath: value must be a string, got ${typeof value}`,
+      `opt.setSyntaxParserLibPath: value must be a string, got ${typeof value}`,
     );
     // @ts-ignore Ignore warning
     __InternalRsvimGlobalObject.opt_set_syntax_parser_lib_path(value);
@@ -408,10 +408,10 @@ export class Opt {
    * @example
    * ```javascript
    * // Get the 'tab-stop' option.
-   * const value = opt.tabStop;
+   * const value = opt.getTabStop();
    * ```
    */
-  get tabStop(): number {
+  export function getTabStop(): number {
     // @ts-ignore Ignore warning
     return __InternalRsvimGlobalObject.opt_get_tab_stop();
   }
@@ -425,17 +425,17 @@ export class Opt {
    * @example
    * ```javascript
    * // Set the 'tab-stop' option.
-   * opt.tabStop = 4;
+   * opt.setTabStop(4);
    * ```
    */
-  set tabStop(value: number) {
+  export function setTabStop(value: number): void {
     assert(
       isNumber(value),
-      `opt.tabStop: value must be a number, got ${typeof value}`,
+      `opt.setTabStop: value must be a number, got ${typeof value}`,
     );
     assert(
       Number.isInteger(value),
-      `opt.tabStop: value must be an integer, got ${typeof value}`,
+      `opt.setTabStop: value must be an integer, got ${typeof value}`,
     );
 
     // Bound the value into the range of `[1, 255]`.
@@ -461,7 +461,7 @@ export class Opt {
    * and only part of long lines will be displayed. When the cursor is
    * moved to a part that is not shown, the screen will scroll horizontally.
    *
-   * The line will be broken in the middle of a word if necessary. See {@link lineBreak}
+   * The line will be broken in the middle of a word if necessary. See {@link getLineBreak}
    * to get the break at a word boundary.
    *
    * @returns {boolean}
@@ -471,10 +471,10 @@ export class Opt {
    * @example
    * ```javascript
    * // Get the 'wrap' option.
-   * const value = opt.wrap;
+   * const value = opt.getWrap();
    * ```
    */
-  get wrap(): boolean {
+  export function getWrap(): boolean {
     // @ts-ignore Ignore warning
     return __InternalRsvimGlobalObject.opt_get_wrap();
   }
@@ -488,29 +488,15 @@ export class Opt {
    * @example
    * ```javascript
    * // Set the 'wrap' option.
-   * opt.wrap = true;
+   * opt.setWrap(true);
    * ```
    */
-  set wrap(value: boolean) {
+  export function setWrap(value: boolean): void {
     assert(
       isBoolean(value),
-      `opt.wrap: value must be a boolean, got ${typeof value}`,
+      `opt.setWrap: value must be a boolean, got ${typeof value}`,
     );
     // @ts-ignore Ignore warning
     __InternalRsvimGlobalObject.opt_set_wrap(value);
   }
 }
-
-/**
- * The `Rsvim.opt` singleton, use it to read or write editor options.
- *
- * @example
- * ```javascript
- * const opt = Rsvim.opt;
- *
- * opt.wrap = true;
- * ```
- *
- * @category Editor APIs
- */
-export const opt = new Opt();

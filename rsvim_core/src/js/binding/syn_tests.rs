@@ -19,7 +19,7 @@ async fn test_load1() -> IoResult<()> {
   const opt = Rsvim.opt;
   const process = Rsvim.process;
   const syn = Rsvim.syn;
-  opt.syntaxParserLibPath = ".test-tree-sitter-parsers";
+  opt.setSyntaxParserLibPath(".test-tree-sitter-parsers");
   try {
     const parsers = await syn.loadParser({ grammarPath: "../tests_and_benchmarks/tree-sitter-c" });
     cmd.echo(parsers);
@@ -72,7 +72,7 @@ async fn test_load_sync1() -> IoResult<()> {
   const opt = Rsvim.opt;
   const process = Rsvim.process;
   const syn = Rsvim.syn;
-  opt.syntaxParserLibPath = ".test-tree-sitter-parsers";
+  opt.setSyntaxParserLibPath(".test-tree-sitter-parsers");
   try {
     const parsers = syn.loadParserSync({ grammarPath: "../tests_and_benchmarks/tree-sitter-python" });
     cmd.echo(parsers);
@@ -129,7 +129,7 @@ async fn test_list1() -> IoResult<()> {
   const opt = Rsvim.opt;
   const process = Rsvim.process;
   const syn = Rsvim.syn;
-  opt.syntaxParserLibPath = ".test-tree-sitter-parsers";
+  opt.setSyntaxParserLibPath(".test-tree-sitter-parsers");
   try {
     const parsers = syn.loadParserSync({ grammarPath: "../tests_and_benchmarks/tree-sitter-python" });
     cmd.echo(parsers);
@@ -192,7 +192,7 @@ async fn test_get_metadata1() -> IoResult<()> {
   const opt = Rsvim.opt;
   const process = Rsvim.process;
   const syn = Rsvim.syn;
-  opt.syntaxParserLibPath = ".test-tree-sitter-parsers";
+  opt.setSyntaxParserLibPath(".test-tree-sitter-parsers");
   try {
     const meta = syn.getParserMetadata("c");
     cmd.echo(meta.name);
