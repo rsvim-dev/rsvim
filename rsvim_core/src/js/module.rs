@@ -57,25 +57,15 @@ impl ModuleLoader {
     source: String,
   ) -> JsResult<Module<'js, Declared>> {
     let is_main = self.config_entry.as_deref() == Some(Path::new(name));
-    let url = if name.starts_with('<') && name.ends_with('>') {
-      None
-    } else {
-      // Inline source may have a filename but no file on disk, so fall back to
-      // a lexical absolute path. It must also drop `.` and `..`, which
-      // `std::path::absolute` keeps on Unix: `Url::from_file_path` copies
-      // `/a/../b.js` into `file:///a/../b.js` as is, while parsing that URL
-      // normalizes it to `file:///b.js`. The module name would then differ
-      // from the URL that a relative import of the same file resolves to.
-      let path = std::fs::canonicalize(name).or_else(|_| {
-        Path::new(name).absolutize().map(|path| path.into_owned())
-      })?;
-      Some(Url::from_file_path(path).map_err(|_| {
-        rquickjs::Error::new_loading_message(name, "invalid module path")
-      })?)
-    };
-    let name = url.as_ref().map_or(name, Url::as_str);
+    // The real path: the module name must match the URL that a relative
+    // import of the same file resolves to, which has no `.` or `..` segments.
+    let path = std::fs::canonicalize(name)?;
+    let url = Url::from_file_path(path).map_err(|_| {
+      rquickjs::Error::new_loading_message(name, "invalid module path")
+    })?;
+    let name = url.as_str();
     let module = Module::declare(ctx.clone(), name, source)?;
-    self.set_import_meta(&module, name, url.as_ref(), is_main)?;
+    self.set_import_meta(&module, name, &url, is_main)?;
     Ok(module)
   }
 
@@ -83,22 +73,20 @@ impl ModuleLoader {
     &self,
     module: &Module<'js, Declared>,
     name: &str,
-    url: Option<&Url>,
+    url: &Url,
     is_main: bool,
   ) -> JsResult<()> {
     let meta = module.meta()?;
     meta.set("url", name)?;
     meta.set("main", is_main)?;
-    if let Some(url) = url {
-      let path = url.to_file_path().map_err(|_| {
-        rquickjs::Error::new_loading_message(name, "invalid module URL")
-      })?;
-      meta.set("filename", path.to_string_lossy().as_ref())?;
-      meta.set(
-        "dirname",
-        paths::maybe_parent(&path).to_string_lossy().as_ref(),
-      )?;
-    }
+    let path = url.to_file_path().map_err(|_| {
+      rquickjs::Error::new_loading_message(name, "invalid module URL")
+    })?;
+    meta.set("filename", path.to_string_lossy().as_ref())?;
+    meta.set(
+      "dirname",
+      paths::maybe_parent(&path).to_string_lossy().as_ref(),
+    )?;
 
     let importer = name.to_owned();
     let resolver = self.fs_resolver.clone();
@@ -147,7 +135,7 @@ impl Loader for ModuleLoader {
     let url = Url::parse(name)
       .map_err(|e| rquickjs::Error::new_loading_message(name, e.to_string()))?;
     let module = FsLoader.load_url(ctx, &url)?;
-    self.set_import_meta(&module, name, Some(&url), false)?;
+    self.set_import_meta(&module, name, &url, false)?;
     Ok(module)
   }
 }

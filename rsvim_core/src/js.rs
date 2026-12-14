@@ -75,9 +75,11 @@ use rquickjs::Ctx;
 use rquickjs::Exception;
 use rquickjs::JsLifetime;
 use rquickjs::Persistent;
+use rquickjs::Promise;
 use rquickjs::Result as JsResult;
 use rquickjs::Runtime;
 use rquickjs::Value;
+use rquickjs::context::EvalOptions;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::task::Poll;
@@ -344,7 +346,7 @@ impl JsRuntime {
     result
   }
 
-  /// Evaluates `filename` as an ES module.
+  /// Reads the file `filename` and evaluates it as an ES module.
   ///
   /// QuickJS resolves the import graph while declaring the module. The loader
   /// adds `import.meta` before evaluation.
@@ -352,16 +354,9 @@ impl JsRuntime {
   /// A module parked on a top-level await leaves its promise pending forever;
   /// that is not an error, it is the "still waiting" case the caller has to live
   /// with (rquickjs reports it as [`rquickjs::Error::WouldBlock`]).
-  pub fn execute_module(
-    &mut self,
-    filename: &str,
-    source: Option<&str>,
-  ) -> TheResult<()> {
-    let source: String = match source {
-      Some(source) => source.to_string(),
-      None => std::fs::read_to_string(filename)
-        .map_err(|e| TheErr::LoadModuleFailed(filename.to_string(), e))?,
-    };
+  pub fn execute_module(&mut self, filename: &str) -> TheResult<()> {
+    let source = std::fs::read_to_string(filename)
+      .map_err(|e| TheErr::LoadModuleFailed(filename.to_string(), e))?;
 
     let rejections = self.rejections.clone();
     let module_loader = self.module_loader.clone();
@@ -371,19 +366,29 @@ impl JsRuntime {
         .map_err(|e| JsError::from_error(&ctx, e))?;
       let (_, promise) =
         module.eval().map_err(|e| JsError::from_error(&ctx, e))?;
+      finish_top_level(&ctx, &rejections, promise)
+    })
+  }
 
-      match promise.finish::<()>() {
-        Ok(()) => Ok(()),
-        // The module is parked on a top-level await: not an error, just a
-        // promise that will never settle.
-        Err(rquickjs::Error::WouldBlock) => Ok(()),
-        Err(e) => {
-          // The caller reports this failure, so the rejection the failed module
-          // left on the tracker would report it a second time.
-          rejections.forget(&ctx, &promise.into_value());
-          Err(JsError::from_error(&ctx, e).into())
-        }
-      }
+  /// Evaluates `source` as a global script, with top-level await.
+  ///
+  /// Unlike [`execute_module`](Self::execute_module), the source cannot use
+  /// static `import` or `import.meta`, only dynamic `import()`, which resolves
+  /// relative specifiers from the current working directory (see
+  /// [`FsResolver`](crate::js::module::FsResolver)). The script has no
+  /// filename, error reports name it with rquickjs' default
+  /// [`EVAL_SCRIPT_NAME`](crate::js::module::fs_loader::EVAL_SCRIPT_NAME).
+  ///
+  /// The same top-level await rule applies: a pending promise is not an error.
+  pub fn execute_script(&mut self, source: &str) -> TheResult<()> {
+    let rejections = self.rejections.clone();
+    self.enter(|ctx| -> TheResult<()> {
+      let mut options = EvalOptions::default();
+      options.promise = true;
+      let promise = ctx
+        .eval_with_options::<Promise, _>(source, options)
+        .map_err(|e| JsError::from_error(&ctx, e))?;
+      finish_top_level(&ctx, &rejections, promise)
     })
   }
 
@@ -496,6 +501,26 @@ fn rejection_value<'js>(ctx: &Ctx<'js>, error: rquickjs::Error) -> Value<'js> {
     let _ = Exception::throw_message(ctx, &error.to_string());
   }
   ctx.catch()
+}
+
+/// Drives the promise of a top-level module or script evaluation.
+fn finish_top_level<'js>(
+  ctx: &Ctx<'js>,
+  rejections: &Rejections,
+  promise: Promise<'js>,
+) -> TheResult<()> {
+  match promise.finish::<()>() {
+    Ok(()) => Ok(()),
+    // The code is parked on a top-level await: not an error, just a promise
+    // that will never settle.
+    Err(rquickjs::Error::WouldBlock) => Ok(()),
+    Err(e) => {
+      // The caller reports this failure, so the rejection the failed code left
+      // on the tracker would report it a second time.
+      rejections.forget(ctx, &promise.into_value());
+      Err(JsError::from_error(ctx, e).into())
+    }
+  }
 }
 
 impl Drop for JsRuntime {

@@ -321,9 +321,10 @@ impl Evloop {
     }
   }
 
-  /// Executes javascript source code as ES module, i.e. ECMA standard.
-  pub fn execute_module(&mut self, filename: &str, source: Option<&str>) {
-    if let Err(e) = self.js.execute_module(filename, source) {
+  /// Reads the javascript file `filename` and executes it as ES module, i.e.
+  /// ECMA standard.
+  pub fn execute_module(&mut self, filename: &str) {
+    if let Err(e) = self.js.execute_module(filename) {
       crate::js::err::report_js_error(&self.editor, e);
     }
     self.dirty |= self.js.take_dirty();
@@ -494,7 +495,7 @@ impl Evloop {
       // "tick" here. What the config queued (an ex command, a request to quit,
       // a write) is served by the first iteration of the loop, before it looks
       // at any terminal input.
-      self.execute_module(&config_entry.to_string_lossy(), None);
+      self.execute_module(&config_entry.to_string_lossy());
     }
     Ok(())
   }
