@@ -289,10 +289,10 @@ async fn a_late_catch_in_the_same_turn_cancels_the_report() {
 async fn a_throwing_module_is_reported_once_by_its_caller() {
   test_log_init();
   let mut js = make_js_runtime();
+  let file = NamedTempFile::new("boom.js").unwrap();
+  std::fs::write(file.path(), "throw new Error('top-level-boom');").unwrap();
 
-  let result = js
-    .runtime
-    .execute_module("boom.js", Some("throw new Error('top-level-boom');"));
+  let result = js.runtime.execute_module(&file.path().to_string_lossy());
 
   let Err(TheErr::JsError(err)) = result else {
     panic!("expected a javascript error, got {result:?}");
@@ -312,10 +312,10 @@ async fn a_throwing_module_is_reported_once_by_its_caller() {
 async fn a_module_waiting_on_top_level_await_is_not_an_error() {
   test_log_init();
   let mut js = make_js_runtime();
+  let file = NamedTempFile::new("waits.js").unwrap();
+  std::fs::write(file.path(), "await new Promise(() => {});").unwrap();
 
-  let result = js
-    .runtime
-    .execute_module("waits.js", Some("await new Promise(() => {});"));
+  let result = js.runtime.execute_module(&file.path().to_string_lossy());
   assert!(result.is_ok(), "got {result:?}");
   assert_eq!(js.messages().len(), 0);
 }

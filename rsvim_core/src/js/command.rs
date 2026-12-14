@@ -64,11 +64,14 @@ impl CommandFuture {
     );
 
     if self.is_builtin_js {
-      let filename = format!("<command-js:{}>", self.task_id);
       debug_assert_eq!(self.context.args.len(), 1);
-      return match runtime
-        .execute_module(&filename, Some(self.context.args[0].trim()))
-      {
+      // Run it as a script in a block, so top-level `let`, `const`, `class` and
+      // function declarations stay local to this call, instead of clashing with
+      // the ones from a previous `:js`. `var` still becomes a global. The block
+      // starts on the first line to keep line numbers, and closes on a new line
+      // in case the source ends with a `//` comment.
+      let source = format!("{{{}\n}}", self.context.args[0].trim());
+      return match runtime.execute_script(&source) {
         Ok(()) => None,
         Err(TheErr::JsError(err)) => Some(*err),
         Err(e) => Some(JsError::unlocated(e.to_string())),

@@ -17,6 +17,16 @@ use std::path::Component;
 use std::sync::Arc;
 use url::Url;
 
+/// The name rquickjs gives a script evaluated without a filename (see
+/// `Ctx::eval_with_options`), e.g. the `:js` command. It is also the `base` of
+/// the `import()` calls in that script.
+pub const EVAL_SCRIPT_NAME: &str = "eval_script";
+
+/// The name QuickJS gives code compiled by `eval`, `new Function` and the other
+/// function constructors (see `JS_EvalObject` in `quickjs.c`). It is also the
+/// `base` of the `import()` calls in that code, instead of the importer's URL.
+pub const EVAL_INPUT_NAME: &str = "<input>";
+
 /// Checks if path is a JSON file.
 fn is_json_import(path: &Path) -> bool {
   path
@@ -130,15 +140,11 @@ impl FsResolver {
     purpose: ResolveFor,
   ) -> TheResult<Url> {
     let missing = || TheErr::ModuleNotFound(name.into());
-    // TODO: The '<>' and 'eval_script' is to detect whether current js file
-    // name is a user input `:js` command, or a js file on local file system.
-    // For user input `:js`, we will also create a mock js file name
-    // <:command-js>, and create a js module for it with this fake file name.
-    // Investigate whether we can directly evaluate the js string, instead of
-    // create a js module first, so avoid such ugly '<>' detection.
-    let base = if (base.starts_with('<') && base.ends_with('>'))
-      || base == "eval_script"
-    {
+    // A `base` that is not a module URL comes from code that is not a file:
+    // - `EVAL_SCRIPT_NAME`: a script evaluated without a filename, e.g. the
+    //   `:js` command, see `JsRuntime::execute_script`.
+    // - `EVAL_INPUT_NAME`: code compiled by `eval` or `new Function`.
+    let base = if base == EVAL_SCRIPT_NAME || base == EVAL_INPUT_NAME {
       // Synthetic scripts have no importer on disk; resolve from cwd.
       Url::from_directory_path(std::env::current_dir().map_err(|_| missing())?)
         .map_err(|_| missing())?

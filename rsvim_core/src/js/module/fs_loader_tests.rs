@@ -1852,23 +1852,23 @@ Rsvim.cmd.echo(import.meta.resolve('./utils/a%20%23%25.js'));
 
   #[tokio::test]
   #[cfg_attr(miri, ignore)]
-  async fn inline_module_url_drops_dot_segments() {
+  async fn module_url_drops_dot_segments() -> IoResult<()> {
     test_log_init();
 
-    // `missing/` does not exist, so the name cannot be canonicalized and
-    // `declare` falls back to a lexical absolute path.
+    let root = crate::tests::tmp::TempDir::new().unwrap();
+    let dir = root.path().join("dir");
+    std::fs::create_dir_all(dir.join("sub"))?;
+    std::fs::write(dir.join("inline.js"), "throw new Error(import.meta.url);")?;
     let mut js = crate::tests::js::make_js_runtime();
-    let result = js.runtime.execute_module(
-      "missing/./../inline.js",
-      Some("throw new Error(import.meta.url);"),
-    );
+    let result = js
+      .runtime
+      .execute_module(&dir.join("./sub/../inline.js").to_string_lossy());
     let Err(TheErr::JsError(err)) = result else {
       panic!("expected a javascript error, got {result:?}");
     };
-    let expected =
-      Url::from_file_path(std::env::current_dir().unwrap().join("inline.js"))
-        .unwrap();
+    let expected = file_url(&dir.join("inline.js"))?;
     assert_eq!(err.message, format!("Error: {expected}"));
+    Ok(())
   }
 
   #[tokio::test]
@@ -2367,4 +2367,62 @@ Rsvim.cmd.echo(`static ${data.a}`);
     );
     Ok(())
   }
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn non_file_import_bases1() {
+  test_log_init();
+
+  // `FsResolver` resolves `import()` from the cwd when its `base` is
+  // `EVAL_SCRIPT_NAME` (a script without a filename, e.g. the `:js` command)
+  // or `EVAL_INPUT_NAME` (code compiled by `eval` or a function constructor).
+  // Both names come from rquickjs/QuickJS, this test fails if they change.
+  struct Recorder(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+  impl Resolver for Recorder {
+    fn resolve<'js>(
+      &mut self,
+      _ctx: &rquickjs::Ctx<'js>,
+      base: &str,
+      name: &str,
+      _attributes: Option<rquickjs::loader::ImportAttributes<'js>>,
+    ) -> JsResult<String> {
+      self.0.lock().unwrap().push(base.to_string());
+      Err(rquickjs::Error::new_resolving(base, name))
+    }
+  }
+
+  let bases = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+  let runtime = Runtime::new().unwrap();
+  runtime.set_loader(Recorder(bases.clone()), FsLoader::new());
+  let context = Context::full(&runtime).unwrap();
+  context.with(|ctx| {
+    let script = r#"
+const settle = (promise) => promise.catch(() => {});
+await settle(import('./x.js'));
+await settle(eval("import('./x.js')"));
+await settle((0, eval)("import('./x.js')"));
+await settle(new Function("return import('./x.js')")());
+const AsyncFunction = (async () => {}).constructor;
+await settle(new AsyncFunction("return import('./x.js')")());
+"#;
+    let mut options = rquickjs::context::EvalOptions::default();
+    options.promise = true;
+    let promise: rquickjs::Promise =
+      ctx.eval_with_options(script, options).unwrap();
+    promise.finish::<rquickjs::Value>().unwrap();
+
+    // `eval` in a module, e.g. the config entry, gets the same name.
+    let module = rquickjs::Module::declare(
+      ctx.clone(),
+      "file:///config/rsvim.js",
+      "await eval(\"import('./x.js')\").catch(() => {});",
+    )
+    .unwrap();
+    let (_, promise) = module.eval().unwrap();
+    promise.finish::<()>().unwrap();
+  });
+  let mut expected = vec![EVAL_SCRIPT_NAME];
+  expected.extend([EVAL_INPUT_NAME; 5]);
+  assert_eq!(*bases.lock().unwrap(), expected);
 }
