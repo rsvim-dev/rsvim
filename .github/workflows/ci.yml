@@ -22,7 +22,7 @@ env:
 jobs:
   check:
     name: Check
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: extractions/setup-just@v4
@@ -59,7 +59,7 @@ jobs:
     strategy:
       matrix:
         toolchain: [stable, 1.95.0]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
@@ -76,7 +76,7 @@ jobs:
     name: Unit Test
     strategy:
       matrix:
-        os: [ubuntu-22.04-arm, macos-15-intel, windows-11-arm]
+        os: [ubuntu-26.04-arm, macos-26-intel, windows-11-arm]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: Swatinem/rust-cache@v2
@@ -94,7 +94,7 @@ jobs:
     name: Unit Test with Coverage
     strategy:
       matrix:
-        os: [ubuntu-22.04, macos-15, windows-2022]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: Swatinem/rust-cache@v2
@@ -124,13 +124,13 @@ jobs:
     strategy:
       matrix:
         include:
-          - os: ubuntu-22.04
+          - os: ubuntu-latest
             profile: --release
-          - os: ubuntu-22.04
+          - os: ubuntu-latest
             profile: --profile nightly
-          - os: windows-2022
+          - os: windows-latest
             profile: --release
-          - os: windows-2022
+          - os: windows-latest
             profile: --profile nightly
     runs-on: ${{ matrix.os }}
     steps:
