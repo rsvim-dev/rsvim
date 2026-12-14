@@ -464,7 +464,6 @@ async fn test_js_top_level_await1() -> IoResult<()> {
   let messages = run_js_commands(
     _tp.path(),
     &[
-      "const buf = (await import('rsvim:buf')).default; Rsvim.cmd.echo(buf === Rsvim.buf);",
       &import_util,
       &eval_import_util,
       // The source may end with a line comment.
@@ -473,7 +472,7 @@ async fn test_js_top_level_await1() -> IoResult<()> {
   )
   .await?;
   info!("messages:{messages:?}");
-  assert_eq!(messages, vec!["true", "util", "eval util", "3"]);
+  assert_eq!(messages, vec!["util", "eval util", "3"]);
   Ok(())
 }
 
@@ -487,7 +486,7 @@ async fn test_js_module_syntax_failed1() -> IoResult<()> {
   let messages = run_js_commands(
     _tp.path(),
     &[
-      "import buf from 'rsvim:buf';",
+      "import util from './util.js';",
       "Rsvim.cmd.echo(import.meta.url);",
     ],
   )

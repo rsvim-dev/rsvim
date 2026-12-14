@@ -20,9 +20,7 @@
  */
 
 // Rollup inlines these modules into this file's bundle (see `rollup.config.js`),
-// at runtime they are reachable through the `Rsvim` global object, and the
-// `rsvim:*` modules re-export them (see
-// `rsvim_core/src/js/module/core_loader.rs`).
+// they are only reachable through the `Rsvim` global object at runtime.
 import { buf as RsvimBuf } from "./buf.js";
 import { cmd as RsvimCmd } from "./cmd.js";
 import { fs as RsvimFs } from "./fs.js";

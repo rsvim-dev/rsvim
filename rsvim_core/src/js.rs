@@ -59,8 +59,6 @@ use crate::evloop::Editor;
 use crate::evloop::path_cfg::PathConfig;
 use crate::js::err::JsError;
 use crate::js::err::report_js_error;
-use crate::js::module::CoreLoader;
-use crate::js::module::CoreResolver;
 use crate::js::module::ModuleLoader;
 use crate::js::ops::Completion;
 use crate::js::ops::OpTable;
@@ -258,12 +256,8 @@ impl JsRuntime {
 
     // The engine walks the import graph itself; these two callbacks are how it
     // asks for a specifier to be resolved and for the source behind it.
-    // The built-in `rsvim:*` modules are tried first, then the filesystem.
     let module_loader = ModuleLoader::new(path_config);
-    quickjs_runtime.set_loader(
-      (CoreResolver, module_loader.clone()),
-      (CoreLoader, module_loader.clone()),
-    );
+    quickjs_runtime.set_loader(module_loader.clone(), module_loader.clone());
 
     let state = JsState::to_rc(JsState {
       options,
