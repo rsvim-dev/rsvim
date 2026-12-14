@@ -60,13 +60,6 @@ A few tips:
 
 ### Rust
 
-- Always name Rust modules `xxx.rs`, rather than `xxx/mod.rs`.
-- Always keep the unit tests for `xxx.rs` in `xxx_tests.rs`, in the same
-  directory.
-- After the file's leading comments, there are two sections, separated with one blank line.
-  The first section contains module declarations (`pub mod xxx;` / `mod xxx;`) and imports
-  (`pub use xxx;` / `use xxx;`). The second section contains test module declarations
-  (`#[cfg(test)] mod xxx_tests;`). Within each section, there should be no blank lines.
-- Never import through `super` (`use super::xxx;` / `pub use super::xxx;`)
-  outside unit test files (`xxx_tests.rs`).
-- Never use `pub(...)` such as `pub(super)`, `pub(crate)`, etc, just `pub`.
+- Always name Rust modules `xxx.rs`, rather than `xxx/mod.rs`. Always keep the unit tests for `xxx.rs` in `xxx_tests.rs`, in the same directory.
+- Never import through `super` (`use super::xxx;` / `pub use super::xxx;`) outside unit test files (`xxx_tests.rs`). Never use `pub(...)` such as `pub(super)`, `pub(crate)`, etc, just `pub`.
+- After the file's leading comments, there are two sections, separated with one blank line. The first section contains module declarations (`pub mod xxx;` / `mod xxx;`) and imports (`pub use xxx;` / `use xxx;`). The second section contains test module declarations (`#[cfg(test)] mod xxx_tests;`). Within each section, there should be no blank lines.
