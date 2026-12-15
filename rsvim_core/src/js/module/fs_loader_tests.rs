@@ -256,9 +256,35 @@ export function sayHello() {
   );
 }
 
+#[test]
+#[cfg_attr(miri, ignore)]
+fn file_path_failed7() {
+  test_log_init();
+
+  // Prepare $RSVIM_CONFIG:
+  // - rsvim.js
+  // - core/tests/006_more_imports.js
+  let _tp = make_configs(vec![
+    (Path::new("rsvim.js"), ""),
+    (Path::new("core/tests/006_more_imports.js"), ""),
+  ]);
+
+  let base = make_path_config(&_tp).config_home().join("core/tests/");
+  let base = base.to_string_lossy().to_string();
+
+  // Run tests.
+  let resolver = FsResolver::new(&make_path_config(&_tp));
+
+  // Same as node, the `.js` extension is not appended to a file path.
+  let actual = resolve(&resolver, &base, "./006_more_imports");
+  info!("resolve error: {:?}", actual);
+  assert!(actual.is_err());
+  assert!(resolve(&resolver, &base, "./006_more_imports.js").is_ok());
+}
+
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
-async fn folder_path1() {
+async fn folder_path_failed1() {
   test_log_init();
 
   let src: &str = r#"
@@ -278,30 +304,23 @@ export function sayHello() {
   let base = make_path_config(&_tp).config_home().join("core/tests/");
   let base = base.to_string_lossy().to_string();
   let specifier = "./006_more_imports";
-  let expect = make_path_config(&_tp)
-    .config_home()
-    .join("core/tests/006_more_imports/index.js");
-  let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
   let resolver = FsResolver::new(&make_path_config(&_tp));
 
   let actual = resolve(&resolver, &base, specifier);
-  assert!(actual.is_ok());
-  let actual = actual.unwrap();
   info!(
-    "base:{base:?},specifier:{:?},actual:{:?},expect:{:?}",
-    specifier, actual, expect,
+    "base:{base:?},specifier:{:?},actual:{:?}",
+    specifier, actual,
   );
-  assert_eq!(
-    Path::new(&actual).normalize().unwrap(),
-    Path::new(&expect).normalize().unwrap()
-  );
+  // A relative or absolute specifier must be the file path itself,
+  // a directory is not resolved to its `index.js`, same as node.
+  assert!(actual.is_err());
 }
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
-async fn folder_path2() {
+async fn folder_path_failed2() {
   test_log_init();
 
   let src: &str = r#"
@@ -321,30 +340,23 @@ export function sayHello() {
   let base = make_path_config(&_tp).config_home().join("core/tests");
   let base = base.to_string_lossy().to_string();
   let specifier = "../006_more_imports/";
-  let expect = make_path_config(&_tp)
-    .config_home()
-    .join("core/006_more_imports/index.js");
-  let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
   let resolver = FsResolver::new(&make_path_config(&_tp));
 
   let actual = resolve(&resolver, &base, specifier);
-  assert!(actual.is_ok());
-  let actual = actual.unwrap();
   info!(
-    "base:{:?},specifier:{:?},actual:{:?},expect:{:?}",
-    base, specifier, actual, expect,
+    "base:{:?},specifier:{:?},actual:{:?}",
+    base, specifier, actual,
   );
-  assert_eq!(
-    Path::new(&actual).normalize().unwrap(),
-    Path::new(&expect).normalize().unwrap()
-  );
+  // A relative or absolute specifier must be the file path itself,
+  // a directory is not resolved to its `index.js`, same as node.
+  assert!(actual.is_err());
 }
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
-async fn folder_path3() {
+async fn folder_path_failed3() {
   test_log_init();
 
   let src: &str = r#"
@@ -365,10 +377,6 @@ export function sayHello() {
     .config_home()
     .join("core/006_more_imports/");
   let specifier = specifier.to_string_lossy().to_string();
-  let expect = make_path_config(&_tp)
-    .config_home()
-    .join("core/006_more_imports/index.js");
-  let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
   let resolver = FsResolver::new(&make_path_config(&_tp));
@@ -378,16 +386,10 @@ export function sayHello() {
     &make_path_config(&_tp).config_home().to_string_lossy(),
     &specifier,
   );
-  assert!(actual.is_ok());
-  let actual = actual.unwrap();
-  info!(
-    "specifier:{:?},actual:{:?},expect:{:?}",
-    specifier, actual, expect,
-  );
-  assert_eq!(
-    Path::new(&actual).normalize().unwrap(),
-    Path::new(&expect).normalize().unwrap()
-  );
+  info!("specifier:{:?},actual:{:?}", specifier, actual,);
+  // A relative or absolute specifier must be the file path itself,
+  // a directory is not resolved to its `index.js`, same as node.
+  assert!(actual.is_err());
 }
 
 #[test]
@@ -488,7 +490,7 @@ export function sayHello() {
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
-async fn npm_package1() {
+async fn npm_package_failed1() {
   test_log_init();
 
   let src: &str = r#"
@@ -519,25 +521,18 @@ export function sayHello() {
   let base = make_path_config(&_tp).config_home().join("core/tests/");
   let base = base.to_string_lossy().to_string();
   let specifier = "./006_more_imports";
-  let expect = make_path_config(&_tp)
-    .config_home()
-    .join("core/tests/006_more_imports/lib/index.js");
-  let expect = expect.to_string_lossy().to_string();
 
   // Run tests.
   let resolver = FsResolver::new(&make_path_config(&_tp));
 
   let actual = resolve(&resolver, &base, specifier);
-  assert!(actual.is_ok());
-  let actual = actual.unwrap();
   info!(
-    "base:{:?},specifier:{:?},actual:{:?},expect:{:?}",
-    base, specifier, actual, expect,
+    "base:{:?},specifier:{:?},actual:{:?}",
+    base, specifier, actual,
   );
-  assert_eq!(
-    Path::new(&actual).normalize().unwrap(),
-    Path::new(&expect).normalize().unwrap()
-  );
+  // A relative or absolute specifier must be the file path itself,
+  // a directory is not resolved to its `package.json` entry, same as node.
+  assert!(actual.is_err());
 }
 
 #[tokio::test]
@@ -772,6 +767,50 @@ export function sayHello() {
     specifier,
   );
   assert!(actual.is_err());
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn npm_package_failed8() {
+  test_log_init();
+
+  let pkg: &str = r#"
+{
+  "main": "./lib/index"
+}
+"#;
+
+  // Prepare $RSVIM_CONFIG:
+  // - rsvim.js
+  // - node_modules/006_more_imports/package.json
+  // - node_modules/006_more_imports/lib/index.js
+  // - node_modules/006_more_imports/lib/utils.js
+  let _tp = make_configs(vec![
+    (Path::new("rsvim.js"), ""),
+    (Path::new("node_modules/006_more_imports/package.json"), pkg),
+    (Path::new("node_modules/006_more_imports/lib/index.js"), ""),
+    (Path::new("node_modules/006_more_imports/lib/utils.js"), ""),
+  ]);
+
+  let base = make_path_config(&_tp)
+    .config_home()
+    .to_string_lossy()
+    .to_string();
+
+  // Run tests.
+  let resolver = FsResolver::new(&make_path_config(&_tp));
+
+  // Same as node, a package subpath without `exports` must contain the
+  // extension.
+  let actual = resolve(&resolver, &base, "006_more_imports/lib/utils");
+  info!("resolve error: {:?}", actual);
+  assert!(actual.is_err());
+  assert!(resolve(&resolver, &base, "006_more_imports/lib/utils.js").is_ok());
+
+  // Same as node, the package's `main` entry still appends the extension.
+  let actual = resolve(&resolver, &base, "006_more_imports");
+  info!("resolve main: {:?}", actual);
+  assert!(actual.unwrap().ends_with("lib/index.js"));
 }
 
 #[tokio::test]
