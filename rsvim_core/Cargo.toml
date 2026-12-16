@@ -41,16 +41,7 @@ rsvim_macro = { workspace = true }
 
 arcstr = { workspace = true, features = ["std"] }
 ascii = { workspace = true }
-clap = {
-  workspace = true,
-  default-features = false,
-  features = [
-    "derive",
-    "help",
-    "std",
-    "usage",
-  ]
-}
+clap = { workspace = true, default-features = false, features = ["derive", "help", "std", "usage"] }
 compact_str = { workspace = true }
 crossterm = { workspace = true, features = ["event-stream"] }
 derive_builder = { workspace = true }
@@ -66,13 +57,7 @@ icu = { workspace = true, features = ["compiled_data"] }
 itertools = { workspace = true }
 jiff = { workspace = true }
 litemap = { workspace = true }
-log = {
-  workspace = true,
-  features = [
-    "max_level_trace",
-    "release_max_level_error",
-  ]
-}
+log = { workspace = true, features = ["max_level_trace", "release_max_level_error"] }
 lru = { workspace = true }
 normpath = { workspace = true }
 num-traits = { workspace = true }
@@ -88,22 +73,7 @@ strum = { workspace = true }
 strum_macros = { workspace = true }
 taffy = { workspace = true }
 thiserror = { workspace = true }
-tokio = {
-  workspace = true,
-  features = [
-    "fs",
-    "io-std",
-    "io-util",
-    "macros",
-    "net",
-    "process",
-    "rt",
-    "rt-multi-thread",
-    "signal",
-    "sync",
-    "time",
-  ]
-}
+tokio = { workspace = true, features = ["fs", "io-std", "io-util", "macros", "net", "process", "rt", "rt-multi-thread", "signal", "sync", "time"] }
 tokio-util = { workspace = true, features = ["full"] }
 toml = { workspace = true, features = ["fast_hash"] }
 tree-sitter = { workspace = true }

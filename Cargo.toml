@@ -22,16 +22,7 @@ arcstr = { version = "1.2", features = ["std"] }
 ascii = "1.1"
 assert_fs = "1.1"
 bitflags = "2.12"
-clap = {
-  version = "4.6",
-  default-features = false,
-  features = [
-    "derive",
-    "help",
-    "std",
-    "usage",
-  ]
-}
+clap = { version = "4.6", default-features = false, features = ["derive", "help", "std", "usage"] }
 compact_str = "0.10"
 criterion = { version = "0.8", features = ["async_tokio"] }
 crossterm = { version = "0.29", features = ["event-stream"] }
@@ -52,13 +43,7 @@ itertools = "0.15"
 jiff = "1"
 junction = "2"
 litemap = "0.8"
-log = {
-  version = "0.4",
-  features = [
-    "max_level_trace",
-    "release_max_level_error",
-  ]
-}
+log = { version = "0.4", features = ["max_level_trace", "release_max_level_error"] }
 lru = "0.19"
 normpath = "1.5"
 num-traits = "0.2"
@@ -69,17 +54,7 @@ quote = "1"
 regex = "1.12"
 roaring = "0.12"
 ropey = { version = "1.6", default-features = false }
-rquickjs = {
-  version = "0.15",
-  default-features = false,
-  features = [
-    "array-buffer",
-    "classes",
-    "loader",
-    "macro",
-    "std",
-  ]
-}
+rquickjs = { version = "0.15", default-features = false, features = ["array-buffer", "classes", "loader", "macro", "std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0"
 smallvec = "1.15"
@@ -88,22 +63,8 @@ strum_macros = "0.28"
 syn = { version = "3", features = ["extra-traits"] }
 taffy = "0.16"
 thiserror = "2"
-tokio = {
-  version = "1",
-  features = [
-    "fs",
-    "io-std",
-    "io-util",
-    "macros",
-    "net",
-    "process",
-    "rt",
-    "rt-multi-thread",
-    "signal",
-    "sync",
-    "time",
-  ]
-}
+tokio = { version = "1", features = ["fs", "io-std", "io-util", "macros", "net", "process", "rt", "rt-multi-thread", "signal", "sync", "time"] }
+
 tokio-util = { version = "0.7", features = ["full"] }
 toml = { version = "1.1", features = ["fast_hash"] }
 tree-sitter = "0.27"
