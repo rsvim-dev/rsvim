@@ -256,23 +256,21 @@ async fn mkdir_and_read_dir_roundtrip() {
   ))
   .await
   .unwrap();
-  let rid: i32 = js.eval("globalThis.__value");
+  js.run("globalThis.__dir = globalThis.__value");
 
-  js.settle(&format!(
-    "(async () => {{
+  js.settle(
+    "(async () => {
         globalThis.__names = [];
-        for (;;) {{
-          const e = await __InternalRsvimGlobalObject.fs_read_dir_next({rid});
+        for (;;) {
+          const e = await __InternalRsvimGlobalObject.fs_read_dir_next(globalThis.__dir);
           if (e === undefined || e === null) break;
           globalThis.__names.push(e.name);
-        }}
-      }})()"
-  ))
+        }
+      })()",
+  )
   .await
   .unwrap();
-  js.run(&format!(
-    "__InternalRsvimGlobalObject.fs_read_dir_close({rid})"
-  ));
+  js.run("__InternalRsvimGlobalObject.fs_read_dir_close(globalThis.__dir)");
   let names: Vec<String> = js.eval("globalThis.__names");
   assert_eq!(names, vec!["one.txt".to_string()]);
 }

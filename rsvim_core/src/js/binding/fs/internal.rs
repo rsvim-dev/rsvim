@@ -5,9 +5,6 @@
 //! [`crate::js::binding::fs_async`] are the only callers, and they only
 //! translate values and errors.
 
-use crate::js::resource::Resource;
-use crate::js::resource::ResourceId;
-use crate::js::resource::ResourceTableArc;
 use crate::prelude::*;
 use std::fs::Metadata;
 use std::io::Read;
@@ -34,6 +31,17 @@ impl FsFile {
   pub fn path(&self) -> &Path {
     &self.path
   }
+}
+
+/// A directory opened by `fs.readDir`/`fs.readDirSync`.
+///
+/// The javascript iterator owns it (see [`crate::js::binding::fs::DirHandle`]),
+/// and an in-flight `fs.readDirNext` shares it with the blocking thread it runs
+/// on. The directory is closed when the last owner drops it.
+#[derive(Debug)]
+pub struct FsReadDir {
+  path: PathBuf,
+  iter: std::fs::ReadDir,
 }
 
 /// File metadata, as `fs.stat`/`fs.lstat` report it.
@@ -314,54 +322,37 @@ pub fn fs_read_s(file: &FsFile, bufsize: usize) -> TheResult<Vec<u8>> {
 }
 
 /// `fs.readDirSync`/`fs.readDir` body.
-pub fn fs_read_dir_s(
-  resource_table: ResourceTableArc,
-  path: &Path,
-) -> TheResult<ResourceId> {
+pub fn fs_read_dir_s(path: &Path) -> TheResult<FsReadDir> {
   match std::fs::read_dir(path) {
-    Ok(rd) => {
-      let mut resource_table = lock!(resource_table);
-      let rid = resource_table.add_read_dir(rd);
-      Ok(rid)
-    }
+    Ok(iter) => Ok(FsReadDir {
+      path: path.to_path_buf(),
+      iter,
+    }),
     Err(e) => Err(TheErr::ReadDirectoryByPathFailed(path.to_path_buf(), e)),
   }
 }
 
 /// `fs.readDirNextSync`/`fs.readDirNext` body.
 pub fn fs_read_dir_next_s(
-  resource_table: ResourceTableArc,
-  rid: ResourceId,
+  dir: &mut FsReadDir,
 ) -> Option<TheResult<FsDirEntry>> {
-  let resource_table = lock!(resource_table);
-  let res = resource_table.get(&rid).unwrap();
-  match res {
-    Resource::ReadDirResource(rd) => {
-      let rd = rd.data();
-      let mut rd = lock!(rd);
-      match rd.next() {
-        Some(Ok(entry)) => match entry.file_type() {
-          Ok(entry_ft) => Some(Ok(FsDirEntry {
-            name: entry.file_name().to_string_lossy().to_string(),
-            is_file: entry_ft.is_file(),
-            is_dir: entry_ft.is_dir(),
-            is_symlink: entry_ft.is_symlink(),
-          })),
-          Err(e) => Some(Err(TheErr::ReadDirectoryByRidFailed(rid, e))),
-        },
-        Some(Err(e)) => Some(Err(TheErr::ReadDirectoryByRidFailed(rid, e))),
-        None => None,
+  match dir.iter.next() {
+    Some(Ok(entry)) => match entry.file_type() {
+      Ok(entry_ft) => Some(Ok(FsDirEntry {
+        name: entry.file_name().to_string_lossy().to_string(),
+        is_file: entry_ft.is_file(),
+        is_dir: entry_ft.is_dir(),
+        is_symlink: entry_ft.is_symlink(),
+      })),
+      Err(e) => {
+        Some(Err(TheErr::ReadDirectoryByPathFailed(dir.path.clone(), e)))
       }
+    },
+    Some(Err(e)) => {
+      Some(Err(TheErr::ReadDirectoryByPathFailed(dir.path.clone(), e)))
     }
-    _ => unreachable!(),
+    None => None,
   }
-}
-
-/// Drops a directory handle, which stops the underlying `ReadDir` iterator.
-pub fn fs_read_dir_close_s(resource_table: ResourceTableArc, rid: ResourceId) {
-  let mut resource_table = lock!(resource_table);
-  let mut rd = resource_table.remove(&rid);
-  let _ = rd.take();
 }
 
 /// `fs.readFileSync` body.

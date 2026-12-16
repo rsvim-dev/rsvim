@@ -1,5 +1,4 @@
 use super::*;
-use crate::js::resource::ResourceTable;
 use crate::tests::tmp::NamedTempFile;
 use crate::tests::tmp::TempDir;
 use assert_fs::prelude::*;
@@ -67,18 +66,14 @@ fn read_dir_lists_the_temporary_directory() {
   crate::tests::log::init();
   let dir = TempDir::new().unwrap();
   dir.child("a.txt").touch().unwrap();
-  let resource_table = ResourceTable::to_arc(ResourceTable::new());
 
-  let rid = fs_read_dir_s(resource_table.clone(), dir.path()).unwrap();
-  let name = fs_read_dir_next_s(resource_table.clone(), rid)
-    .expect("one entry")
-    .unwrap();
+  let mut rd = fs_read_dir_s(dir.path()).unwrap();
+  let name = fs_read_dir_next_s(&mut rd).expect("one entry").unwrap();
   assert_eq!(name.name, "a.txt");
   assert!(name.is_file);
 
   // The iterator is exhausted after the single entry.
-  assert!(fs_read_dir_next_s(resource_table.clone(), rid).is_none());
-  fs_read_dir_close_s(resource_table, rid);
+  assert!(fs_read_dir_next_s(&mut rd).is_none());
 }
 
 #[test]

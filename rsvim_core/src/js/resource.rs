@@ -53,7 +53,6 @@ pub type ChildProcessStdoutResource =
   ResourceContainer<std::process::ChildStdout>;
 pub type ChildProcessStderrResource =
   ResourceContainer<std::process::ChildStderr>;
-pub type ReadDirResource = ResourceContainer<std::fs::ReadDir>;
 
 #[derive(Debug, Clone)]
 pub enum Resource {
@@ -61,7 +60,6 @@ pub enum Resource {
   ChildProcessStdin(ChildProcessStdinResource),
   ChildProcessStdout(ChildProcessStdoutResource),
   ChildProcessStderr(ChildProcessStderrResource),
-  ReadDirResource(ReadDirResource),
 }
 
 #[derive(Debug, rsvim_macro::ArcMutexPtr)]
@@ -123,15 +121,6 @@ impl ResourceTable {
     self
       .resources
       .insert(res.id(), Resource::ChildProcessStderr(res));
-    rid
-  }
-
-  pub fn add_read_dir(&mut self, data: std::fs::ReadDir) -> ResourceId {
-    let res = ReadDirResource::new(data);
-    let rid = res.id();
-    self
-      .resources
-      .insert(res.id(), Resource::ReadDirResource(res));
     rid
   }
 
