@@ -54,7 +54,7 @@ use crate::js::converter::array_buffer_to_vec;
 use crate::js::converter::copy_into_array_buffer;
 use crate::js::converter::vec_to_array_buffer;
 use crate::js::ops::OpKind;
-use crate::js::ops::blocking;
+use crate::js::ops::spawn_blocking;
 use crate::js::ops::spawn_op;
 use crate::js::ops::spawn_simple_op;
 use crate::prelude::*;
@@ -112,7 +112,7 @@ pub fn read<'js>(
     "fs.read",
     OpKind::Detached,
     Some(buffer.into_value()),
-    blocking("fs.read", move || fs_read_s(&file, size)),
+    spawn_blocking("fs.read", move || fs_read_s(&file, size)),
     |ctx, aux, data: Vec<u8>| {
       let buffer = aux.ok_or_else(|| {
         Exception::throw_message(ctx, "fs.read: buffer is gone")
@@ -139,7 +139,7 @@ pub fn write<'js>(
     &ctx,
     "fs.write",
     OpKind::Blocked,
-    blocking("fs.write", move || {
+    spawn_blocking("fs.write", move || {
       fs_write_s(&file, &data).map(|n| n as i32)
     }),
   )
@@ -153,7 +153,7 @@ pub fn read_dir<'js>(ctx: Ctx<'js>, path: String) -> JsResult<Promise<'js>> {
     "fs.readDir",
     OpKind::Detached,
     None,
-    blocking("fs.readDir", move || fs_read_dir_s(Path::new(&path))),
+    spawn_blocking("fs.readDir", move || fs_read_dir_s(Path::new(&path))),
     |ctx, _aux, dir: FsReadDir| {
       Ok(DirHandle::instance(ctx.clone(), dir)?.into_value())
     },
@@ -171,7 +171,7 @@ pub fn read_dir_next<'js>(
     "fs.readDirNext",
     OpKind::Detached,
     None,
-    blocking("fs.readDirNext", move || {
+    spawn_blocking("fs.readDirNext", move || {
       fs_read_dir_next_s(&mut lock!(dir)).transpose()
     }),
     |ctx, _aux, entry: Option<FsDirEntry>| match entry {

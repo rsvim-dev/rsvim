@@ -147,9 +147,9 @@ pub fn load_parser_sync<'js>(
 /// `syn.loadParser(options)` -> `Promise<string[]>`.
 ///
 /// The grammar load is a coroutine (`syntax::async_load_syntax_grammar`), so
-/// unlike `fs.read` it is not wrapped in `blocking`: the future runs straight
-/// inside the operation, though its `load_language_at_path` step still blocks a
-/// tokio worker.
+/// unlike `fs.read` it is not wrapped in `spawn_blocking`: the future runs
+/// straight inside the operation, though its `load_language_at_path` step still
+/// blocks a tokio worker.
 pub fn load_parser<'js>(
   ctx: Ctx<'js>,
   options: Opt<Value<'js>>,

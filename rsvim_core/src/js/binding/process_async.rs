@@ -8,7 +8,7 @@
 
 use crate::js::binding::set_function_to;
 use crate::js::ops::OpKind;
-use crate::js::ops::blocking;
+use crate::js::ops::spawn_blocking;
 use crate::js::ops::spawn_op;
 use crate::js::ops::spawn_simple_op;
 use crate::js::resource::Resource;
@@ -35,7 +35,7 @@ pub fn wait_child<'js>(ctx: Ctx<'js>, rid: i32) -> JsResult<Promise<'js>> {
     "process.wait",
     OpKind::Blocked,
     None,
-    blocking(
+    spawn_blocking(
       "process.wait",
       move || -> TheResult<(bool, Option<i32>, Option<i32>)> {
         let child = lock!(resource_table).get(&rid).cloned();
@@ -96,7 +96,7 @@ pub fn read_text_from_child<'js>(
     &ctx,
     "process.text",
     OpKind::Blocked,
-    blocking("process.text", move || -> TheResult<String> {
+    spawn_blocking("process.text", move || -> TheResult<String> {
       use std::io::Read;
 
       let child = lock!(resource_table).get(&rid).cloned();

@@ -249,7 +249,10 @@ where
 /// failure -- the task dying, the call failing -- into one message.
 ///
 /// `what` names the binding in the "task died" message.
-pub async fn blocking<T, E, F>(what: &'static str, f: F) -> Result<T, String>
+pub async fn spawn_blocking<T, E, F>(
+  what: &'static str,
+  f: F,
+) -> Result<T, String>
 where
   T: Send + 'static,
   E: ToString + Send + 'static,
