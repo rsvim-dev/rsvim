@@ -180,26 +180,26 @@ export namespace fs {
       `fs.readDir: path must be a string, got ${typeof path}`,
     );
 
-    let rid: number | undefined | null;
+    let handle: object | undefined | null;
 
     try {
       // @ts-ignore Ignore warning
-      rid = await __InternalRsvimGlobalObject.fs_read_dir(path);
+      handle = await __InternalRsvimGlobalObject.fs_read_dir(path);
 
       while (true) {
         const entry =
           // @ts-ignore Ignore warning
-          await __InternalRsvimGlobalObject.fs_read_dir_next(rid);
+          await __InternalRsvimGlobalObject.fs_read_dir_next(handle);
         if (entry == null) {
           break;
         }
         yield entry as fs.DirEntry;
       }
     } finally {
-      if (rid != null) {
+      if (handle != null) {
         // @ts-ignore Ignore warning
-        __InternalRsvimGlobalObject.fs_read_dir_close(rid);
-        rid = null;
+        __InternalRsvimGlobalObject.fs_read_dir_close(handle);
+        handle = null;
       }
     }
   }
@@ -225,25 +225,25 @@ export namespace fs {
       `fs.readDirSync: path must be a string, got ${typeof path}`,
     );
 
-    let rid: number | undefined | null;
+    let handle: object | undefined | null;
 
     try {
       // @ts-ignore Ignore warning
-      rid = __InternalRsvimGlobalObject.fs_read_dir_sync(path);
+      handle = __InternalRsvimGlobalObject.fs_read_dir_sync(path);
 
       while (true) {
         // @ts-ignore Ignore warning
-        const entry = __InternalRsvimGlobalObject.fs_read_dir_next_sync(rid);
+        const entry = __InternalRsvimGlobalObject.fs_read_dir_next_sync(handle);
         if (entry == null) {
           break;
         }
         yield entry as fs.DirEntry;
       }
     } finally {
-      if (rid != null) {
+      if (handle != null) {
         // @ts-ignore Ignore warning
-        __InternalRsvimGlobalObject.fs_read_dir_close(rid);
-        rid = null;
+        __InternalRsvimGlobalObject.fs_read_dir_close(handle);
+        handle = null;
       }
     }
   }

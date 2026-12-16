@@ -7,7 +7,8 @@
 //!
 //! An open file is a [`FileHandle`] class instance, not a resource id: the
 //! javascript `fs.File` holds it, and the garbage collector closes a file the
-//! script forgot to close.
+//! script forgot to close. An open directory is a [`DirHandle`] for the same
+//! reason.
 //!
 //! The promise-returning counterparts are in [`super::fs_async`].
 
@@ -19,12 +20,12 @@ use crate::js::binding::fs::internal::FsMkdirOptions;
 use crate::js::binding::fs::internal::FsMkdirOptionsBuilder;
 use crate::js::binding::fs::internal::FsOpenOptions;
 use crate::js::binding::fs::internal::FsOpenOptionsBuilder;
+use crate::js::binding::fs::internal::FsReadDir;
 use crate::js::binding::fs::internal::FsSymlinkOptions;
 use crate::js::binding::fs::internal::fs_link_s;
 use crate::js::binding::fs::internal::fs_lstat_s;
 use crate::js::binding::fs::internal::fs_mkdir_s;
 use crate::js::binding::fs::internal::fs_open_s;
-use crate::js::binding::fs::internal::fs_read_dir_close_s;
 use crate::js::binding::fs::internal::fs_read_dir_next_s;
 use crate::js::binding::fs::internal::fs_read_dir_s;
 use crate::js::binding::fs::internal::fs_read_file_s;
@@ -37,13 +38,9 @@ use crate::js::binding::set_function_to;
 use crate::js::converter::array_buffer_to_vec;
 use crate::js::converter::copy_into_array_buffer;
 use crate::js::converter::vec_to_array_buffer;
-use crate::js::resource::ResourceId;
-use crate::js::resource::ResourceTableArc;
-use crate::js::state;
 use crate::prelude::*;
 use rquickjs::ArrayBuffer;
 use rquickjs::Class;
-use rquickjs::Coerced;
 use rquickjs::Ctx;
 use rquickjs::Exception;
 use rquickjs::JsLifetime;
@@ -52,14 +49,10 @@ use rquickjs::Result as JsResult;
 use rquickjs::class::Trace;
 use std::str::FromStr;
 use std::sync::Arc;
+use std::sync::Mutex;
 
 #[cfg(test)]
 mod internal_tests;
-
-/// The editor's resource table.
-pub fn resource_table(ctx: &Ctx<'_>) -> JsResult<ResourceTableArc> {
-  Ok(state(ctx)?.borrow().editor.resource_table.clone())
-}
 
 /// Native state of a javascript `fs.File`.
 ///
@@ -97,6 +90,48 @@ pub fn open_file<'js>(
 ) -> JsResult<Arc<FsFile>> {
   handle.try_borrow()?.file.clone().ok_or_else(|| {
     Exception::throw_message(ctx, &format!("{api}: file is already closed"))
+  })
+}
+
+/// Native state of a javascript `fs.readDir`/`fs.readDirSync` iterator.
+///
+/// `dir` is `None` once the iterator is closed. Like [`FileHandle`] it is
+/// shared through an [`Arc`] so `fs.readDirNext` can take it to a blocking
+/// thread, and it is behind a [`Mutex`] because reading the next entry needs
+/// `&mut`.
+#[derive(Trace, JsLifetime)]
+#[rquickjs::class]
+pub struct DirHandle {
+  #[qjs(skip_trace)]
+  dir: Option<Arc<Mutex<FsReadDir>>>,
+}
+
+impl DirHandle {
+  pub fn instance<'js>(
+    ctx: Ctx<'js>,
+    dir: FsReadDir,
+  ) -> JsResult<Class<'js, DirHandle>> {
+    Class::instance(
+      ctx,
+      DirHandle {
+        dir: Some(Arc::new(Mutex::new(dir))),
+      },
+    )
+  }
+}
+
+/// The open directory of `handle`, or a javascript error if it is already
+/// closed.
+pub fn open_dir<'js>(
+  ctx: &Ctx<'js>,
+  api: &str,
+  handle: &Class<'js, DirHandle>,
+) -> JsResult<Arc<Mutex<FsReadDir>>> {
+  handle.try_borrow()?.dir.clone().ok_or_else(|| {
+    Exception::throw_message(
+      ctx,
+      &format!("{api}: directory is already closed"),
+    )
   })
 }
 
@@ -243,34 +278,36 @@ pub fn write_sync<'js>(
 }
 
 /// `fs.readDirSync(path)`.
-pub fn read_dir_sync<'js>(ctx: Ctx<'js>, path: String) -> JsResult<i32> {
+pub fn read_dir_sync<'js>(
+  ctx: Ctx<'js>,
+  path: String,
+) -> JsResult<Class<'js, DirHandle>> {
   trace!("fs.readDirSync:{:?}", path);
-  let rid = fs_read_dir_s(resource_table(&ctx)?, Path::new(&path))
-    .map_err(|e| throw(&ctx, e))?;
-  Ok(rid.into())
+  let dir = fs_read_dir_s(Path::new(&path)).map_err(|e| throw(&ctx, e))?;
+  DirHandle::instance(ctx, dir)
 }
 
-/// `fs.readDirNextSync(rid)`.
+/// `fs.readDirNextSync(handle)`.
 ///
 /// Returns `undefined` once the iterator is exhausted, which `fs.min.js` turns
 /// into `{done: true}`.
 pub fn read_dir_next_sync<'js>(
   ctx: Ctx<'js>,
-  rid: Coerced<i32>,
+  handle: Class<'js, DirHandle>,
 ) -> JsResult<Option<Object<'js>>> {
-  let rid = ResourceId::from(rid.0);
-  match fs_read_dir_next_s(resource_table(&ctx)?, rid) {
+  let dir = open_dir(&ctx, "fs.readDirNextSync", &handle)?;
+  let mut dir = lock!(dir);
+  match fs_read_dir_next_s(&mut dir) {
     Some(Ok(entry)) => Ok(Some(dir_entry_to_object(&ctx, &entry)?)),
     Some(Err(e)) => Err(throw(&ctx, e)),
     None => Ok(None),
   }
 }
 
-/// `fs.readDirClose(rid)`.
-pub fn read_dir_close<'js>(ctx: Ctx<'js>, rid: Coerced<i32>) -> JsResult<()> {
-  let rid = ResourceId::from(rid.0);
-  trace!("fs.readDirClose:{:?}", rid);
-  fs_read_dir_close_s(resource_table(&ctx)?, rid);
+/// `fs.readDirClose(handle)`.
+pub fn read_dir_close<'js>(handle: Class<'js, DirHandle>) -> JsResult<()> {
+  trace!("fs.readDirClose");
+  handle.try_borrow_mut()?.dir.take();
   Ok(())
 }
 

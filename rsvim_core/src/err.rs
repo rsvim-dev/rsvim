@@ -101,9 +101,6 @@ pub enum TheErr {
   #[error("Failed to read directory `{0}`: {1}.")]
   ReadDirectoryByPathFailed(PathBuf, IoErr),
 
-  #[error("Failed to read directory `rid:{0}`: {1}.")]
-  ReadDirectoryByRidFailed(ResourceId, IoErr),
-
   #[error("Invalid data.")]
   DataInvalid,
 

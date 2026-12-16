@@ -1662,6 +1662,38 @@ fn closed_file_is_a_javascript_error() {
   assert_eq!(std::fs::read_to_string(file.path()).unwrap(), "abcdef");
 }
 
+/// Reading a closed directory is a javascript error, not a panic.
+#[test]
+#[cfg_attr(miri, ignore)]
+fn closed_dir_is_a_javascript_error() {
+  test_log_init();
+  let dir = TempDir::new().unwrap();
+  let path = dir.path().to_string_lossy().to_string();
+  with_state(|ctx, _state| {
+    let src = format!(
+      "const dir = __InternalRsvimGlobalObject.fs_read_dir_sync({path:?});
+        __InternalRsvimGlobalObject.fs_read_dir_close(dir);
+        const errors = [];
+        const attempt = (f) => {{
+          try {{ f(); errors.push('no error'); }} catch (e) {{ errors.push(e.message); }}
+        }};
+        attempt(() => __InternalRsvimGlobalObject.fs_read_dir_next_sync(dir));
+        attempt(() => __InternalRsvimGlobalObject.fs_read_dir_next(dir));
+        attempt(() => __InternalRsvimGlobalObject.fs_read_dir_close(dir));
+        errors;"
+    );
+    let errors: Vec<String> = ctx.eval(src).unwrap();
+    assert_eq!(
+      errors,
+      vec![
+        "fs.readDirNextSync: directory is already closed",
+        "fs.readDirNext: directory is already closed",
+        "no error",
+      ]
+    );
+  });
+}
+
 /// Anything but a file handle -- a stale resource id, a plain object, the
 /// `null` a closed `fs.File` used to pass -- is a javascript error, not a
 /// panic.
