@@ -6,7 +6,7 @@ on:
     tags:
       - "*"
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref_name }}-${{ github.event.pull_request.number || github.sha }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 env:
   CARGO_INCREMENTAL: 0
@@ -28,7 +28,6 @@ jobs:
           allowUpdates: true
           makeLatest: true
           draft: true
-          body: ""
           omitBody: true
   upload-assets:
     name: ${{ matrix.target }}
@@ -59,13 +58,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rust-src,clippy
+      - uses: Swatinem/rust-cache@v2
       - name: Cargo Build
         run: |
           cargo build --release
           mv target/release/rsvim${{ env.BIN_EXT }} .
-          tar -czvf rsvim-${{ matrix.target }}.tar.gz rsvim${{ env.BIN_EXT }}
+          tar -czf rsvim-${{ matrix.target }}.tar.gz rsvim${{ env.BIN_EXT }}
           7z a rsvim-${{ matrix.target }}.zip rsvim${{ env.BIN_EXT }}
       - name: Create New Release
         uses: ncipollo/release-action@v1
@@ -74,7 +72,6 @@ jobs:
           makeLatest: true
           draft: true
           removeArtifacts: false
-          body: ""
           omitBody: true
           artifacts: |
             rsvim-${{ matrix.target }}.tar.gz
