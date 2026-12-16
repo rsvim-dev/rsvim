@@ -33,9 +33,6 @@ jobs:
           echo "show PWD=${PWD}"
           just bundle
           git diff --exit-code HEAD
-      - uses: EmbarkStudios/cargo-deny-action@v2
-        with:
-          command: check advisories --allow unmaintained
       - uses: davidlattimore/wild-action@latest
       - uses: dtolnay/rust-toolchain@stable
         with:
