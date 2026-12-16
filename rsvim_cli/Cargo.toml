@@ -1,44 +1,53 @@
 [package]
-authors.workspace = true
-categories.workspace = true
+name = "rsvim"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
 description = "The RSVIM text editor."
 documentation.workspace = true
-edition.workspace = true
-exclude.workspace = true
-keywords.workspace = true
-license.workspace = true
-name = "rsvim"
 readme.workspace = true
 repository.workspace = true
-rust-version.workspace = true
-version.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+exclude.workspace = true
 
 [dependencies]
 rsvim_core = { workspace = true }
 
-clap = { workspace = true, default-features = false, features = [
-  "std",
-  "help",
-  "usage",
-  "derive",
-] }
-log = { workspace = true, features = [
-  "max_level_trace",
-  "release_max_level_error",
-] }
-tokio = { workspace = true, features = [
-  "fs",
-  "io-std",
-  "io-util",
-  "macros",
-  "net",
-  "process",
-  "rt",
-  "rt-multi-thread",
-  "signal",
-  "sync",
-  "time",
-] }
+clap = {
+  workspace = true,
+  default-features = false,
+  features = [
+    "derive",
+    "help",
+    "std",
+    "usage",
+  ]
+}
+log = {
+  workspace = true,
+  features = [
+    "max_level_trace",
+    "release_max_level_error",
+  ]
+}
+tokio = {
+  workspace = true,
+  features = [
+    "fs",
+    "io-std",
+    "io-util",
+    "macros",
+    "net",
+    "process",
+    "rt",
+    "rt-multi-thread",
+    "signal",
+    "sync",
+    "time",
+  ]
+}
 
 [build-dependencies]
 rsvim_core = { workspace = true }

@@ -7,5 +7,5 @@ just = "latest"
 node = "latest"
 python = "latest"
 rust = { version = "latest", components = ["rust-src", "rust-analyzer"] }
-taplo = "latest"
+tombi = "latest"
 typos = "latest"

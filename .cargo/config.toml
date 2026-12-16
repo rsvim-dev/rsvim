@@ -1,9 +1,3 @@
-[target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "target-feature=+crt-static"]
-
-[target.aarch64-pc-windows-msvc]
-rustflags = ["-C", "target-feature=+crt-static"]
-
 [env]
 # MSVC `cl.exe` fails with D8050 ("failed to put command line into
 # debug record") when the `cc` crate compiles C code with `-Z7` (debug info)
@@ -12,7 +6,11 @@ rustflags = ["-C", "target-feature=+crt-static"]
 CC_aarch64-pc-windows-msvc = "clang-cl"
 CC_x86_64-pc-windows-msvc = "clang-cl"
 
-[target.'cfg(all(windows, debug_assertions))']
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+# Windows debug
+[target."cfg(all(windows, debug_assertions))"]
 rustflags = [
   "-C",
   "target-feature=+crt-static",
@@ -21,3 +19,6 @@ rustflags = [
   # stack in debug when launching sub commands
   "link-arg=/STACK:4194304",
 ]
+
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

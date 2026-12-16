@@ -152,11 +152,11 @@ typos: _env
 [doc("""
 Code formatters
 
-Format all code: taplo (TOML), prettier (Markdown and TypeScript), rustfmt
+Format all code: tombi (TOML), prettier (Markdown and TypeScript), rustfmt
 (`cargo +nightly fmt`). Spelling is checked separately by `just typos`.
 """)]
 fmt: _env
-    taplo fmt
+    tombi format
     npx prettier --write *.md ./src/*.ts
     cargo +nightly fmt
 
@@ -167,8 +167,7 @@ Same formatters as `fmt` but with `--check`, exiting non-zero when a file is
 not formatted. Used by CI and by `just ci`.
 """)]
 fmt-check: _env
-    taplo check
-    taplo fmt --check
+    tombi format --check
     npx prettier --check *.md ./src/*.ts
     cargo +nightly fmt --check
 

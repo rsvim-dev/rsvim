@@ -1,39 +1,42 @@
 [workspace]
-members = ["rsvim_cli", "rsvim_core", "rsvim_macro"]
 resolver = "3"
+members = ["rsvim_cli", "rsvim_core", "rsvim_macro"]
 
 [workspace.package]
-authors = ["Lin Rongbin <linrongbin16@outlook.com>"]
-categories = ["text-editors"]
-documentation = "https://rsvim.pages.dev/"
+version = "0.1.3-alpha.2"
 edition = "2024"
-exclude = [".DS_Store"]
-keywords = ["editor", "neovim", "terminal", "text-editor", "vim"]
-license = "Vim"
+rust-version = "1.95.0"
+documentation = "https://rsvim.pages.dev/"
 readme = "README.md"
 repository = "https://github.com/rsvim/rsvim"
-rust-version = "1.95.0"
-version = "0.1.3-alpha.2"
+license = "Vim"
+keywords = ["editor", "neovim", "terminal", "text-editor", "vim"]
+categories = ["text-editors"]
+exclude = [".DS_Store"]
 
 [workspace.dependencies]
-rsvim_core = { version = "0.1.3-alpha.2", path = "./rsvim_core" }
-rsvim_macro = { version = "0.1.3-alpha.2", path = "./rsvim_macro" }
+rsvim_core = { path = "./rsvim_core", version = "0.1.3-alpha.2" }
+rsvim_macro = { path = "./rsvim_macro", version = "0.1.3-alpha.2" }
 
 arcstr = { version = "1.2", features = ["std"] }
 ascii = "1.1"
 assert_fs = "1.1"
 bitflags = "2.12"
-clap = { version = "4.6", default-features = false, features = [
-  "std",
-  "help",
-  "usage",
-  "derive",
-] }
+clap = {
+  version = "4.6",
+  default-features = false,
+  features = [
+    "derive",
+    "help",
+    "std",
+    "usage",
+  ]
+}
 compact_str = "0.10"
 criterion = { version = "0.8", features = ["async_tokio"] }
 crossterm = { version = "0.29", features = ["event-stream"] }
-derive-where = "1.6"
 derive_builder = "0.20"
+derive-where = "1.6"
 dirs = "7.0"
 encoding_rs = "0.8"
 env_filter = "2.0"
@@ -49,10 +52,13 @@ itertools = "0.15"
 jiff = "1"
 junction = "2"
 litemap = "0.8"
-log = { version = "0.4", features = [
-  "max_level_trace",
-  "release_max_level_error",
-] }
+log = {
+  version = "0.4",
+  features = [
+    "max_level_trace",
+    "release_max_level_error",
+  ]
+}
 lru = "0.19"
 normpath = "1.5"
 num-traits = "0.2"
@@ -63,6 +69,17 @@ quote = "1"
 regex = "1.12"
 roaring = "0.12"
 ropey = { version = "1.6", default-features = false }
+rquickjs = {
+  version = "0.15",
+  default-features = false,
+  features = [
+    "array-buffer",
+    "classes",
+    "loader",
+    "macro",
+    "std",
+  ]
+}
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0"
 smallvec = "1.15"
@@ -71,19 +88,22 @@ strum_macros = "0.28"
 syn = { version = "3", features = ["extra-traits"] }
 taffy = "0.16"
 thiserror = "2"
-tokio = { version = "1", features = [
-  "fs",
-  "io-std",
-  "io-util",
-  "macros",
-  "net",
-  "process",
-  "rt",
-  "rt-multi-thread",
-  "signal",
-  "sync",
-  "time",
-] }
+tokio = {
+  version = "1",
+  features = [
+    "fs",
+    "io-std",
+    "io-util",
+    "macros",
+    "net",
+    "process",
+    "rt",
+    "rt-multi-thread",
+    "signal",
+    "sync",
+    "time",
+  ]
+}
 tokio-util = { version = "0.7", features = ["full"] }
 toml = { version = "1.1", features = ["fast_hash"] }
 tree-sitter = "0.27"
@@ -96,15 +116,6 @@ tree-sitter-toml-ng = "0.7"
 unicode-width = "0.2"
 url = "2"
 
-# js engine
-rquickjs = { version = "0.15", default-features = false, features = [
-  "std",
-  "loader",
-  "array-buffer",
-  "classes",
-  "macro",
-] }
-
 [workspace.lints.clippy]
 collapsible_else_if = "allow"
 collapsible_if = "allow"
@@ -113,17 +124,17 @@ new_without_default = "allow"
 nonminimal_bool = "allow"
 type_complexity = "allow"
 
-# Nightly
-[profile.nightly]
-debug = true
-debug-assertions = true
-inherits = "release"
-panic = "unwind"
-
 # Release
 [profile.release]
-codegen-units = 1
-lto = true
 opt-level = "s"
-panic = "abort"
 strip = true
+lto = true
+panic = "abort"
+codegen-units = 1
+
+# Nightly
+[profile.nightly]
+inherits = "release"
+debug = true
+debug-assertions = true
+panic = "unwind"

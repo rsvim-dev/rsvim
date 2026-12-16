@@ -1,41 +1,60 @@
 [package]
-authors.workspace = true
-categories.workspace = true
+name = "rsvim_core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
 description = "The core library for RSVIM text editor."
 documentation.workspace = true
-edition.workspace = true
-exclude.workspace = true
-keywords.workspace = true
-license.workspace = true
-name = "rsvim_core"
 readme.workspace = true
 repository.workspace = true
-rust-version.workspace = true
-version.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+exclude.workspace = true
+
+[features]
+default = ["simd", "unicode"]
+simd = ["ropey/simd"]
+unicode = ["ropey/unicode_lines"]
 
 [lib]
 doctest = false
 
-[features]
-default = ["unicode", "simd"]
-simd = ["ropey/simd"]
-unicode = ["ropey/unicode_lines"]
+[[bench]]
+harness = false
+name = "canvas_shade"
+
+[[bench]]
+harness = false
+name = "viewport_search_nowrap"
+
+[[bench]]
+harness = false
+name = "viewport_search_wrap_nolinebreak"
+
+[[bench]]
+harness = false
+name = "viewport_search_wrap_linebreak"
 
 [dependencies]
 rsvim_macro = { workspace = true }
 
 arcstr = { workspace = true, features = ["std"] }
 ascii = { workspace = true }
-clap = { workspace = true, default-features = false, features = [
-  "std",
-  "help",
-  "usage",
-  "derive",
-] }
+clap = {
+  workspace = true,
+  default-features = false,
+  features = [
+    "derive",
+    "help",
+    "std",
+    "usage",
+  ]
+}
 compact_str = { workspace = true }
 crossterm = { workspace = true, features = ["event-stream"] }
-derive-where = { workspace = true }
 derive_builder = { workspace = true }
+derive-where = { workspace = true }
 dirs = { workspace = true }
 encoding_rs = { workspace = true }
 env_filter = { workspace = true }
@@ -47,10 +66,13 @@ icu = { workspace = true, features = ["compiled_data"] }
 itertools = { workspace = true }
 jiff = { workspace = true }
 litemap = { workspace = true }
-log = { workspace = true, features = [
-  "max_level_trace",
-  "release_max_level_error",
-] }
+log = {
+  workspace = true,
+  features = [
+    "max_level_trace",
+    "release_max_level_error",
+  ]
+}
 lru = { workspace = true }
 normpath = { workspace = true }
 num-traits = { workspace = true }
@@ -58,6 +80,7 @@ oxc_resolver = { workspace = true }
 path-absolutize = { workspace = true }
 roaring = { workspace = true }
 ropey = { workspace = true, default-features = false }
+rquickjs = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 smallvec = { workspace = true }
@@ -65,27 +88,27 @@ strum = { workspace = true }
 strum_macros = { workspace = true }
 taffy = { workspace = true }
 thiserror = { workspace = true }
-tokio = { workspace = true, features = [
-  "fs",
-  "io-std",
-  "io-util",
-  "macros",
-  "net",
-  "process",
-  "rt",
-  "rt-multi-thread",
-  "signal",
-  "sync",
-  "time",
-] }
+tokio = {
+  workspace = true,
+  features = [
+    "fs",
+    "io-std",
+    "io-util",
+    "macros",
+    "net",
+    "process",
+    "rt",
+    "rt-multi-thread",
+    "signal",
+    "sync",
+    "time",
+  ]
+}
 tokio-util = { workspace = true, features = ["full"] }
 toml = { workspace = true, features = ["fast_hash"] }
 tree-sitter = { workspace = true }
 tree-sitter-loader = { workspace = true }
 url = { workspace = true }
-
-# js engine
-rquickjs = { workspace = true }
 
 [dev-dependencies]
 assert_fs = { workspace = true }
@@ -106,19 +129,3 @@ junction = { workspace = true }
 
 [lints]
 workspace = true
-
-[[bench]]
-harness = false
-name = "canvas_shade"
-
-[[bench]]
-harness = false
-name = "viewport_search_nowrap"
-
-[[bench]]
-harness = false
-name = "viewport_search_wrap_nolinebreak"
-
-[[bench]]
-harness = false
-name = "viewport_search_wrap_linebreak"
