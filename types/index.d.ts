@@ -1,9 +1,9 @@
 // Export all types
 export * from "./00__web";
 export * from "./01__rsvim";
-export * from "./buf";
-export * from "./cmd";
-export * from "./fs";
-export * from "./opt";
-export * from "./process";
-export * from "./syn";
+export * as buf from "./buf";
+export * as cmd from "./cmd";
+export * as fs from "./fs";
+export * as opt from "./opt";
+export * as process from "./process";
+export * as syn from "./syn";

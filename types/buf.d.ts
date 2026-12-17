@@ -1,5 +1,3 @@
-export declare namespace buf {
-    function current(): number | undefined;
-    function list(): number[];
-    function writeSync(bufId: number): number;
-}
+export declare function current(): number | undefined;
+export declare function list(): number[];
+export declare function writeSync(bufId: number): number;
