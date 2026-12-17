@@ -1,8 +1,3 @@
-import { isBoolean } from "es-toolkit/predicate/isBoolean";
-import { isNil } from "es-toolkit/predicate/isNil";
-import { isString } from "es-toolkit/predicate/isString";
-import { assert } from "es-toolkit/util";
-
 /**
  * ---
  * title: fs API
@@ -21,13 +16,12 @@ import { assert } from "es-toolkit/util";
  * @packageDocumentation
  *
  * @category General APIs
- *
- * @categoryDescription Editor APIs
- * These APIs are specific for editor, such as buffers, windows, key mappings, etc.
- *
- * @categoryDescription General APIs
- * These APIs are general for common javascript-based runtime, similar to [Deno APIs](https://docs.deno.com/api/deno/).
  */
+
+import { isBoolean } from "es-toolkit/predicate/isBoolean";
+import { isNil } from "es-toolkit/predicate/isNil";
+import { isString } from "es-toolkit/predicate/isString";
+import { assert } from "es-toolkit/util";
 
 /**
  * Open a file and resolve to an instance of {@link fs.File}. The file does not need to previously exist if using the `create` or `createNew` open options.

@@ -1,9 +1,3 @@
-import { isBoolean } from "es-toolkit/predicate/isBoolean";
-import { isNil } from "es-toolkit/predicate/isNil";
-import { isNumber } from "es-toolkit/predicate/isNumber";
-import { isString } from "es-toolkit/predicate/isString";
-import { assert } from "es-toolkit/util";
-
 /**
  * ---
  * title: process API
@@ -22,13 +16,13 @@ import { assert } from "es-toolkit/util";
  * @packageDocumentation
  *
  * @category General APIs
- *
- * @categoryDescription Editor APIs
- * These APIs are specific for editor, such as buffers, windows, key mappings, etc.
- *
- * @categoryDescription General APIs
- * These APIs are general for common javascript-based runtime, similar to [Deno APIs](https://docs.deno.com/api/deno/).
  */
+
+import { isBoolean } from "es-toolkit/predicate/isBoolean";
+import { isNil } from "es-toolkit/predicate/isNil";
+import { isNumber } from "es-toolkit/predicate/isNumber";
+import { isString } from "es-toolkit/predicate/isString";
+import { assert } from "es-toolkit/util";
 
 /**
  * The command that create a child process.

@@ -13,10 +13,16 @@
  * - `Rsvim.process`: Child process and editor process control, see {@link process}.
  * - `Rsvim.syn`: Tree-sitter syntax highlighting, see {@link syn}.
  *
- * @packageDocumentation
+ * @example
+ * ```javascript
+ * const bufId = Rsvim.buf.current();
  *
- * @categoryDescription Global Object
- * The global object.
+ * // Or create an alias to 'Rsvim.buf'.
+ * const buf = Rsvim.buf;
+ * const bufId = buf.current();
+ * ```
+ *
+ * @packageDocumentation
  */
 
 // Rollup inlines these modules into this file's bundle (see `rollup.config.js`),
@@ -31,16 +37,7 @@ import * as RsvimSyn from "./syn.js";
 /**
  * The `Rsvim` global object.
  *
- * @example
- * ```javascript
- * const bufId = Rsvim.buf.current();
- *
- * // Or create an alias to 'Rsvim.buf'.
- * const buf = Rsvim.buf;
- * const bufId = buf.current();
- * ```
- *
- * @category Global Object
+ * @hidden
  */
 export namespace Rsvim {
   export import buf = RsvimBuf;
