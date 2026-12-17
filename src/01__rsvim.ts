@@ -21,12 +21,12 @@
 
 // Rollup inlines these modules into this file's bundle (see `rollup.config.js`),
 // they are only reachable through the `Rsvim` global object at runtime.
-import { buf as RsvimBuf } from "./buf.js";
-import { cmd as RsvimCmd } from "./cmd.js";
-import { fs as RsvimFs } from "./fs.js";
-import { opt as RsvimOpt } from "./opt.js";
-import { process as RsvimProcess } from "./process.js";
-import { syn as RsvimSyn } from "./syn.js";
+import * as RsvimBuf from "./buf.js";
+import * as RsvimCmd from "./cmd.js";
+import * as RsvimFs from "./fs.js";
+import * as RsvimOpt from "./opt.js";
+import * as RsvimProcess from "./process.js";
+import * as RsvimSyn from "./syn.js";
 
 /**
  * The `Rsvim` global object.
