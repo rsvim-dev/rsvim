@@ -1,7 +1,6 @@
 /**
  * ---
  * title: buf
- * sidebar_position: 7
  * ---
  *
  * The `Rsvim.buf` object for Vim buffers.

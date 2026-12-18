@@ -1,7 +1,6 @@
 /**
  * ---
  * title: opt
- * sidebar_position: 6
  * ---
  *
  * The `Rsvim.opt` object for editor options. These options will change the editor's behavior

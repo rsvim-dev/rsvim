@@ -1,7 +1,6 @@
 /**
  * ---
  * title: process
- * sidebar_position: 8
  * ---
  *
  * The `Rsvim.process` object for child process and editor process control.

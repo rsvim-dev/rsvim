@@ -1,7 +1,6 @@
 /**
  * ---
  * title: syn
- * sidebar_position: 9
  * ---
  *
  * The `Rsvim.syn` object for tree-sitter syntax highlighting.
