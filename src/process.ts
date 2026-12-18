@@ -14,8 +14,6 @@
  * ```
  *
  * @packageDocumentation
- *
- * @category General APIs
  */
 
 import { isBoolean } from "es-toolkit/predicate/isBoolean";

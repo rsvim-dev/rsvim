@@ -26,8 +26,6 @@
  * ```
  *
  * @packageDocumentation
- *
- * @category Editor APIs
  */
 
 import { isBoolean } from "es-toolkit/predicate/isBoolean";

@@ -14,8 +14,6 @@
  * ```
  *
  * @packageDocumentation
- *
- * @category Editor APIs
  */
 
 import { isNumber } from "es-toolkit/predicate/isNumber";

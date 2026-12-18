@@ -14,8 +14,6 @@
  * ```
  *
  * @packageDocumentation
- *
- * @category Editor APIs
  */
 
 import { isString } from "es-toolkit/predicate/isString";
