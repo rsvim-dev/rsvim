@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="RSVIM logo" src="https://cdn.jsdelivr.net/gh/rsvim-dev/assets@main/logo/RSVIM-logo.svg" />
+  <img alt="RSVIM logo" src="https://raw.githubusercontent.com/rsvim-dev/assets/main/logo/RSVIM-logo.svg" />
 </p>
 
 <p align="center">

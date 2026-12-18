@@ -1,11 +1,6 @@
-import { isBoolean } from "es-toolkit/predicate/isBoolean";
-import { isNil } from "es-toolkit/predicate/isNil";
-import { isString } from "es-toolkit/predicate/isString";
-import { assert } from "es-toolkit/util";
-
 /**
  * ---
- * title: fs API
+ * title: fs
  * sidebar_position: 5
  * ---
  *
@@ -19,15 +14,12 @@ import { assert } from "es-toolkit/util";
  * ```
  *
  * @packageDocumentation
- *
- * @category General APIs
- *
- * @categoryDescription Editor APIs
- * These APIs are specific for editor, such as buffers, windows, key mappings, etc.
- *
- * @categoryDescription General APIs
- * These APIs are general for common javascript-based runtime, similar to [Deno APIs](https://docs.deno.com/api/deno/).
  */
+
+import { isBoolean } from "es-toolkit/predicate/isBoolean";
+import { isNil } from "es-toolkit/predicate/isNil";
+import { isString } from "es-toolkit/predicate/isString";
+import { assert } from "es-toolkit/util";
 
 /**
  * Open a file and resolve to an instance of {@link fs.File}. The file does not need to previously exist if using the `create` or `createNew` open options.
@@ -908,22 +900,13 @@ export type DirEntry = {
 };
 
 /**
- * File information, it contains 3 groups of properties:
- * - Common properties that are available for all platforms.
- * - Windows platforms only properties
- * - Unix platforms only properties
- *
- * @categoryDescription Common
- * @categoryDescription Windows Only
- * @categoryDescription Unix Only
+ * File information.
  */
 export type FileInfo = {
   /**
    * Last access time of the file.
    *
    * The value can be `undefined` if failed to get this information.
-   *
-   * @category Common
    */
   accessed?: Date;
 
@@ -931,8 +914,6 @@ export type FileInfo = {
    * Creation time of the file.
    *
    * The value can be `undefined` if failed to get this information.
-   *
-   * @category Common
    */
   created?: Date;
 
@@ -940,202 +921,148 @@ export type FileInfo = {
    * Last modification time of the file.
    *
    * The value can be `undefined` if failed to get this information.
-   *
-   * @category Common
    */
   modified?: Date;
 
   /**
    * Whether the file is a directory. This value is mutually exclusive to `isFile`.
-   *
-   * @category Common
    */
   isDir: boolean;
 
   /**
    * Whether the file is a regular file. This value is mutually exclusive to `isDir`.
-   *
-   * @category Common
    */
   isFile: boolean;
 
   /**
    * Whether the file is a symbolic link.
-   *
-   * @category Common
    */
   isSymlink: boolean;
 
   /**
    * The size of the file in bytes.
-   *
-   * @category Common
    */
   len: number;
 
   /**
    * Whether the file is read-only (unwritable).
-   *
-   * @category Common
    */
   readOnly: boolean;
 
   /**
-   * The `dwFileAttributes` value of the file.
+   * The `dwFileAttributes` value of the file, Windows only.
    *
    * For possible values and their descriptions, see [File Attribute Constants](https://learn.microsoft.com/en-us/windows/win32/fileio/file-attribute-constants) in the Windows Dev Center.
-   *
-   * @category Windows Only
    */
   fileAttributes?: number;
 
   /**
-   * The `ftCreationTime` value of the file.
+   * The `ftCreationTime` value of the file, Windows only.
    *
    * The value is equivalent to a [FILETIME](https://learn.microsoft.com/en-us/windows/win32/api/minwinbase/ns-minwinbase-filetime) struct, which represents the number of 100-nanosecond intervals since January 1, 1601 (UTC).
-   *
-   * @category Windows Only
    */
   creationTime?: number;
 
   /**
-   * The `ftLastAccessTime` value of the file.
+   * The `ftLastAccessTime` value of the file, Windows only.
    *
    * The value is equivalent to a [FILETIME](https://learn.microsoft.com/en-us/windows/win32/api/minwinbase/ns-minwinbase-filetime) struct, which represents the number of 100-nanosecond intervals since January 1, 1601 (UTC).
-   *
-   * @category Windows Only
    */
   lastAccessTime?: number;
 
   /**
-   * The `ftLastWriteTime` value of the file.
+   * The `ftLastWriteTime` value of the file, Windows only.
    *
    * The value is equivalent to a [FILETIME](https://learn.microsoft.com/en-us/windows/win32/api/minwinbase/ns-minwinbase-filetime) struct, which represents the number of 100-nanosecond intervals since January 1, 1601 (UTC).
-   *
-   * @category Windows Only
    */
   lastWriteTime?: number;
 
   /**
-   * The `nFileSize` value of the file.
+   * The `nFileSize` value of the file, Windows only.
    *
    * The value doesn't have meaning for directories.
-   *
-   * @category Windows Only
    */
   fileSize?: number;
 
   /**
-   * The ID of the device containing the file.
-   *
-   * @category Unix Only
+   * The ID of the device containing the file, Unix only.
    */
   dev?: number;
 
   /**
-   * The inode number.
-   *
-   * @category Unix Only
+   * The inode number, Unix only.
    */
   ino?: number;
 
   /**
-   * The rights applied to the file.
-   *
-   * @category Unix Only
+   * The rights applied to the file, Unix only.
    */
   mode?: number;
 
   /**
-   * The number of hard links pointing to the file.
-   *
-   * @category Unix Only
+   * The number of hard links pointing to the file, Unix only.
    */
   nlink?: number;
 
   /**
-   * The user ID of the owner of the file.
-   *
-   * @category Unix Only
+   * The user ID of the owner of the file, Unix only.
    */
   uid?: number;
 
   /**
-   * The group ID of the owner of the file.
-   *
-   * @category Unix Only
+   * The group ID of the owner of the file, Unix only.
    */
   gid?: number;
 
   /**
-   * The device ID of the file (if it is a special one).
-   *
-   * @category Unix Only
+   * The device ID of the file (if it is a special one), Unix only.
    */
   rdev?: number;
 
   /**
-   * The total size of the file in bytes.
-   *
-   * @category Unix Only
+   * The total size of the file in bytes, Unix only.
    */
   size?: number;
 
   /**
-   * Last access time of the file, in seconds since Unix Epoch.
-   *
-   * @category Unix Only
+   * Last access time of the file, in seconds since Unix Epoch, Unix only.
    */
   atime?: number;
 
   /**
-   * Last access time of the file, in nanoseconds since `atime`.
-   *
-   * @category Unix Only
+   * Last access time of the file, in nanoseconds since `atime`, Unix only.
    */
   atimeNsec?: number;
 
   /**
-   * Last modification time of the file, in seconds since Unix Epoch.
-   *
-   * @category Unix Only
+   * Last modification time of the file, in seconds since Unix Epoch, Unix only.
    */
   mtime?: number;
 
   /**
-   * Last modification time of the file, in nanoseconds since `mtime`.
-   *
-   * @category Unix Only
+   * Last modification time of the file, in nanoseconds since `mtime`, Unix only.
    */
   mtimeNsec?: number;
 
   /**
-   * Last status change time of the file, in seconds since Unix Epoch.
-   *
-   * @category Unix Only
+   * Last status change time of the file, in seconds since Unix Epoch, Unix only.
    */
   ctime?: number;
 
   /**
-   * Last status change time of the file, in nanoseconds since `ctime`.
-   *
-   * @category Unix Only
+   * Last status change time of the file, in nanoseconds since `ctime`, Unix only.
    */
   ctimeNsec?: number;
 
   /**
-   * The block size for filesystem IO.
-   *
-   * @category Unix Only
+   * The block size for filesystem IO, Unix only.
    */
   blksize?: number;
 
   /**
-   * The number of blocks allocated to the file, in 512-byte units.
+   * The number of blocks allocated to the file, in 512-byte units, Unix only.
    *
    * Please note that this may be smaller than `st_size / 512` when the file has holes.
-   *
-   * @category Unix Only
    */
   blocks?: number;
 };
