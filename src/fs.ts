@@ -1,7 +1,6 @@
 /**
  * ---
  * title: fs
- * sidebar_position: 5
  * ---
  *
  * The `Rsvim.fs` object for file system and file IO.

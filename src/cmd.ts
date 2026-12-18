@@ -1,7 +1,6 @@
 /**
  * ---
  * title: cmd
- * sidebar_position: 4
  * ---
  *
  * The `Rsvim.cmd` object for Ex commands.
