@@ -1,6 +1,6 @@
 /**
  * ---
- * title: cmd API
+ * title: cmd
  * sidebar_position: 4
  * ---
  *

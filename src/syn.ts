@@ -1,6 +1,6 @@
 /**
  * ---
- * title: syn API
+ * title: syn
  * sidebar_position: 9
  * ---
  *

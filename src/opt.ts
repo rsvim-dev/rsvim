@@ -1,6 +1,6 @@
 /**
  * ---
- * title: opt API
+ * title: opt
  * sidebar_position: 6
  * ---
  *

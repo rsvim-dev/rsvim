@@ -1,6 +1,6 @@
 /**
  * ---
- * title: fs API
+ * title: fs
  * sidebar_position: 5
  * ---
  *

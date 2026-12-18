@@ -1,6 +1,6 @@
 /**
  * ---
- * title: buf API
+ * title: buf
  * sidebar_position: 7
  * ---
  *
