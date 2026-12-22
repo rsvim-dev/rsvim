@@ -451,8 +451,8 @@ async fn mock_event_exit_leaves_commands_queued() -> IoResult<()> {
 async fn mock_operation_exit_leaves_commands_queued() -> IoResult<()> {
   let src = r#"
   const cmd = Rsvim.cmd;
-  const process = Rsvim.process;
-  cmd.create("x", () => { process.exit(7); });
+  const ps = Rsvim.ps;
+  cmd.create("x", () => { ps.exit(7); });
 "#;
   let _config = make_configs(vec![(Path::new("rsvim.js"), src)]);
   let mut editor = make_event_loop(10, 10, CliOptions::empty(), &_config);
@@ -583,7 +583,7 @@ async fn bounded_chain_runs_to_completion_in_one_tick() -> IoResult<()> {
 
 /// A request the config script issues is served before the loop waits.
 ///
-/// `process.exit` is the cheapest such request: it never becomes a background
+/// `ps.exit` is the cheapest such request: it never becomes a background
 /// task, it just lands on `master_rx`. The settle step of the tick therefore
 /// has to drain it, notice the cancellation, and break out -- all before the
 /// loop ever polls an event source.
@@ -618,8 +618,8 @@ async fn master_request_is_served_in_the_same_tick() -> IoResult<()> {
   }
 
   let src: &str = r#"
-  const process = Rsvim.process;
-  process.exit(7);
+  const ps = Rsvim.ps;
+  ps.exit(7);
   "#;
   let _tp = make_configs(vec![(Path::new("rsvim.js"), src)]);
 

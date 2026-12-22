@@ -837,10 +837,10 @@ async fn test_fs_stat1() -> IoResult<()> {
     r#"
   const cmd = Rsvim.cmd;
   const fs = Rsvim.fs;
-  const process = Rsvim.process;
+  const ps = Rsvim.ps;
   const fstat = await fs.lstat({:?});
   cmd.echo(`fstat created:${{fstat.created}}, accessed:${{fstat.accessed}}, modified:${{fstat.modified}}, isDir:${{fstat.isDir}}, isFile:${{fstat.isFile}}, isSymlink:${{fstat.isSymlink}}, len:${{fstat.len}}, readOnly:${{fstat.readOnly}}`);
-  process.exit();
+  ps.exit();
     "#,
     tmpfile.path()
   );
@@ -890,11 +890,11 @@ async fn test_fs_stat2() -> IoResult<()> {
     r#"
   const cmd = Rsvim.cmd;
   const fs = Rsvim.fs;
-  const process = Rsvim.process;
+  const ps = Rsvim.ps;
   const fstat = await fs.lstat({:?});
   cmd.echo(`fstat fileAttributes:${{fstat.fileAttributes}}, creationTime:${{fstat.creationTime}}, lastAccessTime:${{fstat.lastAccessTime}}, lastWriteTime:${{fstat.lastWriteTime}}, fileSize:${{fstat.fileSize}}`);
   cmd.echo(`fstat dev:${{fstat.dev}}`);
-  process.exit();
+  ps.exit();
     "#,
     tmpfile.path()
   );
@@ -947,11 +947,11 @@ async fn test_fs_stat3() -> IoResult<()> {
     r#"
   const cmd = Rsvim.cmd;
   const fs = Rsvim.fs;
-  const process = Rsvim.process;
+  const ps = Rsvim.ps;
   const fstat = await fs.lstat({:?});
   cmd.echo(`fstat dev:${{fstat.dev}}, ino:${{fstat.ino}}, ino:${{fstat.ino}}, mode:${{fstat.mode}}, nlink:${{fstat.nlink}}, uid:${{fstat.uid}}, gid:${{fstat.gid}}, rdev:${{fstat.rdev}}, size:${{fstat.size}}, atime:${{fstat.atime}}, atimeNsec:${{fstat.atimeNsec}}, mtime:${{fstat.mtime}}, mtimeNsec:${{fstat.mtimeNsec}}, ctime:${{fstat.ctime}}, ctimeNsec:${{fstat.ctimeNsec}}, blksize:${{fstat.blksize}}, blocks:${{fstat.blocks}}`);
   cmd.echo(`fstat fileAttributes:${{fstat.fileAttributes}}`);
-  process.exit();
+  ps.exit();
     "#,
     tmpfile.path()
   );
@@ -1006,7 +1006,7 @@ async fn test_fs_symlink1() -> IoResult<()> {
     r#"
   const cmd = Rsvim.cmd;
   const fs = Rsvim.fs;
-  const process = Rsvim.process;
+  const ps = Rsvim.ps;
   await fs.symlink({:?}, {:?});
   const payload1 = await fs.readTextFile({:?});
   cmd.echo(payload1);
@@ -1014,7 +1014,7 @@ async fn test_fs_symlink1() -> IoResult<()> {
   fs.symlinkSync({:?}, {:?});
   const payload2 = await fs.readTextFile({:?});
   cmd.echo(payload2);
-  process.exit();
+  ps.exit();
     "#,
     original.path(),
     link1.path(),
@@ -1073,7 +1073,7 @@ async fn test_fs_symlink2() -> IoResult<()> {
     r#"
   const cmd = Rsvim.cmd;
   const fs = Rsvim.fs;
-  const process = Rsvim.process;
+  const ps = Rsvim.ps;
   await fs.symlink({:?}, {:?}, "file");
   const payload1 = await fs.readTextFile({:?});
   cmd.echo(payload1);
@@ -1081,7 +1081,7 @@ async fn test_fs_symlink2() -> IoResult<()> {
   fs.symlinkSync({:?}, {:?}, "file");
   const payload2 = await fs.readTextFile({:?});
   cmd.echo(payload2);
-  process.exit();
+  ps.exit();
     "#,
     original.path(),
     link1.path(),
@@ -1139,10 +1139,10 @@ async fn test_fs_symlink3() -> IoResult<()> {
   let src = format!(
     r#"
   const fs = Rsvim.fs;
-  const process = Rsvim.process;
+  const ps = Rsvim.ps;
   await fs.symlink({:?}, {:?});
   fs.symlinkSync({:?}, {:?});
-  process.exit();
+  ps.exit();
     "#,
     original.path(),
     link1.path(),
@@ -1198,7 +1198,7 @@ async fn test_fs_link1() -> IoResult<()> {
     r#"
   const cmd = Rsvim.cmd;
   const fs = Rsvim.fs;
-  const process = Rsvim.process;
+  const ps = Rsvim.ps;
   await fs.link({:?}, {:?});
   const payload1 = await fs.readTextFile({:?});
   cmd.echo(payload1);
@@ -1206,7 +1206,7 @@ async fn test_fs_link1() -> IoResult<()> {
   fs.linkSync({:?}, {:?});
   const payload2 = await fs.readTextFile({:?});
   cmd.echo(payload2);
-  process.exit();
+  ps.exit();
     "#,
     original.path(),
     link1.path(),
@@ -1260,10 +1260,10 @@ async fn test_fs_mkdir1() -> IoResult<()> {
   let src = format!(
     r#"
   const fs = Rsvim.fs;
-  const process = Rsvim.process;
+  const ps = Rsvim.ps;
   await fs.mkdir({:?});
   fs.mkdirSync({:?});
-  process.exit();
+  ps.exit();
     "#,
     target1.path(),
     target2.path(),
@@ -1307,10 +1307,10 @@ async fn test_fs_mkdir2() -> IoResult<()> {
   let src = format!(
     r#"
   const fs = Rsvim.fs;
-  const process = Rsvim.process;
+  const ps = Rsvim.ps;
   await fs.mkdir({:?}, {{recursive: true, mode: 0o766}});
   fs.mkdirSync({:?}, {{recursive: true, mode: 0o766}});
-  process.exit();
+  ps.exit();
     "#,
     target1.path(),
     target2.path(),

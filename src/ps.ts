@@ -1,9 +1,9 @@
 /**
  * ---
- * title: process
+ * title: ps
  * ---
  *
- * Use `Rsvim.process.exit()` to quit the editor.
+ * Use `Rsvim.ps.exit()` to quit the editor.
  *
  * @packageDocumentation
  */
@@ -25,25 +25,25 @@ import { assert } from "es-toolkit/util";
  *
  * @example
  * ```javascript
- * const process = Rsvim.process;
+ * const ps = Rsvim.ps;
  *
  * // Exit with default exit code `0`.
- * process.exit();
+ * ps.exit();
  *
  * // Exit with error exit code `-1`.
- * process.exit(-1);
+ * ps.exit(-1);
  * ```
  */
 export function exit(exitCode?: number): void {
   exitCode = exitCode ?? 0;
   assert(
     isNumber(exitCode),
-    `process.exit: code must be a number, got ${typeof exitCode}`,
+    `ps.exit: code must be a number, got ${typeof exitCode}`,
   );
   assert(
     Number.isInteger(exitCode),
-    `process.exit: code must be an integer, got ${typeof exitCode}`,
+    `ps.exit: code must be an integer, got ${typeof exitCode}`,
   );
   // @ts-ignore Ignore warning
-  __InternalRsvimGlobalObject.process_exit(exitCode);
+  __InternalRsvimGlobalObject.ps_exit(exitCode);
 }
