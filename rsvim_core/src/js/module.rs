@@ -3,7 +3,7 @@
 //! The loader lives in the submodule: [`fs_loader`] hands the files on disk to
 //! the engine. The editor APIs are not modules, they are installed on the
 //! `Rsvim` global object, see
-//! [`install_rsvim_global`](crate::js::binding::install_rsvim_global).
+//! [`install_globals`](crate::js::binding::install_globals).
 
 pub mod fs_loader;
 use crate::evloop::path_cfg::PathConfig;

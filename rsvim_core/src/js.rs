@@ -301,9 +301,7 @@ impl JsRuntime {
           .store_userdata(OpTableHandle(ops))
           .map_err(|_| Exception::throw_message(&ctx, "op table is taken"))?;
         binding::install_bindings(&ctx)?;
-        binding::install_web_globals(&ctx)?;
-        binding::install_rsvim_global(&ctx)?;
-        Ok(())
+        binding::install_globals(&ctx)
       })
       .map_err(to_io_error)?;
     runtime.dirty = false;

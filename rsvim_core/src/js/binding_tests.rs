@@ -1,8 +1,7 @@
 use crate::cli::CliOptions;
 use crate::js::binding::create_internal_object;
 use crate::js::binding::install_bindings;
-use crate::js::binding::install_rsvim_global;
-use crate::js::binding::install_web_globals;
+use crate::js::binding::install_globals;
 use crate::js::binding::set_function_to;
 use crate::prelude::*;
 use crate::tests::evloop::*;
@@ -17,7 +16,7 @@ fn web_globals_install() {
   let rt = Runtime::new().unwrap();
   let ctx = Context::full(&rt).unwrap();
   ctx.with(|ctx| {
-    install_web_globals(&ctx).unwrap();
+    install_globals(&ctx).unwrap();
     // The bootstrap is what makes these globals exist at all: QuickJS itself
     // has neither.
     let kind: String = ctx.eval("typeof globalThis.setTimeout").unwrap();
@@ -49,7 +48,7 @@ fn rsvim_global_install() {
   let ctx = Context::full(&rt).unwrap();
   ctx.with(|ctx| {
     install_bindings(&ctx).unwrap();
-    install_rsvim_global(&ctx).unwrap();
+    install_globals(&ctx).unwrap();
     let kind: String = ctx.eval("typeof globalThis.Rsvim").unwrap();
     assert_eq!(kind, "object");
     for name in ["buf", "cmd", "fs", "opt", "process", "syn"] {

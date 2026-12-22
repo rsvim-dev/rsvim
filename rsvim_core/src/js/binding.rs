@@ -92,33 +92,19 @@ pub fn install_bindings<'js>(ctx: &Ctx<'js>) -> JsResult<()> {
   Ok(())
 }
 
-/// Loads the bootstrap module that installs `setTimeout`, `TextEncoder` and the
-/// rest of the web-shaped globals.
-///
-/// QuickJS walks the dependency graph through the loader, so this only has to
-/// evaluate the entry module and drive the promise it returns.
-pub fn install_web_globals<'js>(ctx: &Ctx<'js>) -> JsResult<()> {
-  let promise = Module::evaluate(
-    ctx.clone(),
-    "00__web.js",
-    include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/js/00__web.min.js")),
-  )?;
-  promise.finish::<()>()?;
-  Ok(())
-}
-
-/// Loads the bootstrap module that installs the `Rsvim` global object, which
-/// contains all the editor APIs: `Rsvim.buf`, `Rsvim.cmd`, `Rsvim.fs`,
-/// `Rsvim.opt`, `Rsvim.process` and `Rsvim.syn`.
-///
-/// The module is self-contained (`rollup` inlines everything it imports), so
-/// it needs no module loader.
-pub fn install_rsvim_global<'js>(ctx: &Ctx<'js>) -> JsResult<()> {
-  let promise = Module::evaluate(
-    ctx.clone(),
-    "01__rsvim.js",
-    include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/js/01__rsvim.min.js")),
-  )?;
-  promise.finish::<()>()?;
+/// Installs the web globals first, then the `Rsvim` global object.
+pub fn install_globals<'js>(ctx: &Ctx<'js>) -> JsResult<()> {
+  for (name, source) in [
+    (
+      "00__web.js",
+      include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/js/00__web.min.js")),
+    ),
+    (
+      "01__rsvim.js",
+      include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/js/01__rsvim.min.js")),
+    ),
+  ] {
+    Module::evaluate(ctx.clone(), name, source)?.finish::<()>()?;
+  }
   Ok(())
 }
