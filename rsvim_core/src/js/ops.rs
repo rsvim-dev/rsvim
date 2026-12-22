@@ -47,8 +47,8 @@ pub enum OpKind {
   /// Nobody would see the result once the loop is gone (a read, a `stat`).
   /// The task is tracked so it can be closed, but exit does not wait for it.
   Detached,
-  /// A change to the outside world the user was already promised (a write, a
-  /// `mkdir`, a child process the script is waiting on). Exit waits for it.
+  /// A change to the outside world the user was already promised (a write or
+  /// `mkdir`). Exit waits for it.
   Blocked,
 }
 

@@ -51,7 +51,6 @@ pub mod err;
 pub mod ids;
 pub mod module;
 pub mod ops;
-pub mod resource;
 pub mod timers;
 use crate::chan::JsMessage;
 use crate::chan::MasterMessage;
