@@ -90,6 +90,10 @@ fn create_resolve_opts(path_config: &PathConfig) -> OxcResolveOptions {
         .to_string(),
       path_config.config_home().to_string_lossy().to_string(),
     ],
+    // Same as node, don't append extensions or resolve a directory's
+    // `index.js` for a specifier, e.g. `pkg/lib/sub` or an absolute path. A
+    // bare package name (`pkg`) still resolves its `main` or `index.js`.
+    fully_specified: true,
     // builtin_modules: false,
     ..OxcResolveOptions::default()
   }
@@ -175,19 +179,15 @@ impl FsResolver {
       }
     };
     let path = file_path(&url)?;
-    let pathname_url = &url[..url::Position::AfterPath];
-    // Hand oxc the encoded file URL, not a decoded path containing literal
-    // `?` or `#` that its specifier parser would reinterpret as a suffix.
+    // Same as node, a URL specifier must point to the file itself: no
+    // extension is appended, and a directory is not resolved to its
+    // `index.js` or `package.json` entry.
     let path = if path.is_file() {
       path.canonicalize().map_err(|_| missing())?
+    } else if matches!(purpose, ResolveFor::Metadata) && !path.exists() {
+      return Ok(url);
     } else {
-      match self.lookup(&directory, pathname_url) {
-        Ok(r) => r.into_path_buf(),
-        Err(_) if matches!(purpose, ResolveFor::Metadata) && !path.exists() => {
-          return Ok(url);
-        }
-        Err(err) => return Err(err),
-      }
+      return Err(missing());
     };
     let mut result = Url::from_file_path(path).map_err(|_| missing())?;
     result.set_query(url.query());
