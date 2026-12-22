@@ -9,7 +9,6 @@ use crate::hl::ColorSchemeManager;
 use crate::js::JsRuntime;
 use crate::js::JsRuntimeOptions;
 use crate::js::command::CommandManager;
-use crate::js::resource::ResourceTable;
 use crate::prelude::*;
 use crate::syntax::SyntaxManager;
 use crate::tests::tmp::TempDir;
@@ -45,7 +44,6 @@ pub fn make_editor() -> Editor {
   ));
   let cmdline_text = CmdlineText::to_arc(CmdlineText::new(canvas_size));
   let command_manager = CommandManager::to_arc(CommandManager::default());
-  let resource_table = ResourceTable::to_arc(ResourceTable::new());
 
   Editor {
     cli_opts: CliOptions::new(false, vec![]),
@@ -55,7 +53,6 @@ pub fn make_editor() -> Editor {
     syntax_manager,
     colorscheme_manager,
     command_manager,
-    resource_table,
   }
 }
 

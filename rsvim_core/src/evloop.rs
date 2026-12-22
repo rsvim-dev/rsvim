@@ -26,8 +26,6 @@ use crate::js::command::CommandManager;
 use crate::js::command::CommandManagerArc;
 #[cfg(test)]
 use crate::js::ops::OpTable;
-use crate::js::resource::ResourceTable;
-use crate::js::resource::ResourceTableArc;
 use crate::js::timers::DueTimer;
 use crate::prelude::*;
 use crate::state::State;
@@ -95,8 +93,6 @@ pub struct Editor {
   pub colorscheme_manager: ColorSchemeManagerArc,
   /// Vim commands.
   pub command_manager: CommandManagerArc,
-  /// Resources.
-  pub resource_table: ResourceTableArc,
 }
 
 /// The editor's owner: the javascript runtime, and all the shared editor data in
@@ -384,7 +380,6 @@ impl Evloop {
     let cmdline_text = CmdlineText::to_arc(CmdlineText::new(canvas_size));
     let command_manager = CommandManager::to_arc(CommandManager::default());
     let buffer_manager = BufferManager::to_arc(buffer_manager);
-    let resource_table = ResourceTable::to_arc(ResourceTable::new());
 
     let editor = Editor {
       cli_opts,
@@ -394,7 +389,6 @@ impl Evloop {
       syntax_manager,
       colorscheme_manager,
       command_manager,
-      resource_table,
     };
 
     let cancellation_token = CancellationToken::new();
@@ -793,9 +787,8 @@ impl Evloop {
   ///
   /// `detached_tracker` holds work whose result nobody would see anyway once
   /// the loop is gone (parser loading, colorscheme parsing, read-only fs
-  /// calls), so it is only closed. `blocked_tracker` holds work whose result
-  /// was promised to the user -- a write, a child-process wait -- and dropping
-  /// it silently is exactly the bug this stage is about, so we wait.
+  /// calls), so it is only closed. We wait for `blocked_tracker` so pending
+  /// writes finish before the editor exits.
   ///
   /// Every way out of the loop -- input EOF, cancellation, the javascript channel
   /// closing -- funnels through `Evloop::run_inner`, which calls this once.

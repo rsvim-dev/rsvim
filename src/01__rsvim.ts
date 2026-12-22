@@ -10,7 +10,7 @@
  * - `Rsvim.cmd`: Ex commands, see {@link cmd}.
  * - `Rsvim.fs`: File system and file IO, see {@link fs}.
  * - `Rsvim.opt`: Editor options, see {@link opt}.
- * - `Rsvim.process`: Child process and editor process control, see {@link process}.
+ * - `Rsvim.process`: Editor process control, see {@link process}.
  * - `Rsvim.syn`: Tree-sitter syntax highlighting, see {@link syn}.
  *
  * @example

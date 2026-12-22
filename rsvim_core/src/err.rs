@@ -2,7 +2,6 @@
 
 use crate::buf::BufferId;
 use crate::js::err::JsError;
-use crate::js::resource::ResourceId;
 use compact_str::CompactString;
 use std::path::PathBuf;
 use tree_sitter::LanguageError;
@@ -109,18 +108,6 @@ pub enum TheErr {
 
   #[error("Buffer too small: `{0}`.")]
   BufferTooSmall(usize),
-
-  #[error("Failed to spawn child process `{0}`: {1}.")]
-  SpawnChildProcessFailed(CompactString, IoErr),
-
-  #[error("Failed to read child process stdio `rid:{0}`: {1}.")]
-  ReadChildProcessStdioFailed(ResourceId, IoErr),
-
-  #[error("Child process `rid:{0}` not found.")]
-  ChildProcessNotFound(ResourceId),
-
-  #[error("Failed to wait child process `rid:{0}`: {1}.")]
-  WaitChildProcessFailed(ResourceId, IoErr),
 }
 
 /// [`Result`] with `T` if ok, [`TheErr`] if error.

@@ -17,7 +17,7 @@ rsvim_core = { workspace = true }
 
 clap = { workspace = true, default-features = false, features = ["derive", "help", "std", "usage"] }
 log = { workspace = true, features = ["max_level_trace", "release_max_level_error"] }
-tokio = { workspace = true, features = ["fs", "io-std", "io-util", "macros", "net", "process", "rt", "rt-multi-thread", "signal", "sync", "time"] }
+tokio = { workspace = true, features = ["fs", "io-std", "io-util", "macros", "net", "rt", "rt-multi-thread", "signal", "sync", "time"] }
 
 [build-dependencies]
 rsvim_core = { workspace = true }
