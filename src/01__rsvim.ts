@@ -8,6 +8,7 @@
  *
  * - `Rsvim.buf`: Vim buffers, see {@link buf}.
  * - `Rsvim.cmd`: Ex commands, see {@link cmd}.
+ * - `Rsvim.events`: Event handling, see {@link events}.
  * - `Rsvim.fs`: File system and file IO, see {@link fs}.
  * - `Rsvim.opt`: Editor options, see {@link opt}.
  * - `Rsvim.process`: Editor process control, see {@link process}.
@@ -29,6 +30,7 @@
 // they are only reachable through the `Rsvim` global object at runtime.
 import * as RsvimBuf from "./buf.js";
 import * as RsvimCmd from "./cmd.js";
+import * as RsvimEvents from "./events.js";
 import * as RsvimFs from "./fs.js";
 import * as RsvimOpt from "./opt.js";
 import * as RsvimProcess from "./process.js";
@@ -37,11 +39,12 @@ import * as RsvimSyn from "./syn.js";
 /**
  * The `Rsvim` global object.
  *
- * @hidden
+ * @mergeModuleWith 01__rsvim
  */
 export namespace Rsvim {
   export import buf = RsvimBuf;
   export import cmd = RsvimCmd;
+  export import events = RsvimEvents;
   export import fs = RsvimFs;
   export import opt = RsvimOpt;
   export import process = RsvimProcess;
