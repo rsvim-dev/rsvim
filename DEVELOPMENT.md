@@ -17,12 +17,6 @@ Sync git submodules with below commands:
 - Run `git submodule update --init --recursive` to update all the recursive submodules.
 - Run `git submodule update --remote --merge` to update to latest commit.
 
-Optionally clone related repositories alongside `rsvim` (from the same parent directory):
-
-- To contribute to the [RSVIM documentation website](https://rsvim.pages.dev/), run `git clone https://github.com/rsvim-dev/rsvim-pages`.
-- To contribute to RSVIM assets, run `git clone https://github.com/rsvim-dev/assets`.
-- To contribute to RSVIM RFCs, run `git clone https://github.com/rsvim-dev/rfc`.
-
 ## Commands
 
 All development commands are defined in the [justfile](./justfile). Run `just`
@@ -53,8 +47,10 @@ Extra arguments are forwarded to the underlying tool, for example
 
 A few tips:
 
-- `RSVIM_LOG` defaults to `trace`; override it with `RSVIM_LOG=debug just test`.
-- To debug the binary, run `RUST_BACKTRACE=full RSVIM_LOG=trace ./target/debug/rsvim`. It writes all the
+- `RSVIM_LOG` defaults to `trace`; override it with
+  `RSVIM_LOG=debug just test`.
+- To debug the binary, run
+  `RUST_BACKTRACE=full RSVIM_LOG=trace ./target/debug/rsvim`. It writes all the
   logs to a file named `rsvim_YYYY-MM-DD_HH-mm-ss-SSS.log`.
 
 ## Principles

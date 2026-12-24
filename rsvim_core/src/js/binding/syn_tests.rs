@@ -17,7 +17,7 @@ async fn test_load1() -> IoResult<()> {
   let src: &str = r#"
   const cmd = Rsvim.cmd;
   const opt = Rsvim.opt;
-  const ps = Rsvim.ps;
+  const process = Rsvim.process;
   const syn = Rsvim.syn;
   opt.setSyntaxParserLibPath(".test-tree-sitter-parsers");
   try {
@@ -26,7 +26,7 @@ async fn test_load1() -> IoResult<()> {
   } catch (e) {
     cmd.echo(e);
   }
-  ps.exit(0);
+  process.exit(0);
 "#;
 
   // Prepare $RSVIM_CONFIG/rsvim.js
@@ -70,7 +70,7 @@ async fn test_load_sync1() -> IoResult<()> {
   let src: &str = r#"
   const cmd = Rsvim.cmd;
   const opt = Rsvim.opt;
-  const ps = Rsvim.ps;
+  const process = Rsvim.process;
   const syn = Rsvim.syn;
   opt.setSyntaxParserLibPath(".test-tree-sitter-parsers");
   try {
@@ -79,7 +79,7 @@ async fn test_load_sync1() -> IoResult<()> {
   } catch (e) {
     cmd.echo(e);
   }
-  ps.exit(0);
+  process.exit(0);
 "#;
 
   // Prepare $RSVIM_CONFIG/rsvim.js
@@ -127,7 +127,7 @@ async fn test_list1() -> IoResult<()> {
   let src: &str = r#"
   const cmd = Rsvim.cmd;
   const opt = Rsvim.opt;
-  const ps = Rsvim.ps;
+  const process = Rsvim.process;
   const syn = Rsvim.syn;
   opt.setSyntaxParserLibPath(".test-tree-sitter-parsers");
   try {
@@ -138,7 +138,7 @@ async fn test_list1() -> IoResult<()> {
   } catch (e) {
     cmd.echo(e);
   }
-  ps.exit(0);
+  process.exit(0);
 "#;
 
   // Prepare $RSVIM_CONFIG/rsvim.js
@@ -190,7 +190,7 @@ async fn test_get_metadata1() -> IoResult<()> {
   let src: &str = r#"
   const cmd = Rsvim.cmd;
   const opt = Rsvim.opt;
-  const ps = Rsvim.ps;
+  const process = Rsvim.process;
   const syn = Rsvim.syn;
   opt.setSyntaxParserLibPath(".test-tree-sitter-parsers");
   try {
@@ -201,7 +201,7 @@ async fn test_get_metadata1() -> IoResult<()> {
   } catch (e) {
     cmd.echo(e);
   }
-  ps.exit(0);
+  process.exit(0);
 "#;
 
   // Prepare $RSVIM_CONFIG/rsvim.js

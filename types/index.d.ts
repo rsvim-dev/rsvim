@@ -5,5 +5,5 @@ export * as buf from "./buf";
 export * as cmd from "./cmd";
 export * as fs from "./fs";
 export * as opt from "./opt";
-export * as ps from "./ps";
+export * as process from "./process";
 export * as syn from "./syn";
