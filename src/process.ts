@@ -11,6 +11,10 @@
 import { isNumber } from "es-toolkit/predicate/isNumber";
 import { assert } from "es-toolkit/util";
 
+declare const __InternalRsvimGlobalObject: {
+  process_exit(exitCode: number): void;
+};
+
 /**
  * Exit editor.
  *
@@ -44,6 +48,5 @@ export function exit(exitCode?: number): void {
     Number.isInteger(exitCode),
     `process.exit: code must be an integer, got ${typeof exitCode}`,
   );
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.process_exit(exitCode);
 }

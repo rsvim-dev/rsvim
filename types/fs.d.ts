@@ -2,8 +2,8 @@ export declare function open(path: string, options?: OpenOptions): Promise<File>
 export declare function openSync(path: string, options?: OpenOptions): File;
 export declare function readDir(path: string): AsyncIterable<DirEntry>;
 export declare function readDirSync(path: string): Iterable<DirEntry>;
-export declare function readFile(path: string): Promise<Uint8Array>;
-export declare function readFileSync(path: string): Uint8Array;
+export declare function readFile(path: string): Promise<ArrayBuffer>;
+export declare function readFileSync(path: string): ArrayBuffer;
 export declare function readTextFile(path: string): Promise<string>;
 export declare function readTextFileSync(path: string): string;
 export declare function lstat(path: string): Promise<FileInfo>;
@@ -36,7 +36,7 @@ export declare class File {
     writeSync(buf: Uint8Array): number;
 }
 export type DirEntry = {
-    fileName: string;
+    name: string;
     isDir: boolean;
     isFile: boolean;
     isSymlink: boolean;

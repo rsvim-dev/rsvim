@@ -11,10 +11,45 @@
  * @packageDocumentation
  */
 
+/// <reference lib="esnext.float16" preserve="true" />
+
 import { isFunction } from "es-toolkit/predicate/isFunction";
 import { isNumber } from "es-toolkit/predicate/isNumber";
 import { isString } from "es-toolkit/predicate/isString";
 import { assert } from "es-toolkit/util";
+
+declare const __InternalRsvimGlobalObject: {
+  global_encoding_encode(input: string): Uint8Array<ArrayBuffer>;
+  global_encoding_encode_into(
+    src: string,
+    dest: Uint8Array,
+  ): TextEncoder.EncodeIntoResult;
+  global_encoding_name_from_label(label: string): string | undefined;
+  global_encoding_decode_single(
+    bytes: Uint8Array,
+    encoding: string,
+    fatal: boolean,
+    ignoreBOM: boolean,
+  ): string;
+  global_encoding_create_stream_decoder(
+    encoding: string,
+    ignoreBOM: boolean,
+  ): object;
+  global_encoding_decode_stream(
+    bytes: Uint8Array,
+    decoder: object,
+    fatal: boolean,
+    stream: boolean,
+  ): string;
+  global_create_timer(
+    callback: () => void,
+    delay: number,
+    repeated: boolean,
+  ): number;
+  global_clear_timer(timerId: number): void;
+  global_queue_microtask(callback: () => void): void;
+  global_report_error(error: unknown): void;
+};
 
 /**
  * Encode string text into bytes, it only supports "utf-8" encoding.
@@ -42,8 +77,7 @@ export class TextEncoder {
    * @returns {Uint8Array} Encoded uint8 bytes array.
    * @throws {@link !TypeError} if the input cannot be converted to a string.
    */
-  encode(input: unknown = ""): Uint8Array {
-    // @ts-ignore Ignore warning
+  encode(input: unknown = ""): Uint8Array<ArrayBuffer> {
     return __InternalRsvimGlobalObject.global_encoding_encode(`${input}`);
   }
 
@@ -78,7 +112,6 @@ export class TextEncoder {
     // Pass the view itself, not `dest.buffer`: rust writes into the view's
     // own `byteOffset` / `byteLength` window and leaves the rest of the buffer
     // untouched.
-    // @ts-ignore Ignore warning
     return __InternalRsvimGlobalObject.global_encoding_encode_into(src, dest);
   }
 
@@ -207,7 +240,6 @@ export class TextDecoder {
     // caller passed: `gb2312` is `gbk` and `utf-16` is `utf-16le`. The name is
     // also a label, so the decoder can be created from it later.
     const encodingName =
-      // @ts-ignore Ignore warning
       __InternalRsvimGlobalObject.global_encoding_name_from_label(label);
     if (encodingName === undefined) {
       throw Object.assign(
@@ -299,7 +331,6 @@ export class TextDecoder {
     const stream = Boolean(options?.stream);
 
     if (!stream && this.#streamDecoder === null) {
-      // @ts-ignore Ignore warning
       return __InternalRsvimGlobalObject.global_encoding_decode_single(
         bytes,
         this.#encoding,
@@ -309,14 +340,12 @@ export class TextDecoder {
     }
 
     this.#streamDecoder ??=
-      // @ts-ignore Ignore warning
       __InternalRsvimGlobalObject.global_encoding_create_stream_decoder(
         this.#encoding,
         this.#ignoreBOM,
       );
 
     try {
-      // @ts-ignore Ignore warning
       return __InternalRsvimGlobalObject.global_encoding_decode_stream(
         bytes,
         this.#streamDecoder,
@@ -385,6 +414,7 @@ export type TypedArray =
   | Uint16Array
   | Int32Array
   | Uint32Array
+  | Float16Array
   | Float32Array
   | Float64Array
   | BigInt64Array
@@ -432,7 +462,7 @@ function _normalizeDelay(api: string, delay?: number): number {
 // value need to be within the range of 1 to 2,147,483,647.
 // See: <https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout>.
 let nextTimerId = 1;
-const activeTimers = new Map();
+const activeTimers = new Map<number, number>();
 
 /**
  * Cancel a repeated timer previously established by calling {@link setInterval}.
@@ -445,8 +475,7 @@ export function clearInterval(id: number): void {
   assert(Number.isInteger(id), `clearInterval: ID must be an integer`);
 
   if (activeTimers.has(id)) {
-    // @ts-ignore Ignore warning
-    __InternalRsvimGlobalObject.global_clear_timer(activeTimers.get(id));
+    __InternalRsvimGlobalObject.global_clear_timer(activeTimers.get(id)!);
     activeTimers.delete(id);
   }
 }
@@ -473,7 +502,6 @@ export function setInterval(
   // Pin down the correct ID value.
   const id = nextTimerId++;
 
-  // @ts-ignore Ignore warning
   const timer = __InternalRsvimGlobalObject.global_create_timer(
     () => {
       callback(...args);
@@ -499,8 +527,7 @@ export function clearTimeout(id: number): void {
   assert(Number.isInteger(id), `clearTimeout: ID must be an integer`);
 
   if (activeTimers.has(id)) {
-    // @ts-ignore Ignore warning
-    __InternalRsvimGlobalObject.global_clear_timer(activeTimers.get(id));
+    __InternalRsvimGlobalObject.global_clear_timer(activeTimers.get(id)!);
     activeTimers.delete(id);
   }
 }
@@ -527,7 +554,6 @@ export function setTimeout(
   // Pin down the correct ID value.
   const id = nextTimerId++;
 
-  // @ts-ignore Ignore warning
   const timer = __InternalRsvimGlobalObject.global_create_timer(
     () => {
       callback(...args);
@@ -563,7 +589,6 @@ export function queueMicrotask(callback: () => void): void {
   // Check if the callback argument is a valid type.
   assert(isFunction(callback), `queueMicrotask: callback must be a function`);
 
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.global_queue_microtask(() => {
     try {
       callback();
@@ -579,7 +604,6 @@ export function queueMicrotask(callback: () => void): void {
  * @param {any} error - Anything to be thrown.
  */
 export function reportError(error: any): void {
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.global_report_error(error);
 }
 
@@ -599,10 +623,28 @@ export function reportError(error: any): void {
 
 /// Declarations for .d.ts
 declare global {
-  // @ts-ignore Ignore warning
-  var TextEncoder: typeof TextEncoder;
-  // @ts-ignore Ignore warning
-  var TextDecoder: typeof TextDecoder;
+  interface TextEncoder {
+    readonly encoding: string;
+    encode(input?: string): Uint8Array<ArrayBuffer>;
+    encodeInto(src: string, dest: Uint8Array): TextEncoder.EncodeIntoResult;
+  }
+  var TextEncoder: {
+    prototype: TextEncoder;
+    new (): TextEncoder;
+  };
+  interface TextDecoder {
+    readonly encoding: string;
+    readonly fatal: boolean;
+    readonly ignoreBOM: boolean;
+    decode(
+      input?: ArrayBufferLike | DataView | TypedArray,
+      options?: TextDecoder.DecodeOptions,
+    ): string;
+  }
+  var TextDecoder: {
+    prototype: TextDecoder;
+    new (label?: string, options?: TextDecoder.Options): TextDecoder;
+  };
   function clearInterval(id: number): void;
   function setInterval(
     callback: (...args: any[]) => void,

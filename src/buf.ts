@@ -18,6 +18,12 @@
 import { isNumber } from "es-toolkit/predicate/isNumber";
 import { assert } from "es-toolkit/util";
 
+declare const __InternalRsvimGlobalObject: {
+  buf_current(): number | undefined;
+  buf_list(): number[];
+  buf_write_sync(bufId: number): number;
+};
+
 /**
  * Get current buffer's ID.
  *
@@ -40,7 +46,6 @@ import { assert } from "es-toolkit/util";
  * ```
  */
 export function current(): number | undefined {
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.buf_current();
 }
 
@@ -63,7 +68,6 @@ export function current(): number | undefined {
  * ```
  */
 export function list(): number[] {
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.buf_list();
 }
 
@@ -98,6 +102,5 @@ export function writeSync(bufId: number): number {
     `buf.writeSync: bufId must be an integer, got ${typeof bufId}`,
   );
 
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.buf_write_sync(bufId);
 }

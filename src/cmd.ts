@@ -21,6 +21,19 @@ import { isNil } from "es-toolkit/predicate/isNil";
 import { isString } from "es-toolkit/predicate/isString";
 import { assert } from "es-toolkit/util";
 
+declare const __InternalRsvimGlobalObject: {
+  cmd_create(
+    name: string,
+    callback: CommandCallback,
+    attributes: CommandAttributes,
+    options: CommandOptions,
+  ): CommandDefinition | undefined;
+  cmd_echo(message: unknown): void;
+  cmd_list(): string[];
+  cmd_get(name: string): CommandDefinition | undefined;
+  cmd_remove(name: string): CommandDefinition | undefined;
+};
+
 /**
  * Create a ex command with a callback function.
  *
@@ -109,7 +122,6 @@ export function create(
     `cmd.create: alias option must be a string or nil, got ${typeof options.alias}`,
   );
 
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.cmd_create(
     name,
     callback,
@@ -133,7 +145,6 @@ export function create(
 export function echo(message: any): void {
   assert(!isNil(message), `cmd.echo: message is required`);
 
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.cmd_echo(message);
 }
 
@@ -154,7 +165,6 @@ export function echo(message: any): void {
  * ```
  */
 export function list(): string[] {
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.cmd_list();
 }
 
@@ -176,7 +186,6 @@ export function list(): string[] {
 export function get(name: string): CommandDefinition | undefined {
   assert(isString(name), `cmd.get: name must be a string, got ${typeof name}`);
 
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.cmd_get(name);
 }
 
@@ -206,7 +215,6 @@ export function remove(name: string): CommandDefinition | undefined {
     `cmd.remove: name must be a string, got ${typeof name}`,
   );
 
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.cmd_remove(name);
 }
 

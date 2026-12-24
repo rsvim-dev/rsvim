@@ -61,6 +61,5 @@ type RsvimNamespaceType = typeof Rsvim;
 
 /// Declarations for .d.ts
 declare global {
-  // @ts-ignore Ignore warning
   var Rsvim: RsvimNamespaceType;
 }

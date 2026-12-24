@@ -18,6 +18,13 @@
 import { isString } from "es-toolkit/predicate/isString";
 import { assert } from "es-toolkit/util";
 
+declare const __InternalRsvimGlobalObject: {
+  syn_load_parser(options: LoadParserOptions): Promise<string[]>;
+  syn_load_parser_sync(options: LoadParserOptions): string[];
+  syn_list_parsers(): string[];
+  syn_get_parser_metadata(name: string): ParserMetadata | undefined;
+};
+
 /**
  * Load tree-sitter parsers.
  *
@@ -48,7 +55,6 @@ export async function loadParser(
     `syn.loadParser: grammarPath option must be a string, got ${typeof options.grammarPath}`,
   );
   const parserNames =
-    // @ts-ignore Ignore warning
     await __InternalRsvimGlobalObject.syn_load_parser(options);
   return parserNames;
 }
@@ -80,9 +86,7 @@ export function loadParserSync(options: LoadParserOptions): string[] {
     isString(options.grammarPath),
     `syn.loadParserSync: grammarPath option must be a string, got ${typeof options.grammarPath}`,
   );
-  const parserNames =
-    // @ts-ignore Ignore warning
-    __InternalRsvimGlobalObject.syn_load_parser_sync(options);
+  const parserNames = __InternalRsvimGlobalObject.syn_load_parser_sync(options);
   return parserNames;
 }
 
@@ -99,7 +103,6 @@ export function loadParserSync(options: LoadParserOptions): string[] {
  * ```
  */
 export function listParsers(): string[] {
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.syn_list_parsers();
 }
 
@@ -123,7 +126,6 @@ export function getParserMetadata(name: string): ParserMetadata | undefined {
     `syn.getParserMetadata: name must be a string, got ${typeof name}`,
   );
 
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.syn_get_parser_metadata(name);
 }
 
