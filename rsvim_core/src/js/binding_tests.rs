@@ -51,7 +51,7 @@ fn rsvim_global_install() {
     install_globals(&ctx).unwrap();
     let kind: String = ctx.eval("typeof globalThis.Rsvim").unwrap();
     assert_eq!(kind, "object");
-    for name in ["buf", "cmd", "fs", "opt", "process", "syn"] {
+    for name in ["buf", "cmd", "events", "fs", "opt", "process", "syn"] {
       let kind: String = ctx.eval(format!("typeof Rsvim.{name}")).unwrap();
       assert_eq!(kind, "object", "Rsvim.{name}");
     }
@@ -61,6 +61,7 @@ fn rsvim_global_install() {
     for api in [
       "buf.current",
       "cmd.echo",
+      "events.EventEmitter",
       "fs.open",
       "process.exit",
       "syn.loadParser",
