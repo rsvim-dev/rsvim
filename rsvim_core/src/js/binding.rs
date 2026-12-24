@@ -11,7 +11,7 @@ pub mod fs;
 pub mod fs_async;
 pub mod global;
 pub mod opt;
-pub mod ps;
+pub mod process;
 pub mod syn;
 pub mod timer;
 use rquickjs::Ctx;
@@ -34,7 +34,7 @@ mod global_tests;
 #[cfg(test)]
 mod opt_tests;
 #[cfg(test)]
-mod ps_tests;
+mod process_tests;
 #[cfg(test)]
 mod syn_tests;
 #[cfg(test)]
@@ -86,7 +86,7 @@ pub fn install_bindings<'js>(ctx: &Ctx<'js>) -> JsResult<()> {
   fs_async::install(ctx, &internal)?;
   global::install(ctx, &internal)?;
   opt::install(ctx, &internal)?;
-  ps::install(ctx, &internal)?;
+  process::install(ctx, &internal)?;
   syn::install(ctx, &internal)?;
   timer::install(ctx, &internal)?;
   Ok(())

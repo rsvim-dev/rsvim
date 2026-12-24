@@ -2055,7 +2055,7 @@ Rsvim.cmd.echo(import.meta.resolve('./local.js'));
     let p1 = Path::new("rsvim.js");
     let src1: &str = r#"
 const cmd = Rsvim.cmd;
-const ps = Rsvim.ps;
+const process = Rsvim.process;
 setTimeout(() => {
   try {
     const url1 = import.meta.resolve(undefined);
@@ -2078,7 +2078,7 @@ setTimeout(() => {
     cmd.echo(e);
   }
 
-  ps.exit();
+  process.exit();
 }, 1);
     "#;
 

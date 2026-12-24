@@ -9,7 +9,7 @@ use rquickjs::Ctx;
 use rquickjs::Object;
 use rquickjs::Result as JsResult;
 
-/// `ps.exit(code)`.
+/// `process.exit(code)`.
 pub fn exit<'js>(ctx: Ctx<'js>, exit_code: i32) -> JsResult<()> {
   trace!("exit: {:?}", exit_code);
   let state = state(&ctx)?;
@@ -21,7 +21,7 @@ pub fn exit<'js>(ctx: Ctx<'js>, exit_code: i32) -> JsResult<()> {
   Ok(())
 }
 
-/// Installs `ps_exit` on `internal`.
+/// Installs `process_exit` on `internal`.
 pub fn install<'js>(ctx: &Ctx<'js>, internal: &Object<'js>) -> JsResult<()> {
-  set_function_to(ctx, internal, "ps_exit", exit)
+  set_function_to(ctx, internal, "process_exit", exit)
 }

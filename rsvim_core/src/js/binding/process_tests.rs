@@ -15,9 +15,9 @@ async fn test_exit1() -> IoResult<()> {
   let mocked_ops = vec![MockOperation::WaitIdle];
 
   let src: &str = r#"
-  const ps = Rsvim.ps;
+  const process = Rsvim.process;
   setTimeout(() => {
-    ps.exit();
+    process.exit();
   }, 1);
     "#;
 
@@ -54,9 +54,9 @@ async fn test_exit2() -> IoResult<()> {
   let mocked_ops = vec![MockOperation::WaitIdle];
 
   let src: &str = r#"
-  const ps = Rsvim.ps;
+  const process = Rsvim.process;
   setTimeout(() => {
-    ps.exit(-1);
+    process.exit(-1);
   }, 1);
     "#;
 
@@ -88,7 +88,7 @@ async fn test_exit2() -> IoResult<()> {
 fn exit_sends_an_exit_request() {
   test_log_init();
   let mut js = make_js_runtime();
-  js.run("__InternalRsvimGlobalObject.ps_exit(7)");
+  js.run("__InternalRsvimGlobalObject.process_exit(7)");
   match js.master_rx.try_recv() {
     Ok(MasterMessage::ExitReq(req)) => assert_eq!(req.exit_code, 7),
     other => panic!("expected an ExitReq, got {:?}", other),

@@ -10,7 +10,7 @@
  * - `Rsvim.cmd`: Ex commands, see {@link cmd}.
  * - `Rsvim.fs`: File system and file IO, see {@link fs}.
  * - `Rsvim.opt`: Editor options, see {@link opt}.
- * - `Rsvim.ps`: Editor process control, see {@link ps}.
+ * - `Rsvim.process`: Editor process control, see {@link process}.
  * - `Rsvim.syn`: Tree-sitter syntax highlighting, see {@link syn}.
  *
  * @example
@@ -31,7 +31,7 @@ import * as RsvimBuf from "./buf.js";
 import * as RsvimCmd from "./cmd.js";
 import * as RsvimFs from "./fs.js";
 import * as RsvimOpt from "./opt.js";
-import * as RsvimPs from "./ps.js";
+import * as RsvimProcess from "./process.js";
 import * as RsvimSyn from "./syn.js";
 
 /**
@@ -44,7 +44,7 @@ export namespace Rsvim {
   export import cmd = RsvimCmd;
   export import fs = RsvimFs;
   export import opt = RsvimOpt;
-  export import ps = RsvimPs;
+  export import process = RsvimProcess;
   export import syn = RsvimSyn;
 }
 
