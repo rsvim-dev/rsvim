@@ -7,7 +7,6 @@
 
 pub mod buf;
 pub mod cmd;
-pub mod events;
 pub mod fs;
 pub mod fs_async;
 pub mod global;
@@ -26,8 +25,6 @@ use rquickjs::function::IntoJsFunc;
 mod buf_tests;
 #[cfg(test)]
 mod cmd_tests;
-#[cfg(test)]
-mod events_tests;
 #[cfg(test)]
 mod fs_async_tests;
 #[cfg(test)]
@@ -85,7 +82,6 @@ pub fn install_bindings<'js>(ctx: &Ctx<'js>) -> JsResult<()> {
   let internal = create_internal_object(ctx)?;
   buf::install(ctx, &internal)?;
   cmd::install(ctx, &internal)?;
-  events::install(ctx, &internal)?;
   fs::install(ctx, &internal)?;
   fs_async::install(ctx, &internal)?;
   global::install(ctx, &internal)?;

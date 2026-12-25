@@ -1,6 +1,3 @@
-type DefaultEventMap = [never];
-type EventMap<T> = Record<keyof T, any[]> | DefaultEventMap;
-export declare class EventEmitter<T extends EventMap<T> = DefaultEventMap> {
-    #private;
-}
-export {};
+export { EventEmitter } from "./_event_emitter.js";
+export { once } from "./_event_emitter.js";
+export { on } from "./_event_emitter.js";
