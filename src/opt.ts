@@ -44,6 +44,27 @@ export type FileEncodingOption = "utf-8";
  */
 export type FileFormatOption = "dos" | "unix" | "mac";
 
+declare const __InternalRsvimGlobalObject: {
+  opt_get_expand_tab(): boolean;
+  opt_set_expand_tab(value: boolean): void;
+  opt_get_file_encoding(): FileEncodingOption;
+  opt_set_file_encoding(value: FileEncodingOption): void;
+  opt_get_file_format(): FileFormatOption;
+  opt_set_file_format(value: FileFormatOption): void;
+  opt_get_fix_end_of_line(): boolean;
+  opt_set_fix_end_of_line(value: boolean): void;
+  opt_get_line_break(): boolean;
+  opt_set_line_break(value: boolean): void;
+  opt_get_shift_width(): number;
+  opt_set_shift_width(value: number): void;
+  opt_get_syntax_parser_lib_path(): string;
+  opt_set_syntax_parser_lib_path(value: string): void;
+  opt_get_tab_stop(): number;
+  opt_set_tab_stop(value: number): void;
+  opt_get_wrap(): boolean;
+  opt_set_wrap(value: boolean): void;
+};
+
 /**
  * Get the _expand-tab_ option. Local to buffer.
  *
@@ -63,7 +84,6 @@ export type FileFormatOption = "dos" | "unix" | "mac";
  * ```
  */
 export function getExpandTab(): boolean {
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.opt_get_expand_tab();
 }
 
@@ -84,7 +104,6 @@ export function setExpandTab(value: boolean): void {
     isBoolean(value),
     `opt.setExpandTab: value must be a boolean, got ${typeof value}`,
   );
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.opt_set_expand_tab(value);
 }
 
@@ -109,7 +128,6 @@ export function setExpandTab(value: boolean): void {
  * ```
  */
 export function getFileEncoding(): FileEncodingOption {
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.opt_get_file_encoding();
 }
 
@@ -127,7 +145,6 @@ export function getFileEncoding(): FileEncodingOption {
  */
 export function setFileEncoding(value: FileEncodingOption): void {
   assert(value === "utf-8", `opt.setFileEncoding: value is invalid: ${value}`);
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.opt_set_file_encoding(value);
 }
 
@@ -159,7 +176,6 @@ export function setFileEncoding(value: FileEncodingOption): void {
  * ```
  */
 export function getFileFormat(): FileFormatOption {
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.opt_get_file_format();
 }
 
@@ -180,7 +196,6 @@ export function setFileFormat(value: FileFormatOption): void {
     ["dos", "unix", "mac"].includes(value),
     `opt.setFileFormat: value is invalid: ${value}`,
   );
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.opt_set_file_format(value);
 }
 
@@ -202,7 +217,6 @@ export function setFileFormat(value: FileFormatOption): void {
  * ```
  */
 export function getFixEndOfLine(): boolean {
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.opt_get_fix_end_of_line();
 }
 
@@ -223,7 +237,6 @@ export function setFixEndOfLine(value: boolean): void {
     isBoolean(value),
     `opt.setFixEndOfLine: value must be a boolean, got ${typeof value}`,
   );
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.opt_set_fix_end_of_line(value);
 }
 
@@ -247,7 +260,6 @@ export function setFixEndOfLine(value: boolean): void {
  * ```
  */
 export function getLineBreak(): boolean {
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.opt_get_line_break();
 }
 
@@ -268,7 +280,6 @@ export function setLineBreak(value: boolean): void {
     isBoolean(value),
     `opt.setLineBreak: value must be a boolean, got ${typeof value}`,
   );
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.opt_set_line_break(value);
 }
 
@@ -292,7 +303,6 @@ export function setLineBreak(value: boolean): void {
  * ```
  */
 export function getShiftWidth(): number {
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.opt_get_shift_width();
 }
 
@@ -327,7 +337,6 @@ export function setShiftWidth(value: number): void {
     value = 255;
   }
 
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.opt_set_shift_width(value);
 }
 
@@ -349,7 +358,6 @@ export function setShiftWidth(value: number): void {
  * ```
  */
 export function getSyntaxParserLibPath(): string {
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.opt_get_syntax_parser_lib_path();
 }
 
@@ -370,7 +378,6 @@ export function setSyntaxParserLibPath(value: string): void {
     isString(value),
     `opt.setSyntaxParserLibPath: value must be a string, got ${typeof value}`,
   );
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.opt_set_syntax_parser_lib_path(value);
 }
 
@@ -396,7 +403,6 @@ export function setSyntaxParserLibPath(value: string): void {
  * ```
  */
 export function getTabStop(): number {
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.opt_get_tab_stop();
 }
 
@@ -430,7 +436,6 @@ export function setTabStop(value: number): void {
     value = 255;
   }
 
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.opt_set_tab_stop(value);
 }
 
@@ -459,7 +464,6 @@ export function setTabStop(value: number): void {
  * ```
  */
 export function getWrap(): boolean {
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.opt_get_wrap();
 }
 
@@ -480,6 +484,5 @@ export function setWrap(value: boolean): void {
     isBoolean(value),
     `opt.setWrap: value must be a boolean, got ${typeof value}`,
   );
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.opt_set_wrap(value);
 }

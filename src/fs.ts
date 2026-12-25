@@ -20,6 +20,43 @@ import { isNil } from "es-toolkit/predicate/isNil";
 import { isString } from "es-toolkit/predicate/isString";
 import { assert } from "es-toolkit/util";
 
+declare const __InternalRsvimGlobalObject: {
+  fs_open(path: string, options: OpenOptions): Promise<object>;
+  fs_open_sync(path: string, options: OpenOptions): object;
+  fs_close(handle: object): void;
+  fs_read(handle: object, buffer: ArrayBufferLike): Promise<number>;
+  fs_read_sync(handle: object, buffer: ArrayBufferLike): number;
+  fs_write(handle: object, buffer: ArrayBufferLike): Promise<number>;
+  fs_write_sync(handle: object, buffer: ArrayBufferLike): number;
+  fs_read_dir(path: string): Promise<object>;
+  fs_read_dir_sync(path: string): object;
+  fs_read_dir_next(handle: object): Promise<DirEntry | undefined>;
+  fs_read_dir_next_sync(handle: object): DirEntry | undefined;
+  fs_read_dir_close(handle: object): void;
+  fs_read_file(path: string): Promise<ArrayBuffer>;
+  fs_read_file_sync(path: string): ArrayBuffer;
+  fs_read_text_file(path: string): Promise<string>;
+  fs_read_text_file_sync(path: string): string;
+  fs_lstat(path: string): Promise<FileInfo>;
+  fs_lstat_sync(path: string): FileInfo;
+  fs_stat(path: string): Promise<FileInfo>;
+  fs_stat_sync(path: string): FileInfo;
+  fs_symlink(
+    oldpath: string,
+    newpath: string,
+    options: SymlinkOptions,
+  ): Promise<void>;
+  fs_symlink_sync(
+    oldpath: string,
+    newpath: string,
+    options: SymlinkOptions,
+  ): void;
+  fs_link(oldpath: string, newpath: string): Promise<void>;
+  fs_link_sync(oldpath: string, newpath: string): void;
+  fs_mkdir(path: string, options: MkdirOptions): Promise<void>;
+  fs_mkdir_sync(path: string, options: MkdirOptions): void;
+};
+
 /**
  * Open a file and resolve to an instance of {@link fs.File}. The file does not need to previously exist if using the `create` or `createNew` open options.
  * The caller have to close the file to prevent resource leaking, see {@link fs.File.close}.
@@ -77,7 +114,6 @@ export async function open(path: string, options?: OpenOptions): Promise<File> {
     `fs.open: write option must be a boolean, got ${typeof options.write}`,
   );
 
-  // @ts-ignore Ignore warning
   const handle = await __InternalRsvimGlobalObject.fs_open(path, options);
   return new File(handle);
 }
@@ -135,7 +171,6 @@ export function openSync(path: string, options?: OpenOptions): File {
     `fs.openSync: write option must be a boolean, got ${typeof options.write}`,
   );
 
-  // @ts-ignore Ignore warning
   const handle = __InternalRsvimGlobalObject.fs_open_sync(path, options);
   return new File(handle);
 }
@@ -164,21 +199,17 @@ export async function* readDir(path: string): AsyncIterable<DirEntry> {
   let handle: object | undefined | null;
 
   try {
-    // @ts-ignore Ignore warning
     handle = await __InternalRsvimGlobalObject.fs_read_dir(path);
 
     while (true) {
-      const entry =
-        // @ts-ignore Ignore warning
-        await __InternalRsvimGlobalObject.fs_read_dir_next(handle);
+      const entry = await __InternalRsvimGlobalObject.fs_read_dir_next(handle);
       if (entry == null) {
         break;
       }
-      yield entry as DirEntry;
+      yield entry;
     }
   } finally {
     if (handle != null) {
-      // @ts-ignore Ignore warning
       __InternalRsvimGlobalObject.fs_read_dir_close(handle);
       handle = null;
     }
@@ -209,20 +240,17 @@ export function* readDirSync(path: string): Iterable<DirEntry> {
   let handle: object | undefined | null;
 
   try {
-    // @ts-ignore Ignore warning
     handle = __InternalRsvimGlobalObject.fs_read_dir_sync(path);
 
     while (true) {
-      // @ts-ignore Ignore warning
       const entry = __InternalRsvimGlobalObject.fs_read_dir_next_sync(handle);
       if (entry == null) {
         break;
       }
-      yield entry as DirEntry;
+      yield entry;
     }
   } finally {
     if (handle != null) {
-      // @ts-ignore Ignore warning
       __InternalRsvimGlobalObject.fs_read_dir_close(handle);
       handle = null;
     }
@@ -233,7 +261,7 @@ export function* readDirSync(path: string): Iterable<DirEntry> {
  * Read a file in binary mode, i.e. into an array of bytes buffer, without open/close a file descriptor/handle.
  *
  * @param {string} path - File path to read.
- * @returns {Promise<Uint8Array>} It resolves to {@link !Uint8Array} that contains all the file contents as bytes array.
+ * @returns {Promise<ArrayBuffer>} Resolves to an {@link !ArrayBuffer} containing the file contents.
  *
  * @throws Throws {@link !Error} if the file name is invalid, or failed to read the file.
  *
@@ -242,13 +270,12 @@ export function* readDirSync(path: string): Iterable<DirEntry> {
  * const buffer = await fs.readFile("README.md");
  * ```
  */
-export async function readFile(path: string): Promise<Uint8Array> {
+export async function readFile(path: string): Promise<ArrayBuffer> {
   assert(
     isString(path),
     `fs.readFile: path must be a string, got ${typeof path}`,
   );
 
-  // @ts-ignore Ignore warning
   return await __InternalRsvimGlobalObject.fs_read_file(path);
 }
 
@@ -260,13 +287,12 @@ export async function readFile(path: string): Promise<Uint8Array> {
  * const buffer = fs.readFileSync("README.md");
  * ```
  */
-export function readFileSync(path: string): Uint8Array {
+export function readFileSync(path: string): ArrayBuffer {
   assert(
     isString(path),
     `fs.readFileSync: path must be a string, got ${typeof path}`,
   );
 
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.fs_read_file_sync(path);
 }
 
@@ -289,7 +315,6 @@ export async function readTextFile(path: string): Promise<string> {
     `fs.readTextFile: path must be a string, got ${typeof path}`,
   );
 
-  // @ts-ignore Ignore warning
   return await __InternalRsvimGlobalObject.fs_read_text_file(path);
 }
 
@@ -307,7 +332,6 @@ export function readTextFileSync(path: string): string {
     `fs.readTextFileSync: path must be a string, got ${typeof path}`,
   );
 
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.fs_read_text_file_sync(path);
 }
 
@@ -333,7 +357,6 @@ export function readTextFileSync(path: string): string {
 export async function lstat(path: string): Promise<FileInfo> {
   assert(isString(path), `fs.lstat: path must be a string, got ${typeof path}`);
 
-  // @ts-ignore Ignore warning
   return await __InternalRsvimGlobalObject.fs_lstat(path);
 }
 
@@ -351,7 +374,6 @@ export function lstatSync(path: string): FileInfo {
     `fs.lstatSync: path must be a string, got ${typeof path}`,
   );
 
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.fs_lstat_sync(path);
 }
 
@@ -377,7 +399,6 @@ export function lstatSync(path: string): FileInfo {
 export async function stat(path: string): Promise<FileInfo> {
   assert(isString(path), `fs.stat: path must be a string, got ${typeof path}`);
 
-  // @ts-ignore Ignore warning
   return await __InternalRsvimGlobalObject.fs_stat(path);
 }
 
@@ -395,7 +416,6 @@ export function statSync(path: string): FileInfo {
     `fs.statSync: path must be a string, got ${typeof path}`,
   );
 
-  // @ts-ignore Ignore warning
   return __InternalRsvimGlobalObject.fs_stat_sync(path);
 }
 
@@ -449,7 +469,6 @@ export async function symlink(
     );
   }
 
-  // @ts-ignore Ignore warning
   return await __InternalRsvimGlobalObject.fs_symlink(
     oldpath,
     newpath,
@@ -495,7 +514,6 @@ export function symlinkSync(
     );
   }
 
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.fs_symlink_sync(oldpath, newpath, options);
 }
 
@@ -528,7 +546,6 @@ export async function link(oldpath: string, newpath: string): Promise<void> {
     `fs.link: newpath must be a string, got ${typeof newpath}`,
   );
 
-  // @ts-ignore Ignore warning
   return await __InternalRsvimGlobalObject.fs_link(oldpath, newpath);
 }
 
@@ -555,7 +572,6 @@ export function linkSync(oldpath: string, newpath: string): void {
     `fs.link: newpath must be a string, got ${typeof newpath}`,
   );
 
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.fs_link_sync(oldpath, newpath);
 }
 
@@ -594,7 +610,6 @@ export async function mkdir(
     ...options,
   };
 
-  // @ts-ignore Ignore warning
   return await __InternalRsvimGlobalObject.fs_mkdir(path, options);
 }
 
@@ -627,7 +642,6 @@ export function mkdirSync(path: string, options?: MkdirOptions): void {
     ...options,
   };
 
-  // @ts-ignore Ignore warning
   __InternalRsvimGlobalObject.fs_mkdir_sync(path, options);
 }
 
@@ -722,7 +736,6 @@ export class File {
    */
   close(): void {
     assert(!isNil(this.#handle), "fs.File.close: handle is already closed!");
-    // @ts-ignore Ignore warning
     __InternalRsvimGlobalObject.fs_close(this.#handle);
     this.#handle = null;
   }
@@ -784,7 +797,6 @@ export class File {
     );
     assert(!isNil(this.#handle), "fs.File.read: handle is already closed!");
 
-    // @ts-ignore Ignore warning
     const n = await __InternalRsvimGlobalObject.fs_read(
       this.#handle,
       buf.buffer,
@@ -810,7 +822,6 @@ export class File {
     );
     assert(!isNil(this.#handle), "fs.File.readSync: handle is already closed!");
 
-    // @ts-ignore Ignore warning
     return __InternalRsvimGlobalObject.fs_read_sync(this.#handle, buf.buffer);
   }
 
@@ -840,7 +851,6 @@ export class File {
     );
     assert(!isNil(this.#handle), "fs.File.write: handle is already closed!");
 
-    // @ts-ignore Ignore warning
     const n = await __InternalRsvimGlobalObject.fs_write(
       this.#handle,
       buf.buffer,
@@ -868,7 +878,6 @@ export class File {
       "fs.File.writeSync: handle is already closed!",
     );
 
-    // @ts-ignore Ignore warning
     return __InternalRsvimGlobalObject.fs_write_sync(this.#handle, buf.buffer);
   }
 }
@@ -880,7 +889,7 @@ export type DirEntry = {
   /**
    * File name.
    */
-  fileName: string;
+  name: string;
 
   /**
    * Whether it is a directory.

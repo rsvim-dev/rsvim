@@ -1,6 +1,7 @@
+/// <reference lib="esnext.float16" preserve="true" />
 export declare class TextEncoder {
     constructor();
-    encode(input?: unknown): Uint8Array;
+    encode(input?: unknown): Uint8Array<ArrayBuffer>;
     encodeInto(src: string, dest: Uint8Array): TextEncoder.EncodeIntoResult;
     get encoding(): string;
 }
@@ -27,7 +28,7 @@ export declare namespace TextDecoder {
         stream?: boolean;
     };
 }
-export type TypedArray = Int8Array | Uint8Array | Uint8ClampedArray | Int16Array | Uint16Array | Int32Array | Uint32Array | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
+export type TypedArray = Int8Array | Uint8Array | Uint8ClampedArray | Int16Array | Uint16Array | Int32Array | Uint32Array | Float16Array | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
 export declare function clearInterval(id: number): void;
 export declare function setInterval(callback: (...args: any[]) => void, delay?: number, ...args: any[]): number;
 export declare function clearTimeout(id: number): void;
@@ -35,8 +36,25 @@ export declare function setTimeout(callback: (...args: any[]) => void, delay?: n
 export declare function queueMicrotask(callback: () => void): void;
 export declare function reportError(error: any): void;
 declare global {
-    var TextEncoder: typeof TextEncoder;
-    var TextDecoder: typeof TextDecoder;
+    interface TextEncoder {
+        readonly encoding: string;
+        encode(input?: string): Uint8Array<ArrayBuffer>;
+        encodeInto(src: string, dest: Uint8Array): TextEncoder.EncodeIntoResult;
+    }
+    var TextEncoder: {
+        prototype: TextEncoder;
+        new (): TextEncoder;
+    };
+    interface TextDecoder {
+        readonly encoding: string;
+        readonly fatal: boolean;
+        readonly ignoreBOM: boolean;
+        decode(input?: ArrayBufferLike | DataView | TypedArray, options?: TextDecoder.DecodeOptions): string;
+    }
+    var TextDecoder: {
+        prototype: TextDecoder;
+        new (label?: string, options?: TextDecoder.Options): TextDecoder;
+    };
     function clearInterval(id: number): void;
     function setInterval(callback: (...args: any[]) => void, delay?: number, ...args: any[]): number;
     function clearTimeout(id: number): void;
