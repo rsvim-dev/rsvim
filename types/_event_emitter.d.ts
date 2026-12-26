@@ -11,8 +11,6 @@ export declare class EventEmitter<T extends EventMap<T> = DefaultEventMap> {
     #private;
     static once: typeof once;
     static on: typeof on;
-    private _events;
-    private _eventsCount;
     addListener<K extends EventName>(name: K, listener: Listener<this, Args<T, K>>): this;
     prependListener<K extends EventName>(name: K, listener: Listener<this, Args<T, K>>): this;
     once<K extends EventName>(name: K, listener: Listener<this, Args<T, K>>): this;

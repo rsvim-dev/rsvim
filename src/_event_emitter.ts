@@ -21,12 +21,36 @@ type Listener<This = any, A extends any[] = any[]> = (
 ) => unknown;
 /** @inline */
 type WrappedListener = Listener & { listener?: Listener };
-const emitting = Symbol("emitting");
-type ListenerList = WrappedListener[] & { [emitting]?: number };
-type ListenerStore = Record<
-  EventName,
-  WrappedListener | ListenerList | undefined
->;
+
+interface Subscription<A extends any[]> {
+  readonly closed: boolean;
+  add(name: EventName, listener: Listener): void;
+  close(): void;
+  readonly length: number;
+  receive(
+    args: A,
+  ): PromiseWithResolvers<IteratorResult<A>> | number | undefined;
+  shift(): A | undefined;
+  wait(read: PromiseWithResolvers<IteratorResult<A>>): void;
+  reader(): PromiseWithResolvers<IteratorResult<A>> | undefined;
+}
+
+declare const __InternalRsvimGlobalObject: {
+  events_create(owner: object): object;
+  events_add(
+    handle: object,
+    name: EventName,
+    listener: Listener,
+    prepend: boolean,
+  ): void;
+  events_emit(handle: object, name: EventName, args: any[]): boolean;
+  events_remove(handle: object, name: EventName, listener: Listener): void;
+  events_has_removal_hook(handle: object): boolean;
+  events_clear(handle: object, name?: EventName): void;
+  events_list(handle: object, name: EventName): WrappedListener[];
+  events_names(handle: object): EventName[];
+  events_subscribe<A extends any[]>(emitter: object): Subscription<A>;
+};
 
 function invalidType(name: string, expected: string, actual: unknown) {
   const received = actual == null ? String(actual) : "type " + typeof actual;
@@ -63,60 +87,27 @@ function unhandledError(value: unknown) {
   });
 }
 
-// A nested emit sees writes immediately. Active calls finish on the old list.
-function writableList(
-  events: ListenerStore,
-  name: EventName,
-  list: ListenerList,
-) {
-  if (!list[emitting]) return list;
-  const copy = list.slice();
-  events[name] = copy;
-  return copy;
-}
-
 export class EventEmitter<T extends EventMap<T> = DefaultEventMap> {
   static once = once;
   static on = on;
 
-  /** @hidden */
-  private _events: ListenerStore = Object.create(null);
-  /** @hidden */
-  private _eventsCount = 0;
+  readonly #handle = __InternalRsvimGlobalObject.events_create(this);
 
   addListener<K extends EventName>(
     name: K,
     listener: Listener<this, Args<T, K>>,
   ): this {
-    return this.#add(name, listener, false);
+    validateListener(listener);
+    __InternalRsvimGlobalObject.events_add(this.#handle, name, listener, false);
+    return this;
   }
 
   prependListener<K extends EventName>(
     name: K,
     listener: Listener<this, Args<T, K>>,
   ): this {
-    return this.#add(name, listener, true);
-  }
-
-  #add(name: EventName, listener: WrappedListener, prepend: boolean): this {
     validateListener(listener);
-    if (this._events.newListener !== undefined) {
-      const emitter: EventEmitter<any> = this;
-      emitter.emit("newListener", name, listener.listener ?? listener);
-    }
-
-    // A newListener hook can register or remove listeners for this name.
-    const current = this._events[name];
-    if (current === undefined) {
-      this._events[name] = listener;
-      this._eventsCount++;
-    } else if (typeof current === "function") {
-      this._events[name] = prepend ? [listener, current] : [current, listener];
-    } else {
-      const list = writableList(this._events, name, current);
-      if (prepend) list.unshift(listener);
-      else list.push(listener);
-    }
+    __InternalRsvimGlobalObject.events_add(this.#handle, name, listener, true);
     return this;
   }
 
@@ -153,22 +144,13 @@ export class EventEmitter<T extends EventMap<T> = DefaultEventMap> {
   }
 
   emit<K extends EventName>(name: K, ...args: Args<T, K>): boolean {
-    const current = this._events?.[name as EventName];
-    if (current === undefined) {
-      if (name === "error") throw unhandledError(args[0]);
-      return false;
-    }
-    if (typeof current === "function") {
-      Reflect.apply(current, this, args);
-    } else {
-      current[emitting] = (current[emitting] ?? 0) + 1;
-      try {
-        for (const listener of current) Reflect.apply(listener, this, args);
-      } finally {
-        current[emitting]--;
-      }
-    }
-    return true;
+    const handled = __InternalRsvimGlobalObject.events_emit(
+      this.#handle,
+      name,
+      args,
+    );
+    if (!handled && name === "error") throw unhandledError(args[0]);
+    return handled;
   }
 
   removeListener<K extends EventName>(
@@ -176,64 +158,43 @@ export class EventEmitter<T extends EventMap<T> = DefaultEventMap> {
     listener: Listener<this, Args<T, K>>,
   ): this {
     validateListener(listener);
-    const current = this._events?.[name];
-    if (current === undefined) return this;
-    const matches = (fn: WrappedListener) =>
-      fn === listener || fn.listener === listener;
-    let removed: WrappedListener;
-    if (typeof current === "function") {
-      if (!matches(current)) return this;
-      removed = current;
-      delete this._events[name];
-      this._eventsCount--;
-    } else {
-      const index = current.findLastIndex(matches);
-      if (index < 0) return this;
-      const list = writableList(this._events, name, current);
-      [removed] = list.splice(index, 1);
-      if (list.length === 1) this._events[name] = list[0];
-    }
-    if (this._events.removeListener !== undefined) {
-      const emitter: EventEmitter<any> = this;
-      emitter.emit("removeListener", name, removed.listener ?? removed);
-    }
+    __InternalRsvimGlobalObject.events_remove(this.#handle, name, listener);
     return this;
   }
 
   removeAllListeners(...args: [] | [name: EventName]): this {
-    if (!this._events) return this;
+    const observed = __InternalRsvimGlobalObject.events_has_removal_hook(
+      this.#handle,
+    );
     if (args.length === 0) {
-      if (this._events.removeListener !== undefined) {
+      if (observed) {
         for (const key of this.eventNames()) {
           if (key !== "removeListener") this.removeAllListeners(key);
         }
         this.removeAllListeners("removeListener");
       }
-      this._events = Object.create(null);
-      this._eventsCount = 0;
+      // Discard any listeners registered during removal notifications.
+      __InternalRsvimGlobalObject.events_clear(this.#handle);
       return this;
     }
     const [name] = args;
-    if (this._events.removeListener !== undefined) {
+    if (observed) {
       const emitter: EventEmitter<any> = this;
       for (const listener of this.rawListeners(name).reverse()) {
         emitter.removeListener(name, listener);
       }
-    } else if (this._events[name] !== undefined) {
-      delete this._events[name];
-      this._eventsCount--;
+    } else {
+      __InternalRsvimGlobalObject.events_clear(this.#handle, name);
     }
     return this;
   }
 
   eventNames(): EventName[] {
-    return this._eventsCount ? Reflect.ownKeys(this._events) : [];
+    return __InternalRsvimGlobalObject.events_names(this.#handle);
   }
 
   rawListeners(name: EventName): WrappedListener[] {
-    const current = this._events?.[name];
-    if (current === undefined) return [];
-    return typeof current === "function" ? [current] : current.slice();
+    return __InternalRsvimGlobalObject.events_list(this.#handle, name);
   }
 
   listeners(name: EventName): Listener[] {
@@ -251,54 +212,14 @@ export interface EventEmitter<T extends EventMap<T> = DefaultEventMap> {
 EventEmitter.prototype.on = EventEmitter.prototype.addListener;
 EventEmitter.prototype.off = EventEmitter.prototype.removeListener;
 
-// Both async helpers own a group of listeners. A newListener hook may finish
-// the operation or throw before the current registration reaches the store.
-function subscriptions(emitter: EventEmitter<any>) {
+function subscribe<A extends any[]>(emitter: EventEmitter<any>) {
   if (
     typeof emitter?.on !== "function" ||
     typeof emitter.removeListener !== "function"
   ) {
     throw invalidType("emitter", "an instance of EventEmitter", emitter);
   }
-  const added: [EventName, Listener][] = [];
-  let closed = false;
-
-  function close() {
-    if (closed) return;
-    closed = true;
-    let failure: { error: unknown } | undefined;
-    while (added.length) {
-      const [name, listener] = added.pop()!;
-      try {
-        emitter.removeListener(name, listener);
-      } catch (error) {
-        failure ??= { error };
-      }
-    }
-    return failure;
-  }
-
-  function add(name: EventName, listener: Listener) {
-    if (closed) return;
-    // Detach error handlers first so removal hooks cannot lose an error.
-    if (name === "error") added.push([name, listener]);
-    else added.unshift([name, listener]);
-    try {
-      emitter.on(name, listener);
-    } catch (error) {
-      close();
-      throw error;
-    }
-    if (closed) emitter.removeListener(name, listener);
-  }
-
-  return {
-    add,
-    close,
-    get closed() {
-      return closed;
-    },
-  };
+  return __InternalRsvimGlobalObject.events_subscribe<A>(emitter);
 }
 
 export function once<T extends EventMap<T>, K extends EventName>(
@@ -306,12 +227,16 @@ export function once<T extends EventMap<T>, K extends EventName>(
   name: K,
 ): Promise<Args<T, K>> {
   return new Promise((resolve, reject) => {
-    const group = subscriptions(emitter);
+    const group = subscribe<Args<T, K>>(emitter);
     function finish(settle: () => void) {
       if (group.closed) return;
-      const failure = group.close();
-      if (failure) reject(failure.error);
-      else settle();
+      try {
+        group.close();
+      } catch (error) {
+        reject(error);
+        return;
+      }
+      settle();
     }
     group.add(name, (...args: Args<T, K>) => finish(() => resolve(args)));
     if (name !== "error") {
@@ -339,31 +264,6 @@ function watermark(name: string, value: number) {
     );
   }
   return value;
-}
-
-// Avoid shifting the entire backlog for each event or pending read.
-class Queue<T> {
-  private items: (T | undefined)[] = [];
-  private head = 0;
-
-  get length() {
-    return this.items.length - this.head;
-  }
-
-  push(item: T) {
-    this.items.push(item);
-  }
-
-  shift() {
-    if (!this.length) return undefined;
-    const item = this.items[this.head];
-    this.items[this.head++] = undefined;
-    if (this.head >= this.length) {
-      this.items = this.items.slice(this.head);
-      this.head = 0;
-    }
-    return item;
-  }
 }
 
 export function on<T extends EventMap<T>, K extends EventName>(
@@ -407,16 +307,20 @@ export function on<T extends EventMap<T>, K extends EventName>(
 
   type Result = IteratorResult<Args<T, K>>;
   const done: Result = { done: true, value: undefined };
-  const buffered = new Queue<Args<T, K>>();
-  const pending = new Queue<PromiseWithResolvers<Result>>();
-  const group = subscriptions(emitter);
+  const group = subscribe<Args<T, K>>(emitter);
   let paused = false;
   let failure: { error: unknown } | undefined;
 
   function finish() {
     if (group.closed) return;
-    let cleanup = group.close();
-    while (pending.length) pending.shift()!.resolve(done);
+    let cleanup: { error: unknown } | undefined;
+    try {
+      group.close();
+    } catch (error) {
+      cleanup = { error };
+    }
+    let read;
+    while ((read = group.reader())) read.resolve(done);
     if (paused) {
       paused = false;
       try {
@@ -430,21 +334,20 @@ export function on<T extends EventMap<T>, K extends EventName>(
 
   function fail(error: unknown) {
     if (group.closed) return;
-    const read = pending.shift();
+    const read = group.reader();
     if (read) read.reject(error);
     else failure = { error };
     finish();
   }
 
   group.add(name, (...args: Args<T, K>) => {
-    if (group.closed) return;
-    const read = pending.shift();
-    if (read) {
-      read.resolve({ done: false, value: args });
+    const result = group.receive(args);
+    if (result === undefined) return;
+    if (typeof result !== "number") {
+      result.resolve({ done: false, value: args });
       return;
     }
-    buffered.push(args);
-    if (!paused && buffered.length > high) {
+    if (!paused && result > high) {
       paused = true;
       try {
         emitter.pause!();
@@ -458,9 +361,9 @@ export function on<T extends EventMap<T>, K extends EventName>(
 
   return {
     async next(): Promise<Result> {
-      const value = buffered.shift();
+      const value = group.shift();
       if (value) {
-        if (paused && buffered.length < low) {
+        if (paused && group.length < low) {
           paused = false;
           try {
             emitter.resume!();
@@ -479,7 +382,7 @@ export function on<T extends EventMap<T>, K extends EventName>(
       }
       if (group.closed) return done;
       const read = Promise.withResolvers<Result>();
-      pending.push(read);
+      group.wait(read);
       return read.promise;
     },
     async return() {

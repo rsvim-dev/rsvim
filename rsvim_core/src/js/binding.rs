@@ -7,6 +7,7 @@
 
 pub mod buf;
 pub mod cmd;
+pub mod events;
 pub mod fs;
 pub mod fs_async;
 pub mod global;
@@ -84,6 +85,7 @@ pub fn install_bindings<'js>(ctx: &Ctx<'js>) -> JsResult<()> {
   let internal = create_internal_object(ctx)?;
   buf::install(ctx, &internal)?;
   cmd::install(ctx, &internal)?;
+  events::install(ctx, &internal)?;
   fs::install(ctx, &internal)?;
   fs_async::install(ctx, &internal)?;
   global::install(ctx, &internal)?;

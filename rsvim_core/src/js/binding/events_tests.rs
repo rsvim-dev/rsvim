@@ -15,17 +15,23 @@ fn event_emitter_owns_its_listener_store() {
     "#,
   );
   assert!(js.eval::<bool>("bus instanceof EventEmitter"));
-  assert!(js.eval::<bool>("bus._events !== emitter._events"));
-  assert!(js.eval::<bool>("Object.getPrototypeOf(bus._events) === null"));
-  assert_eq!(js.eval::<usize>("Reflect.ownKeys(bus._events).length"), 0);
-  assert_eq!(js.eval::<usize>("bus._eventsCount"), 0);
-
-  js.run("const store = new WeakRef(bus._events)");
+  assert_eq!(js.eval::<usize>("bus.eventNames().length"), 0);
+  js.run(
+    r#"
+    bus.once("__proto__", function listener() {});
+    const owner = new WeakRef(bus);
+    const wrapper = new WeakRef(bus.rawListeners("__proto__")[0]);
+    "#,
+  );
+  assert!(!js.eval::<bool>("emitter.emit('__proto__')"));
   js.enter(|ctx| ctx.run_gc());
-  assert!(js.eval::<bool>("store.deref() === bus._events"));
+  assert!(
+    js.eval::<bool>("wrapper.deref() === bus.rawListeners('__proto__')[0]")
+  );
   js.run("bus = null");
   js.enter(|ctx| ctx.run_gc());
-  assert!(js.eval::<bool>("store.deref() === undefined"));
+  assert!(js.eval::<bool>("owner.deref() === undefined"));
+  assert!(js.eval::<bool>("wrapper.deref() === undefined"));
 }
 
 #[test]
@@ -61,7 +67,7 @@ fn event_emitter_on_and_once() {
   );
   assert!(js.eval::<bool>("bus.off(tick, first) === bus"));
   assert!(!js.eval::<bool>("bus.emit(tick)"));
-  assert_eq!(js.eval::<usize>("bus._eventsCount"), 0);
+  assert_eq!(js.eval::<usize>("bus.eventNames().length"), 0);
   js.run("bus.on(tick, first).once(tick, first).off(tick, first)");
   assert!(js.eval::<bool>("bus.rawListeners(tick)[0] === first"));
   assert_eq!(js.eval::<usize>("bus.listeners(tick).length"), 1);
@@ -121,7 +127,7 @@ async fn event_emitter_wait_for_one_event() {
     "#,
   );
   assert!(js.eval::<bool>("EventEmitter.once === once"));
-  assert_eq!(js.eval::<usize>("bus._eventsCount"), 0);
+  assert_eq!(js.eval::<usize>("bus.eventNames().length"), 0);
   js.settle("ready").await.unwrap();
   assert_eq!(js.eval::<String>("JSON.stringify(__value)"), r#"[7,"ok"]"#);
   js.run(
@@ -135,7 +141,7 @@ async fn event_emitter_wait_for_one_event() {
   assert!(js.eval::<bool>("__value === error"));
   js.settle("caught").await.unwrap();
   assert!(js.eval::<bool>("__value[0] === error"));
-  assert_eq!(js.eval::<usize>("bus._eventsCount"), 0);
+  assert_eq!(js.eval::<usize>("bus.eventNames().length"), 0);
 }
 
 #[tokio::test]
@@ -169,7 +175,7 @@ async fn event_emitter_iterate_events() {
   assert_eq!(js.eval::<String>("log.join()"), "pause,resume");
   js.run("const end = it.next(); bus.emit('end')");
   js.settle("end").await.unwrap();
-  assert!(js.eval::<bool>("__value.done && bus._eventsCount === 0"));
+  assert!(js.eval::<bool>("__value.done && bus.eventNames().length === 0"));
   js.settle(
     r#"(async () => {
       const stream = EventEmitter.on(bus, "data");
@@ -179,11 +185,11 @@ async fn event_emitter_iterate_events() {
   )
   .await
   .unwrap();
-  assert!(js.eval::<bool>("__value === 4 && bus._eventsCount === 0"));
+  assert!(js.eval::<bool>("__value === 4 && bus.eventNames().length === 0"));
   js.run("const failed = on(bus, 'data'); bus.emit('error', new Error('x'))");
   assert_eq!(js.settle("failed.next()").await.unwrap_err(), "x");
   js.settle("failed.next()").await.unwrap();
-  assert!(js.eval::<bool>("__value.done && bus._eventsCount === 0"));
+  assert!(js.eval::<bool>("__value.done && bus.eventNames().length === 0"));
 }
 
 #[tokio::test]
@@ -204,11 +210,13 @@ async fn event_emitter_cleanup_during_registration() {
     "#,
   );
   js.settle("ready").await.unwrap();
-  assert!(js.eval::<bool>("__value[0] === 42 && bus._eventsCount === 1"));
+  assert!(
+    js.eval::<bool>("__value[0] === 42 && bus.eventNames().length === 1")
+  );
   assert!(js.eval::<bool>(
     "try { on(bus, 'data', { close: ['end'] }); false } catch (e) { e === err }"
   ));
-  assert_eq!(js.eval::<usize>("bus._eventsCount"), 1);
+  assert_eq!(js.eval::<usize>("bus.eventNames().length"), 1);
   assert!(js.eval::<bool>(
     "try { bus.emit('error', err); false } catch (e) { e === err }"
   ));
@@ -250,4 +258,195 @@ async fn event_emitter_cleanup_after_hook_errors() {
     js.eval::<String>("bus.eventNames().join()"),
     "removeListener"
   );
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn event_emitter_nested_dispatch_uses_current_list() {
+  test_log_init();
+  let mut js = make_js_runtime();
+  js.run(
+    r#"
+    const bus = new Rsvim.events.EventEmitter();
+    const log = [];
+    function first(n) {
+      log.push("a" + n);
+      if (n === 1) {
+        bus.off("tick", second).on("tick", third);
+        bus.emit("tick", 2);
+      }
+    }
+    function second(n) { log.push("b" + n); }
+    function third(n) { log.push("c" + n); }
+    bus.on("tick", first).on("tick", second);
+    bus.once("tick", n => log.push("once" + n));
+    bus.emit("tick", 1);
+    bus.emit("tick", 3);
+    "#,
+  );
+  assert_eq!(js.eval::<String>("log.join()"), "a1,a2,once2,c2,b1,a3,c3");
+  js.run(
+    r#"
+    const failure = new Error("stop");
+    bus.prependOnceListener("tick", () => { throw failure; });
+    "#,
+  );
+  assert!(js.eval::<bool>(
+    "try { bus.emit('tick', 4); false } catch (e) { e === failure }"
+  ));
+  assert!(js.eval::<bool>("bus.emit('tick', 5)"));
+  assert_eq!(js.eval::<String>("log.slice(7).join()"), "a5,c5");
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn event_emitter_names_and_bulk_removal() {
+  test_log_init();
+  let mut js = make_js_runtime();
+  js.run(
+    r#"
+    const bus = new Rsvim.events.EventEmitter();
+    const symbol = Symbol("x");
+    function first() {}
+    function last() {}
+    for (const key of ["x", symbol, "10", "2", "__proto__", "undefined"]) {
+      bus.on(key, first);
+    }
+    bus.removeAllListeners(undefined);
+    bus.off("x", first).on("x", first).once("x", last);
+    const names = bus.eventNames();
+    bus.rawListeners("x").pop();
+    const removed = [];
+    bus.on("removeListener", (key, fn) => removed.push(String(key), fn.name));
+    bus.removeAllListeners();
+    "#,
+  );
+  assert_eq!(
+    js.eval::<String>("names.slice(0, -1).join()"),
+    "2,10,__proto__,x"
+  );
+  assert!(js.eval::<bool>("names.at(-1) === symbol"));
+  assert_eq!(
+    js.eval::<String>("removed.join()"),
+    "2,first,10,first,__proto__,first,x,last,x,first,Symbol(x),first"
+  );
+  assert_eq!(js.eval::<usize>("bus.eventNames().length"), 0);
+  js.run(
+    r#"
+    // The last removal hook can repopulate its own event and other slots.
+    bus.on("removeListener", name => {
+      if (name === "removeListener") {
+        bus.on("removeListener", first).on("again", last);
+      }
+    });
+    bus.on("removeListener", last);
+    bus.removeAllListeners();
+    "#,
+  );
+  assert_eq!(js.eval::<usize>("bus.eventNames().length"), 0);
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn event_emitter_queues_keep_values_live_and_release_cycles() {
+  test_log_init();
+  let mut js = make_js_runtime();
+  js.run(
+    r#"
+    const { EventEmitter, on } = Rsvim.events;
+    let bus = new EventEmitter();
+    let it = on(bus, "data");
+    const owner = new WeakRef(bus);
+    const reads = Promise.all([it.next(), it.next()]);
+    "#,
+  );
+  js.enter(|ctx| ctx.run_gc());
+  js.run("bus.emit('data', 1); bus.emit('data', 2)");
+  js.settle("reads").await.unwrap();
+  assert_eq!(
+    js.eval::<String>("__value.map(r => r.value[0]).join()"),
+    "1,2"
+  );
+  js.run(
+    r#"
+    bus.emit("data", { bus });
+    bus.emit("data", { bus });
+    it = null;
+    "#,
+  );
+  js.enter(|ctx| ctx.run_gc());
+  assert!(js.eval::<bool>("owner.deref() === bus"));
+  js.run("bus = null");
+  js.enter(|ctx| ctx.run_gc());
+  assert!(js.eval::<bool>("owner.deref() === undefined"));
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn event_emitter_rolls_back_before_running_removal_hooks() {
+  test_log_init();
+  let mut js = make_js_runtime();
+  js.run(
+    r#"
+    const { EventEmitter, once, on } = Rsvim.events;
+    const failure = new Error("registration");
+    class Bus extends EventEmitter {
+      on(name, fn) {
+        super.on(name, fn);
+        if (name === "error") throw failure;
+        return this;
+      }
+    }
+    const bus = new Bus();
+    "#,
+  );
+  js.settle("once(bus, 'removeListener')").await.unwrap_err();
+  assert!(js.eval::<bool>("__value === failure && !bus.eventNames().length"));
+  js.run(
+    r#"
+    const source = new EventEmitter();
+    const it = on(source, "data", { close: ["end"] });
+    const waiting = it.next();
+    source.on("removeListener", name => {
+      if (name === "end") source.emit("error", failure);
+    });
+    "#,
+  );
+  js.settle("it.return()").await.unwrap_err();
+  assert!(js.eval::<bool>("__value === failure"));
+  js.settle("waiting").await.unwrap();
+  assert!(js.eval::<bool>(
+    "__value.done && source.eventNames().join() === 'removeListener'"
+  ));
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn event_emitter_drains_before_resume_error() {
+  test_log_init();
+  let mut js = make_js_runtime();
+  js.run(
+    r#"
+    const { EventEmitter, on } = Rsvim.events;
+    const bus = new EventEmitter();
+    const failure = new Error("resume");
+    let resumes = 0;
+    bus.pause = () => {};
+    bus.resume = () => { if (++resumes === 1) throw failure; };
+    const it = on(bus, "data", { highWaterMark: 1 });
+    bus.emit("data", 1);
+    bus.emit("data", 2);
+    "#,
+  );
+  js.settle("Promise.all([it.next(), it.next()])")
+    .await
+    .unwrap();
+  assert_eq!(
+    js.eval::<String>("__value.map(r => r.value[0]).join()"),
+    "1,2"
+  );
+  js.settle("it.next()").await.unwrap_err();
+  assert!(js.eval::<bool>("__value === failure && resumes === 2"));
+  js.settle("it.next()").await.unwrap();
+  assert!(js.eval::<bool>("__value.done && !bus.eventNames().length"));
 }
