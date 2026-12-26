@@ -26,6 +26,8 @@ mod buf_tests;
 #[cfg(test)]
 mod cmd_tests;
 #[cfg(test)]
+mod events_tests;
+#[cfg(test)]
 mod fs_async_tests;
 #[cfg(test)]
 mod fs_tests;
