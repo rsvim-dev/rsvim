@@ -62,6 +62,8 @@ fn rsvim_global_install() {
       "buf.current",
       "cmd.echo",
       "events.EventEmitter",
+      "events.once",
+      "events.on",
       "fs.open",
       "process.exit",
       "syn.loadParser",
