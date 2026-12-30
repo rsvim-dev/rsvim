@@ -1149,6 +1149,10 @@ async fn test_fs_symlink3() -> IoResult<()> {
   fs.symlinkSync("missing", root + "dangling-sync");
   await fs.symlink(root + "target-dir", root + "junction", "junction");
   fs.symlinkSync(root + "target-dir", root + "junction-sync", "junction");
+  await fs.symlink("target-dir", root + "relative", "junction");
+  fs.symlinkSync("target-dir", root + "relative-sync", "junction");
+  await fs.symlink("missing", root + "missing-junction", "junction");
+  fs.symlinkSync("missing", root + "missing-junction-sync", "junction");
   Rsvim.process.exit();
     "#,
     tmp.path(),
@@ -1194,6 +1198,15 @@ async fn test_fs_symlink3() -> IoResult<()> {
       junction::get_target(junction)?,
       tmp.path().join("target-dir")
     );
+
+    let relative = tmp.path().join(format!("relative{suffix}"));
+    assert_eq!(
+      junction::get_target(relative)?,
+      tmp.path().join("target-dir")
+    );
+
+    let missing = tmp.path().join(format!("missing-junction{suffix}"));
+    assert_eq!(junction::get_target(missing)?, tmp.path().join("missing"));
   }
 
   Ok(())

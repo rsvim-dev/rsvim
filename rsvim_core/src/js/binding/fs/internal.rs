@@ -530,13 +530,16 @@ pub fn fs_symlink_s(
         )),
       }
     }
-    FsSymlinkOptions::Junction => match junction::create(oldpath, newpath) {
-      Ok(_) => Ok(()),
-      Err(e) => Err(TheErr::CreateSymlinkFailed(
-        oldpath.to_path_buf(),
-        newpath.to_path_buf(),
-        e,
-      )),
-    },
+    FsSymlinkOptions::Junction => {
+      let parent = newpath.parent().unwrap_or(Path::new(""));
+      match junction::create(parent.join(oldpath), newpath) {
+        Ok(_) => Ok(()),
+        Err(e) => Err(TheErr::CreateSymlinkFailed(
+          oldpath.to_path_buf(),
+          newpath.to_path_buf(),
+          e,
+        )),
+      }
+    }
   }
 }
