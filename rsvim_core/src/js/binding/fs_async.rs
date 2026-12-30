@@ -49,6 +49,7 @@ use crate::js::binding::fs::open_dir;
 use crate::js::binding::fs::open_file;
 use crate::js::binding::fs::open_options;
 use crate::js::binding::fs::symlink_options;
+use crate::js::binding::fs::validate_symlink_paths;
 use crate::js::binding::set_function_to;
 use crate::js::converter::array_buffer_to_vec;
 use crate::js::converter::copy_into_array_buffer;
@@ -240,6 +241,7 @@ pub fn symlink<'js>(
   newpath: String,
   options: Option<String>,
 ) -> JsResult<Promise<'js>> {
+  validate_symlink_paths(&ctx, &oldpath, &newpath)?;
   spawn_simple_op(
     &ctx,
     "fs.symlink",
