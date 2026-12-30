@@ -31,7 +31,7 @@ jobs:
           components: rustfmt
       - uses: davidlattimore/wild-action@latest
       - uses: Swatinem/rust-cache@v2
-      - uses: tombi-toml/setup-tombi@v1.12.0
+      - uses: tombi-toml/setup-tombi@v1.12.1
       - name: Bundle
         run: |
           npm i --no-audit --no-fund
