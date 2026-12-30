@@ -4,7 +4,7 @@
 //! what `fs.min.js` awaits. The work itself is in
 //! [`crate::js::binding::fs::internal`]: either a `tokio::fs` coroutine
 //! (`fs_*_a`) or a blocking call (`fs_read_s`, `fs_write_s`, `fs_read_dir_s`,
-//! `fs_read_dir_next_s`) that has to run off the event loop thread.
+//! `fs_read_dir_next_s`, `fs_symlink_s`) that has to run off the event loop thread.
 //!
 //! Each binding hands its work to [`spawn_op`]: the future runs as a plain tokio
 //! task and cannot capture a javascript value, and a `reply` closure builds the
@@ -41,7 +41,7 @@ use crate::js::binding::fs::internal::fs_read_file_a;
 use crate::js::binding::fs::internal::fs_read_s;
 use crate::js::binding::fs::internal::fs_read_text_file_a;
 use crate::js::binding::fs::internal::fs_stat_a;
-use crate::js::binding::fs::internal::fs_symlink_a;
+use crate::js::binding::fs::internal::fs_symlink_s;
 use crate::js::binding::fs::internal::fs_write_s;
 use crate::js::binding::fs::metadata_to_object;
 use crate::js::binding::fs::mkdir_options;
@@ -240,10 +240,18 @@ pub fn symlink<'js>(
   newpath: String,
   options: Option<String>,
 ) -> JsResult<Promise<'js>> {
-  let options = symlink_options(&ctx, "fs.symlink", options)?;
-  spawn_simple_op(&ctx, "fs.symlink", OpKind::Blocked, async move {
-    fs_symlink_a(Path::new(&oldpath), Path::new(&newpath), options).await
-  })
+  spawn_simple_op(
+    &ctx,
+    "fs.symlink",
+    OpKind::Blocked,
+    spawn_blocking("fs.symlink", move || {
+      let oldpath = Path::new(&oldpath);
+      let newpath = Path::new(&newpath);
+      let kind = symlink_options(oldpath, newpath, options.as_deref())
+        .map_err(|e| format!("fs.symlink: {e}"))?;
+      fs_symlink_s(oldpath, newpath, kind).map_err(|e| e.to_string())
+    }),
+  )
 }
 
 /// `fs.link(oldpath, newpath)` -> `Promise<void>`.

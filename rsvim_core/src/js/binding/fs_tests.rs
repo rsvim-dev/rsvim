@@ -1124,6 +1124,8 @@ async fn test_fs_symlink2() -> IoResult<()> {
 #[cfg(target_family = "windows")]
 #[cfg_attr(miri, ignore)]
 async fn test_fs_symlink3() -> IoResult<()> {
+  use std::os::windows::fs::FileTypeExt;
+
   test_log_init();
 
   let terminal_cols = 10_u16;
@@ -1133,21 +1135,23 @@ async fn test_fs_symlink3() -> IoResult<()> {
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
   original.write_str("Hello, World!").unwrap();
-  let link1 = tmp.child("link1.txt");
-  let link2 = tmp.child("link2.txt");
+  std::fs::create_dir(tmp.path().join("target-dir"))?;
 
   let src = format!(
     r#"
   const fs = Rsvim.fs;
-  const process = Rsvim.process;
-  await fs.symlink({:?}, {:?});
-  fs.symlinkSync({:?}, {:?});
-  process.exit();
+  const root = {:?} + "/";
+  await fs.symlink(root + "hello.txt", root + "file");
+  fs.symlinkSync(root + "hello.txt", root + "file-sync");
+  await fs.symlink("target-dir", root + "dir", null);
+  fs.symlinkSync("target-dir", root + "dir-sync", undefined);
+  await fs.symlink("missing", root + "dangling");
+  fs.symlinkSync("missing", root + "dangling-sync");
+  await fs.symlink(root + "target-dir", root + "junction", "junction");
+  fs.symlinkSync(root + "target-dir", root + "junction-sync", "junction");
+  Rsvim.process.exit();
     "#,
-    original.path(),
-    link1.path(),
-    original.path(),
-    link2.path(),
+    tmp.path(),
   );
   info!("src:{:?}", src);
 
@@ -1168,12 +1172,28 @@ async fn test_fs_symlink3() -> IoResult<()> {
     let contents = lock!(event_loop.editor.cmdline_text);
     let n = contents.message_history().len();
     assert_eq!(n, 0);
+  }
 
-    // let actual = contents.message_history_mut().pop().unwrap();
-    // assert_eq!(actual, "Hello, World!");
-    //
-    // let actual = contents.message_history_mut().pop().unwrap();
-    // assert_eq!(actual, "Hello, World!");
+  for suffix in ["", "-sync"] {
+    let file = tmp.path().join(format!("file{suffix}"));
+    assert!(file.symlink_metadata()?.file_type().is_symlink_file());
+    assert_eq!(std::fs::read_to_string(file)?, "Hello, World!");
+
+    let dir = tmp.path().join(format!("dir{suffix}"));
+    assert!(dir.symlink_metadata()?.file_type().is_symlink_dir());
+    assert_eq!(dir.read_link()?, Path::new("target-dir"));
+    assert!(dir.is_dir());
+
+    let dangling = tmp.path().join(format!("dangling{suffix}"));
+    assert!(dangling.symlink_metadata()?.file_type().is_symlink_file());
+    assert_eq!(dangling.read_link()?, Path::new("missing"));
+
+    let junction = tmp.path().join(format!("junction{suffix}"));
+    assert!(junction::exists(&junction)?);
+    assert_eq!(
+      junction::get_target(junction)?,
+      tmp.path().join("target-dir")
+    );
   }
 
   Ok(())

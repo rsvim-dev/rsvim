@@ -540,35 +540,3 @@ pub fn fs_symlink_s(
     },
   }
 }
-
-/// Creates a symlink.
-pub async fn fs_symlink_a(
-  oldpath: &Path,
-  newpath: &Path,
-  options: FsSymlinkOptions,
-) -> TheResult<()> {
-  #[cfg(target_family = "unix")]
-  {
-    let _ = options;
-    fs_symlink_s(oldpath, newpath, FsSymlinkOptions::File)
-  }
-  #[cfg(target_family = "windows")]
-  {
-    // The flavour comes from `options`. `tokio::fs` has no junction, so
-    // `Junction` creates a directory symlink here.
-    let result = match options {
-      FsSymlinkOptions::File => tokio::fs::symlink_file(oldpath, newpath).await,
-      FsSymlinkOptions::Dir | FsSymlinkOptions::Junction => {
-        tokio::fs::symlink_dir(oldpath, newpath).await
-      }
-    };
-    match result {
-      Ok(_) => Ok(()),
-      Err(e) => Err(TheErr::CreateSymlinkFailed(
-        oldpath.to_path_buf(),
-        newpath.to_path_buf(),
-        e,
-      )),
-    }
-  }
-}

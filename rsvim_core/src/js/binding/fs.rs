@@ -194,19 +194,23 @@ pub fn mkdir_options<'js>(
   })
 }
 
-/// Parses the `type` argument of `fs.symlink` / `fs.symlinkSync`; `api` names
-/// the caller in the error.
+/// Resolve the link type without changing the target stored in the link.
 pub fn symlink_options(
-  ctx: &Ctx<'_>,
-  api: &str,
-  options: Option<String>,
-) -> JsResult<FsSymlinkOptions> {
-  match options {
-    Some(o) => FsSymlinkOptions::from_str(&o).map_err(|_| {
-      Exception::throw_range(ctx, &format!("{api}: unknown type {:?}", o))
-    }),
-    None => Ok(FsSymlinkOptions::File),
+  oldpath: &Path,
+  newpath: &Path,
+  options: Option<&str>,
+) -> Result<FsSymlinkOptions, String> {
+  if let Some(kind) = options {
+    return FsSymlinkOptions::from_str(kind)
+      .map_err(|_| format!("unknown type {kind:?}"));
   }
+  if cfg!(windows) {
+    let parent = newpath.parent().unwrap_or(Path::new(""));
+    if parent.join(oldpath).is_dir() {
+      return Ok(FsSymlinkOptions::Dir);
+    }
+  }
+  Ok(FsSymlinkOptions::File)
 }
 
 /// `fs.openSync(path, options)`.
@@ -396,9 +400,13 @@ pub fn symlink_sync<'js>(
   newpath: String,
   options: Option<String>,
 ) -> JsResult<()> {
-  let options = symlink_options(&ctx, "fs.symlinkSync", options)?;
-  fs_symlink_s(Path::new(&oldpath), Path::new(&newpath), options)
-    .map_err(|e| throw(&ctx, e))
+  let oldpath = Path::new(&oldpath);
+  let newpath = Path::new(&newpath);
+  let options =
+    symlink_options(oldpath, newpath, options.as_deref()).map_err(|e| {
+      Exception::throw_range(&ctx, &format!("fs.symlinkSync: {e}"))
+    })?;
+  fs_symlink_s(oldpath, newpath, options).map_err(|e| throw(&ctx, e))
 }
 
 /// `fs.linkSync(oldpath, newpath)`.
