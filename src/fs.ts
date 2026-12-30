@@ -44,12 +44,12 @@ declare const __InternalRsvimGlobalObject: {
   fs_symlink(
     oldpath: string,
     newpath: string,
-    options: SymlinkOptions,
+    options?: SymlinkOptions | null,
   ): Promise<void>;
   fs_symlink_sync(
     oldpath: string,
     newpath: string,
-    options: SymlinkOptions,
+    options?: SymlinkOptions | null,
   ): void;
   fs_link(oldpath: string, newpath: string): Promise<void>;
   fs_link_sync(oldpath: string, newpath: string): void;
@@ -420,16 +420,18 @@ export function statSync(path: string): FileInfo {
 }
 
 /**
- * Create symbolic link from a file path.
+ * Create a symbolic link to a file or directory.
  *
- * On Windows platforms, you should specify the 3rd parameter "options" with below 3 options:
+ * On Windows, omitting `options` or passing `null` selects `"dir"` for an existing
+ * directory and `"file"` otherwise. Relative targets are resolved from the
+ * link's parent directory when determining the type.
  *
  * - `"file"` or `"dir"`: Pointing to [CreateSymbolicLinkW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createsymboliclinkw) function.
  * - `"junction"`: NTFS v5+ features roughly equivalent to Unix directory symbolic links.
  *
  * @param {string} oldpath - Original file path.
  * @param {string} newpath - New symbolic link that pointing to the original file.
- * @param {fs.SymlinkOptions} options - (Optional) Only used on Windows platforms, will be ignored on Unix platforms. By default is `"junction"`.
+ * @param {fs.SymlinkOptions | null} options - (Optional) Windows link type. Ignored on Unix.
  * @returns {Promise<void>} It resolves to nothing.
  *
  * @throws Throws {@link !Error} if any parameter is invalid, or failed to create symbolic link from the file.
@@ -437,10 +439,7 @@ export function statSync(path: string): FileInfo {
  * @example
  * ```javascript
  * try {
- *   // Linux
  *   await fs.symlink("README.md", "linked-README.md");
- *   // Windows
- *   await fs.symlink("README.md", "linked-README.md", "junction");
  *   cmd.echo(`Created symbolic link "linked-README.md" pointing to "README.md"`);
  * } catch (e) {
  *   cmd.echo(`Failed to create symbolic link pointing to "README.md": ${e}`);
@@ -450,7 +449,7 @@ export function statSync(path: string): FileInfo {
 export async function symlink(
   oldpath: string,
   newpath: string,
-  options?: SymlinkOptions,
+  options?: SymlinkOptions | null,
 ): Promise<void> {
   assert(
     isString(oldpath),
@@ -461,7 +460,6 @@ export async function symlink(
     `fs.symlink: newpath must be a string, got ${typeof newpath}`,
   );
 
-  options = options ?? "junction";
   if (!isNil(options)) {
     assert(
       ["file", "dir", "junction"].includes(options),
@@ -482,10 +480,7 @@ export async function symlink(
  * @example
  * ```javascript
  * try {
- *   // Linux
  *   fs.symlinkSync("README.md", "linked-README.md");
- *   // Windows
- *   fs.symlinkSync("README.md", "linked-README.md", "junction");
  *   cmd.echo(`Created symbolic link "linked-README.md" pointing to "README.md"`);
  * } catch (e) {
  *   cmd.echo(`Failed to create symbolic link pointing to "README.md": ${e}`);
@@ -495,7 +490,7 @@ export async function symlink(
 export function symlinkSync(
   oldpath: string,
   newpath: string,
-  options?: SymlinkOptions,
+  options?: SymlinkOptions | null,
 ): void {
   assert(
     isString(oldpath),
@@ -506,7 +501,6 @@ export function symlinkSync(
     `fs.symlink: newpath must be a string, got ${typeof newpath}`,
   );
 
-  options = options ?? "junction";
   if (!isNil(options)) {
     assert(
       ["file", "dir", "junction"].includes(options),
