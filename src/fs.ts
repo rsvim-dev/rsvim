@@ -419,40 +419,6 @@ export function statSync(path: string): FileInfo {
   return __InternalRsvimGlobalObject.fs_stat_sync(path);
 }
 
-function validateSymlinkArgs(
-  oldpath: string,
-  newpath: string,
-  options?: SymlinkOptions | null,
-): void {
-  assert(
-    isString(oldpath),
-    `fs.symlink: oldpath must be a string, got ${typeof oldpath}`,
-  );
-  assert(
-    isString(newpath),
-    `fs.symlink: newpath must be a string, got ${typeof newpath}`,
-  );
-
-  if (!isNil(options)) {
-    assert(
-      ["file", "dir", "junction"].includes(options),
-      `fs.symlink: options is invalid: ${options}`,
-    );
-  }
-
-  // Windows truncates junction targets at the first NUL.
-  for (const [name, path] of Object.entries({ oldpath, newpath })) {
-    if (path.includes("\0")) {
-      throw Object.assign(
-        new TypeError(
-          `The argument '${name}' must be a string without null bytes`,
-        ),
-        { code: "ERR_INVALID_ARG_VALUE" },
-      );
-    }
-  }
-}
-
 /**
  * Create a symbolic link to a file or directory.
  *
@@ -485,7 +451,21 @@ export async function symlink(
   newpath: string,
   options?: SymlinkOptions | null,
 ): Promise<void> {
-  validateSymlinkArgs(oldpath, newpath, options);
+  assert(
+    isString(oldpath),
+    `fs.symlink: oldpath must be a string, got ${typeof oldpath}`,
+  );
+  assert(
+    isString(newpath),
+    `fs.symlink: newpath must be a string, got ${typeof newpath}`,
+  );
+
+  if (!isNil(options)) {
+    assert(
+      ["file", "dir", "junction"].includes(options),
+      `fs.symlink: options is invalid: ${options}`,
+    );
+  }
 
   return await __InternalRsvimGlobalObject.fs_symlink(
     oldpath,
@@ -512,7 +492,21 @@ export function symlinkSync(
   newpath: string,
   options?: SymlinkOptions | null,
 ): void {
-  validateSymlinkArgs(oldpath, newpath, options);
+  assert(
+    isString(oldpath),
+    `fs.symlink: oldpath must be a string, got ${typeof oldpath}`,
+  );
+  assert(
+    isString(newpath),
+    `fs.symlink: newpath must be a string, got ${typeof newpath}`,
+  );
+
+  if (!isNil(options)) {
+    assert(
+      ["file", "dir", "junction"].includes(options),
+      `fs.symlink: options is invalid: ${options}`,
+    );
+  }
 
   __InternalRsvimGlobalObject.fs_symlink_sync(oldpath, newpath, options);
 }

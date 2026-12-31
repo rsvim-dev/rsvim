@@ -41,6 +41,7 @@ use crate::js::converter::vec_to_array_buffer;
 use crate::prelude::*;
 use rquickjs::ArrayBuffer;
 use rquickjs::Class;
+use rquickjs::Constructor;
 use rquickjs::Ctx;
 use rquickjs::Exception;
 use rquickjs::JsLifetime;
@@ -192,6 +193,26 @@ pub fn mkdir_options<'js>(
   builder.build().map_err(|e| {
     Exception::throw_message(ctx, &format!("fs.mkdir: bad options: {}", e))
   })
+}
+
+/// Reject embedded NULs before type detection or junction creation, where
+/// Windows would interpret the target as ending at the first NUL.
+pub fn validate_symlink_paths(
+  ctx: &Ctx<'_>,
+  oldpath: &str,
+  newpath: &str,
+) -> JsResult<()> {
+  for (name, path) in [("oldpath", oldpath), ("newpath", newpath)] {
+    if path.contains('\0') {
+      let ctor: Constructor = ctx.globals().get("TypeError")?;
+      let message =
+        format!("The argument '{name}' must be a string without null bytes");
+      let error: Object = ctor.construct((message,))?;
+      error.set("code", "ERR_INVALID_ARG_VALUE")?;
+      return Err(ctx.throw(error.into_value()));
+    }
+  }
+  Ok(())
 }
 
 /// Resolve the link type without changing the target stored in the link.
@@ -400,6 +421,7 @@ pub fn symlink_sync<'js>(
   newpath: String,
   options: Option<String>,
 ) -> JsResult<()> {
+  validate_symlink_paths(&ctx, &oldpath, &newpath)?;
   let oldpath = Path::new(&oldpath);
   let newpath = Path::new(&newpath);
   let options =
