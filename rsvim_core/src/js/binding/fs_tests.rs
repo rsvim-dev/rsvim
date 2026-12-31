@@ -1,6 +1,7 @@
 use crate::cli::CliOptions;
 use crate::prelude::*;
 use crate::tests::evloop::*;
+use crate::tests::js::make_js_runtime;
 use crate::tests::log::init as test_log_init;
 use crate::tests::tmp::NamedTempFile;
 use crate::tests::tmp::TempDir;
@@ -1209,6 +1210,47 @@ async fn test_fs_symlink3() -> IoResult<()> {
     assert_eq!(junction::get_target(missing)?, tmp.path().join("missing"));
   }
 
+  Ok(())
+}
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn symlink_rejects_nul_in_either_path() -> IoResult<()> {
+  test_log_init();
+  let tmp = TempDir::new().unwrap();
+  let target = tmp.path().join("target");
+  let link = tmp.path().join("link");
+  std::fs::create_dir(&target)?;
+  let mut js = make_js_runtime();
+  js.run(&format!(
+    r#"
+    const target = {target:?};
+    const link = {link:?};
+    const suffix = "\0suffix";
+    const isInvalidPathError = e =>
+      e instanceof TypeError && e.code === "ERR_INVALID_ARG_VALUE";
+    "#,
+  ));
+
+  for args in ["target + suffix, link", "target, link + suffix"] {
+    let rejected = js.eval::<bool>(&format!(
+      "try {{ Rsvim.fs.symlinkSync({args}, 'junction'); false }}
+       catch (e) {{ isInvalidPathError(e) }}"
+    ));
+    assert!(rejected, "symlinkSync({args})");
+
+    js.settle(&format!("Rsvim.fs.symlink({args}, 'junction')"))
+      .await
+      .unwrap_err();
+    assert!(
+      js.eval::<bool>("isInvalidPathError(__value)"),
+      "symlink({args})"
+    );
+    assert_eq!(
+      link.symlink_metadata().unwrap_err().kind(),
+      std::io::ErrorKind::NotFound
+    );
+  }
   Ok(())
 }
 
