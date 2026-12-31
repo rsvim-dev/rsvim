@@ -509,9 +509,22 @@ pub fn fs_symlink_s(
   newpath: &Path,
   options: FsSymlinkOptions,
 ) -> TheResult<()> {
+  // Windows stores relative targets verbatim but cannot follow forward slashes.
+  let normalized;
+  let target = if options != FsSymlinkOptions::Junction
+    && oldpath.is_relative()
+    && let Some(path) = oldpath.to_str()
+    && path.contains('/')
+  {
+    normalized = path.replace('/', "\\");
+    Path::new(&normalized)
+  } else {
+    oldpath
+  };
+
   match options {
     FsSymlinkOptions::File => {
-      match std::os::windows::fs::symlink_file(oldpath, newpath) {
+      match std::os::windows::fs::symlink_file(target, newpath) {
         Ok(_) => Ok(()),
         Err(e) => Err(TheErr::CreateSymlinkFailed(
           oldpath.to_path_buf(),
@@ -521,7 +534,7 @@ pub fn fs_symlink_s(
       }
     }
     FsSymlinkOptions::Dir => {
-      match std::os::windows::fs::symlink_dir(oldpath, newpath) {
+      match std::os::windows::fs::symlink_dir(target, newpath) {
         Ok(_) => Ok(()),
         Err(e) => Err(TheErr::CreateSymlinkFailed(
           oldpath.to_path_buf(),

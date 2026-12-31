@@ -1136,7 +1136,9 @@ async fn test_fs_symlink3() -> IoResult<()> {
   let original = tmp.child("hello.txt");
   original.touch().unwrap();
   original.write_str("Hello, World!").unwrap();
-  std::fs::create_dir(tmp.path().join("target-dir"))?;
+  let data = tmp.path().join("target-dir/data");
+  std::fs::create_dir_all(&data)?;
+  std::fs::write(data.join("marker"), "ok")?;
 
   let src = format!(
     r#"
@@ -1146,6 +1148,10 @@ async fn test_fs_symlink3() -> IoResult<()> {
   fs.symlinkSync(root + "hello.txt", root + "file-sync");
   await fs.symlink("target-dir", root + "dir", null);
   fs.symlinkSync("target-dir", root + "dir-sync", undefined);
+  await fs.symlink("target-dir/data/marker", root + "slash-file", "file");
+  fs.symlinkSync("target-dir/data/marker", root + "slash-file-sync", "file");
+  await fs.symlink("target-dir/data", root + "slash-dir", "dir");
+  fs.symlinkSync("target-dir/data", root + "slash-dir-sync", "dir");
   await fs.symlink("missing", root + "dangling");
   fs.symlinkSync("missing", root + "dangling-sync");
   await fs.symlink(root + "target-dir", root + "junction", "junction");
@@ -1188,6 +1194,14 @@ async fn test_fs_symlink3() -> IoResult<()> {
     assert!(dir.symlink_metadata()?.file_type().is_symlink_dir());
     assert_eq!(dir.read_link()?, Path::new("target-dir"));
     assert!(dir.is_dir());
+
+    let file = tmp.path().join(format!("slash-file{suffix}"));
+    assert_eq!(std::fs::read_to_string(&file)?, "ok");
+    assert_eq!(file.read_link()?.as_os_str(), r"target-dir\data\marker");
+
+    let dir = tmp.path().join(format!("slash-dir{suffix}"));
+    assert_eq!(std::fs::read_to_string(dir.join("marker"))?, "ok");
+    assert_eq!(dir.read_link()?.as_os_str(), r"target-dir\data");
 
     let dangling = tmp.path().join(format!("dangling{suffix}"));
     assert!(dangling.symlink_metadata()?.file_type().is_symlink_file());
